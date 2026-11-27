@@ -14,6 +14,14 @@ let frequency: Uint8Array<ArrayBuffer> | null = null;
 let frame = 0;
 let level = 0;
 
+// An element can only be wrapped in one MediaElementSource per context, and
+// creating it twice throws. Keep the wrapped node so toggling the analyser
+// off and on again reuses it instead of going silent.
+const elementSources = new WeakMap<
+  HTMLAudioElement,
+  { context: AudioContext; node: MediaElementAudioSourceNode }
+>();
+
 function writeLevel(value: number) {
   if (typeof document === "undefined") return;
   document.documentElement.style.setProperty("--bx-level", value.toFixed(3));
@@ -68,7 +76,15 @@ export function attachAudioLevel(audio: HTMLAudioElement): () => void {
     if (!Ctor) return () => {};
 
     if (!context || context.state === "closed") context = new Ctor();
-    source = context.createMediaElementSource(audio);
+
+    const cached = elementSources.get(audio);
+    if (cached && cached.context === context) {
+      source = cached.node;
+    } else {
+      source = context.createMediaElementSource(audio);
+      elementSources.set(audio, { context, node: source });
+    }
+
     analyser = context.createAnalyser();
     analyser.fftSize = 512;
     analyser.smoothingTimeConstant = 0.75;

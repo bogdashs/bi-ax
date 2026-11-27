@@ -37,7 +37,8 @@ pnpm build
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
 - `profile.views` is the base count plus a per-session local boost from
-  `lib/views.ts`. There is no server-side counter.
+  `lib/views.ts` (stored under `localStorage["biax:views:v1"]`, one increment
+  per tab via `sessionStorage`). There is no server-side counter.
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
 - Demo auth is only the `biax_demo=1` cookie set by `/api/demo-login`;

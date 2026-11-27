@@ -6,6 +6,15 @@ import { RESERVED_USERNAMES } from "@/lib/username";
 
 type Params = Promise<{ handle: string }>;
 
+/** Malformed percent-encoding must 404, not throw. */
+function decodeHandle(handle: string) {
+  try {
+    return decodeURIComponent(handle);
+  } catch {
+    return handle;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -17,7 +26,7 @@ export async function generateMetadata({
 
 export default async function HandlePage({ params }: { params: Params }) {
   const { handle } = await params;
-  const clean = decodeURIComponent(handle).toLowerCase();
+  const clean = decodeHandle(handle).toLowerCase();
 
   const isDemo = Boolean(getDemo(clean));
 

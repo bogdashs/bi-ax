@@ -14,7 +14,7 @@ function read(): ViewMap {
   }
 }
 
-export function getViewBoost(handle: string): number {
+function getViewBoost(handle: string): number {
   try {
     return read()[handle] ?? 0;
   } catch {

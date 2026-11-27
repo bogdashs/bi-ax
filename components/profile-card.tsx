@@ -189,6 +189,20 @@ function linkHost(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
+const HREF_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/** Blocks `javascript:` and friends typed into the editor's link fields. */
+function safeHref(url: string) {
+  const value = url.trim();
+  if (!value) return "#";
+  try {
+    const parsed = new URL(value, "https://biax.local");
+    return HREF_PROTOCOLS.has(parsed.protocol) ? value : "#";
+  } catch {
+    return "#";
+  }
+}
+
 function previewAttrs(link: ProfileLink) {
   return {
     "data-link-preview": "1",
@@ -232,7 +246,7 @@ function Links({
           <a
             key={link.id}
             {...previewAttrs(link)}
-            href={link.url}
+            href={safeHref(link.url)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={link.label}
@@ -257,7 +271,7 @@ function Links({
           <a
             key={link.id}
             {...previewAttrs(link)}
-            href={link.url}
+            href={safeHref(link.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-w-0 items-center gap-2 rounded-[10px] border border-line bg-ink/5 px-2.5 py-2 text-[12px] transition-colors duration-200 hover:border-line-strong hover:bg-ink/10"
@@ -277,7 +291,7 @@ function Links({
           <a
             key={link.id}
             {...previewAttrs(link)}
-            href={link.url}
+            href={safeHref(link.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center gap-3 rounded-[18px] border border-line bg-ink/5 p-3.5 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
@@ -313,7 +327,7 @@ function Links({
           <a
             key={link.id}
             {...previewAttrs(link)}
-            href={link.url}
+            href={safeHref(link.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center gap-3 rounded-[16px] border border-line bg-ink/5 px-4 py-3 transition-[background-color,border-color] duration-300 hover:border-line-strong hover:bg-ink/10"
@@ -340,7 +354,7 @@ function Links({
         <a
           key={link.id}
           {...previewAttrs(link)}
-          href={link.url}
+          href={safeHref(link.url)}
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center gap-2 rounded-full border border-line bg-ink/5 font-medium text-ink transition-[transform,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10 ${pad}`}
@@ -486,14 +500,18 @@ export function ProfileCard({
       reset();
     };
 
+    let disposed = false;
     measure();
     host.addEventListener("pointerenter", onEnter);
     host.addEventListener("pointermove", onMove, { passive: true });
     host.addEventListener("pointerleave", onLeave);
     window.addEventListener("resize", measure);
-    void document.fonts?.ready.then(measure);
+    void document.fonts?.ready.then(() => {
+      if (!disposed) measure();
+    });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       reset();
       items.forEach((item) => {
@@ -820,7 +838,7 @@ export function ProfileCard({
                   <a
                     key={link.id}
                     {...previewAttrs(link)}
-                    href={link.url}
+                    href={safeHref(link.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex items-center gap-2 rounded-[6px] px-1.5 py-1 text-[12px] text-ink/75 transition-colors hover:bg-ink/5 hover:text-ink"

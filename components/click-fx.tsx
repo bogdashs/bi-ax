@@ -19,6 +19,7 @@ export function ClickFxLayer({
 
     const host: EventTarget = containerRef?.current ?? window;
     const layer = containerRef?.current ?? document.body;
+    const nodes = new Set<HTMLSpanElement>();
     const timeouts = new Set<number>();
 
     const spawn = (particle: Particle, x: number, y: number, index: number) => {
@@ -47,7 +48,12 @@ export function ClickFxLayer({
       );
 
       layer.appendChild(node);
-      const timer = window.setTimeout(() => node.remove(), 1100);
+      nodes.add(node);
+      const timer = window.setTimeout(() => {
+        nodes.delete(node);
+        timeouts.delete(timer);
+        node.remove();
+      }, 1100);
       timeouts.add(timer);
     };
 
@@ -81,6 +87,9 @@ export function ClickFxLayer({
     return () => {
       host.removeEventListener("pointerdown", onDown);
       timeouts.forEach((timer) => window.clearTimeout(timer));
+      timeouts.clear();
+      nodes.forEach((node) => node.remove());
+      nodes.clear();
     };
   }, [mode, hueA, containerRef]);
 

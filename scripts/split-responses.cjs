@@ -78,11 +78,18 @@ http.ServerResponse.prototype.write = function (chunk, encoding, callback) {
 
   const buffer = toBuffer(chunk, encoding);
   if (!buffer) return origWrite.apply(this, arguments);
-  if (buffer.length <= CHUNK) {
+
+  const state = stateFor(this);
+  // Only take the fast path when nothing is queued or in flight: writing
+  // ahead of the queue would reorder the response body.
+  if (
+    buffer.length <= CHUNK &&
+    state.queue.length === 0 &&
+    !state.pumping
+  ) {
     return origWrite.call(this, chunk, encoding, callback);
   }
 
-  const state = stateFor(this);
   for (let offset = 0; offset < buffer.length; offset += CHUNK) {
     const end = Math.min(offset + CHUNK, buffer.length);
     state.queue.push({

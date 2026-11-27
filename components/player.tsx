@@ -83,31 +83,37 @@ export function Player({
     element.addEventListener("play", onPlay);
     audio.current = element;
 
-    const detachAnalyser =
-      profile.audioReact && canAnalyzeAudio(audioSrc)
-        ? attachAudioLevel(element)
-        : () => {};
-
-    if (profile.playerAutoplay && (!gated || enterRequested.current)) {
-      resumeAudioLevel();
-      element.play().catch(() => setPlaying(false));
-    }
-
     return () => {
       element.pause();
-      detachAnalyser();
       element.removeEventListener("loadedmetadata", onMeta);
       element.removeEventListener("timeupdate", onTime);
       element.removeEventListener("pause", onPause);
       element.removeEventListener("play", onPlay);
       audio.current = null;
     };
-  }, [
-    audioSrc,
-    profile.playerAutoplay,
-    profile.playerLoop,
-    profile.audioReact,
-  ]);
+  }, [audioSrc]);
+
+  // Settings that should not recreate the element (and lose the position).
+  useEffect(() => {
+    if (audio.current) audio.current.loop = profile.playerLoop;
+  }, [profile.playerLoop]);
+
+  useEffect(() => {
+    const element = audio.current;
+    if (!element || !profile.audioReact || !audioSrc || !canAnalyzeAudio(audioSrc)) {
+      return;
+    }
+    return attachAudioLevel(element);
+  }, [audioSrc, profile.audioReact]);
+
+  useEffect(() => {
+    const element = audio.current;
+    if (!element || !profile.playerAutoplay) return;
+    if (gated && !enterRequested.current) return;
+
+    resumeAudioLevel();
+    element.play().catch(() => setPlaying(false));
+  }, [audioSrc, profile.playerAutoplay, gated]);
 
   useEffect(() => {
     if (!profile.playerAutoplay) return;
@@ -249,6 +255,7 @@ export function Player({
 
   const volumePanel = (
     <div
+      inert={!volumeOpen}
       className={`overflow-hidden transition-all duration-300 ${
         volumeOpen ? "mt-2 max-h-12 opacity-100" : "max-h-0 opacity-0"
       }`}

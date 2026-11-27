@@ -22,25 +22,38 @@ export function PageMeta({ title, emoji }: { title: string; emoji: string }) {
     const desired = safeTitle.trim();
     if (!desired) return;
 
-    document.title = desired;
-
-    // Next's metadata manager may re-apply the route title after hydration,
-    // so keep the custom one in place until this profile unmounts.
     const apply = () => {
       if (document.title !== desired) document.title = desired;
     };
-    const observer = new MutationObserver(apply);
-    observer.observe(document.head, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-    const timer = window.setTimeout(apply, 400);
 
-    return () => {
+    let title = document.head.querySelector<HTMLTitleElement>("title");
+    const observer = new MutationObserver(() => {
+      const next = document.head.querySelector<HTMLTitleElement>("title");
+      if (next !== title) {
+        title = next;
+        watchTitle();
+      }
+      apply();
+    });
+
+    // Watch the title node itself plus head additions (Next replaces the node
+    // on navigation). Watching the whole head would fight the metadata manager.
+    function watchTitle() {
       observer.disconnect();
-      window.clearTimeout(timer);
-    };
+      if (title) {
+        observer.observe(title, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }
+      observer.observe(document.head, { childList: true });
+    }
+
+    document.title = desired;
+    watchTitle();
+
+    return () => observer.disconnect();
   }, [safeTitle]);
 
   useEffect(() => {

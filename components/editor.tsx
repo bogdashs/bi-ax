@@ -169,6 +169,7 @@ function Range({
         max={max}
         step={step}
         value={value}
+        aria-label={label}
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-2 w-full accent-[#87fbea]"
       />
@@ -313,6 +314,16 @@ const PREVIEW_CORNER: Record<
   "bottom-right": "bottom-2 right-2",
 };
 
+/** Writes the profile and returns an error message, or "" on success. */
+function writeProfile(next: BiaProfile) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    return "";
+  } catch {
+    return "couldn't save — browser storage is full";
+  }
+}
+
 const QUICK_SOCIALS: { icon: IconName; label: string; url: string }[] = [
   { icon: "telegram", label: "telegram", url: "https://t.me/" },
   { icon: "tiktok", label: "tiktok", url: "https://tiktok.com/@" },
@@ -334,16 +345,25 @@ export function Editor() {
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  // The profile the next save would write. Kept in sync synchronously so media
+  // cleanup can never run against a value localStorage has not seen yet.
+  const profileRef = useRef<BiaProfile>(DEFAULT_PROFILE);
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setProfile(mergeProfile(JSON.parse(raw)));
+      if (raw) {
+        const loaded = mergeProfile(JSON.parse(raw));
+        profileRef.current = loaded;
+        setProfile(loaded);
+      }
     } catch {
       /* keep defaults */
     }
@@ -355,33 +375,72 @@ export function Editor() {
     if (!dirty) return;
 
     const timer = window.setTimeout(() => {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      dirtyRef.current = false;
+      const error = writeProfile(profileRef.current);
+      setSaveError(error);
       setDirty(false);
-      setSaved(true);
+      setSaved(!error);
     }, 700);
 
     return () => window.clearTimeout(timer);
   }, [dirty, profile]);
 
-  function patch<K extends keyof BiaProfile>(key: K, value: BiaProfile[K]) {
-    setProfile((current) => ({ ...current, [key]: value }));
+  // Don't leave a debounced edit behind when the tab closes or the editor
+  // unmounts — uploads delete their previous blob once it is saved.
+  useEffect(() => {
+    const flush = () => {
+      if (!dirtyRef.current) return;
+      dirtyRef.current = false;
+      writeProfile(profileRef.current);
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, []);
+
+  function update(updater: (current: BiaProfile) => BiaProfile) {
+    const next = updater(profileRef.current);
+    profileRef.current = next;
+    setProfile(next);
+    dirtyRef.current = true;
     setSaved(false);
     setDirty(true);
   }
 
+  /** Write straight through, so an upload can drop its old blob afterwards. */
+  function commit(next: BiaProfile) {
+    profileRef.current = next;
+    setProfile(next);
+    dirtyRef.current = false;
+    setDirty(false);
+    const error = writeProfile(next);
+    setSaveError(error);
+    setSaved(!error);
+  }
+
+  function patch<K extends keyof BiaProfile>(key: K, value: BiaProfile[K]) {
+    update((current) => ({ ...current, [key]: value }));
+  }
+
   function patchLink(id: string, changes: Partial<ProfileLink>) {
-    setProfile((current) => ({
+    update((current) => ({
       ...current,
       links: current.links.map((link) =>
         link.id === id ? { ...link, ...changes } : link,
       ),
     }));
-    setSaved(false);
-    setDirty(true);
   }
 
   function addLink() {
-    setProfile((current) => ({
+    update((current) => ({
       ...current,
       links: [
         ...current.links,
@@ -393,12 +452,10 @@ export function Editor() {
         },
       ],
     }));
-    setSaved(false);
-    setDirty(true);
   }
 
   function addQuickLink(item: { icon: IconName; label: string; url: string }) {
-    setProfile((current) => ({
+    update((current) => ({
       ...current,
       links: [
         ...current.links,
@@ -410,21 +467,17 @@ export function Editor() {
         },
       ],
     }));
-    setSaved(false);
-    setDirty(true);
   }
 
   function removeLink(id: string) {
-    setProfile((current) => ({
+    update((current) => ({
       ...current,
       links: current.links.filter((link) => link.id !== id),
     }));
-    setSaved(false);
-    setDirty(true);
   }
 
   function toggleBadge(id: string) {
-    setProfile((current) => {
+    update((current) => {
       const pinned = current.pinnedBadges ?? [];
       const next = pinned.includes(id)
         ? pinned.filter((badgeId) => badgeId !== id)
@@ -432,8 +485,6 @@ export function Editor() {
 
       return { ...current, pinnedBadges: next };
     });
-    setSaved(false);
-    setDirty(true);
   }
 
   function startPlayerDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -456,10 +507,12 @@ export function Editor() {
     const end = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
     };
 
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end, { once: true });
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
 
   function startAvatarDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -481,10 +534,12 @@ export function Editor() {
     const end = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
     };
 
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end, { once: true });
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
 
   async function uploadBackground(file: File) {
@@ -506,10 +561,13 @@ export function Editor() {
 
     try {
       setUploading(true);
-      const previous = profile.background;
+      const previous = profileRef.current.background;
       const ref = await putMedia(file);
-      patch("background", ref);
-      patch("mediaType", guessMediaType(file));
+      commit({
+        ...profileRef.current,
+        background: ref,
+        mediaType: guessMediaType(file),
+      });
       if (isUploaded(previous)) void deleteMedia(previous);
     } catch {
       setMediaError("couldn't save the file — try a smaller one");
@@ -534,9 +592,9 @@ export function Editor() {
 
     try {
       setUploading(true);
-      const previous = profile.avatar;
+      const previous = profileRef.current.avatar;
       const ref = await putMedia(file);
-      patch("avatar", ref);
+      commit({ ...profileRef.current, avatar: ref });
       if (isUploaded(previous)) void deleteMedia(previous);
     } catch {
       setAvatarError("couldn't save the file — try a smaller one");
@@ -546,14 +604,15 @@ export function Editor() {
   }
 
   function clearBackground() {
-    if (isUploaded(profile.background)) void deleteMedia(profile.background);
-    patch("background", "");
-    patch("mediaType", "");
+    const previous = profileRef.current.background;
+    commit({ ...profileRef.current, background: "", mediaType: "" });
+    if (isUploaded(previous)) void deleteMedia(previous);
   }
 
   function clearAvatar() {
-    if (isUploaded(profile.avatar)) void deleteMedia(profile.avatar);
-    patch("avatar", "");
+    const previous = profileRef.current.avatar;
+    commit({ ...profileRef.current, avatar: "" });
+    if (isUploaded(previous)) void deleteMedia(previous);
   }
 
   async function uploadFont(file: File) {
@@ -572,11 +631,14 @@ export function Editor() {
 
     try {
       setUploading(true);
-      const previous = profile.customFont;
+      const previous = profileRef.current.customFont;
       const ref = await putMedia(file);
-      patch("customFont", ref);
-      patch("customFontName", file.name);
-      patch("font", "custom");
+      commit({
+        ...profileRef.current,
+        customFont: ref,
+        customFontName: file.name,
+        font: "custom",
+      });
       if (isUploaded(previous)) void deleteMedia(previous);
     } catch {
       setFontError("couldn't save the font — try a smaller file");
@@ -586,10 +648,14 @@ export function Editor() {
   }
 
   function clearFont() {
-    if (isUploaded(profile.customFont)) void deleteMedia(profile.customFont);
-    patch("customFont", "");
-    patch("customFontName", "");
-    patch("font", "display");
+    const previous = profileRef.current.customFont;
+    commit({
+      ...profileRef.current,
+      customFont: "",
+      customFontName: "",
+      font: "display",
+    });
+    if (isUploaded(previous)) void deleteMedia(previous);
   }
 
   async function uploadTrack(file: File) {
@@ -608,10 +674,13 @@ export function Editor() {
 
     try {
       setUploading(true);
-      const previous = profile.trackUrl;
+      const previous = profileRef.current.trackUrl;
       const ref = await putMedia(file);
-      patch("trackUrl", ref);
-      patch("trackTitle", file.name.replace(/\.[^.]+$/, "").slice(0, 80));
+      commit({
+        ...profileRef.current,
+        trackUrl: ref,
+        trackTitle: file.name.replace(/\.[^.]+$/, "").slice(0, 80),
+      });
       if (isUploaded(previous)) void deleteMedia(previous);
     } catch {
       setAudioError("couldn't save the track — try a smaller file");
@@ -621,14 +690,47 @@ export function Editor() {
   }
 
   function clearTrack() {
-    if (isUploaded(profile.trackUrl)) void deleteMedia(profile.trackUrl);
-    patch("trackUrl", "");
-    patch("trackTitle", "");
+    const previous = profileRef.current.trackUrl;
+    commit({ ...profileRef.current, trackUrl: "", trackTitle: "" });
+    if (isUploaded(previous)) void deleteMedia(previous);
+  }
+
+  function resetProfile() {
+    const previous = profileRef.current;
+    commit(DEFAULT_PROFILE);
+    [previous.background, previous.avatar, previous.customFont, previous.trackUrl]
+      .forEach((ref) => {
+        if (isUploaded(ref)) void deleteMedia(ref);
+      });
   }
 
   function save() {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    setSaved(true);
+    dirtyRef.current = false;
+    setDirty(false);
+    const error = writeProfile(profileRef.current);
+    setSaveError(error);
+    setSaved(!error);
+  }
+
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const move: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+    };
+    let index = TABS.findIndex((item) => item.id === tab);
+
+    if (event.key === "Home") index = 0;
+    else if (event.key === "End") index = TABS.length - 1;
+    else if (event.key in move) {
+      index = (index + move[event.key] + TABS.length) % TABS.length;
+    } else return;
+
+    event.preventDefault();
+    const next = TABS[index];
+    setTab(next.id);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`tab-${next.id}`)?.focus();
+    });
   }
 
   const earned = earnedBadges(profile);
@@ -700,6 +802,7 @@ export function Editor() {
             <div
               role="tablist"
               aria-label="Editor sections"
+              onKeyDown={onTabKeyDown}
               className="flex gap-1 overflow-x-auto rounded-full bg-ink/5 p-1"
             >
               {TABS.map((item) => {
@@ -709,7 +812,10 @@ export function Editor() {
                     key={item.id}
                     type="button"
                     role="tab"
+                    id={`tab-${item.id}`}
                     aria-selected={active}
+                    aria-controls={`panel-${item.id}`}
+                    tabIndex={active ? 0 : -1}
                     onClick={() => setTab(item.id)}
                     className={`shrink-0 rounded-full px-3.5 py-2 text-[12.5px] font-medium transition-colors duration-200 ${
                       active
@@ -723,7 +829,12 @@ export function Editor() {
               })}
             </div>
 
-            <div className="mt-5">
+            <div
+              role="tabpanel"
+              id={`panel-${tab}`}
+              aria-labelledby={`tab-${tab}`}
+              className="mt-5"
+            >
               {tab === "basics" && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-4 rounded-[16px] border border-line bg-white/5 p-3">
@@ -1493,9 +1604,12 @@ export function Editor() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (isUploaded(profile.trackUrl))
-                          void deleteMedia(profile.trackUrl);
-                        patch("trackUrl", TRACK_PRESET);
+                        const previous = profileRef.current.trackUrl;
+                        commit({
+                          ...profileRef.current,
+                          trackUrl: TRACK_PRESET,
+                        });
+                        if (isUploaded(previous)) void deleteMedia(previous);
                       }}
                       className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[12px] text-ink/75 transition-colors hover:bg-white/10"
                     >
@@ -2703,10 +2817,7 @@ export function Editor() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setProfile(DEFAULT_PROFILE);
-                setSaved(false);
-              }}
+              onClick={resetProfile}
               className="rounded-full px-4 py-3 text-[13px] text-muted transition-colors hover:text-ink"
             >
               reset
@@ -2719,6 +2830,9 @@ export function Editor() {
                 <Check className="size-4" strokeWidth={2.4} />
                 live
               </span>
+            )}
+            {saveError && !dirty && (
+              <span className="text-[12px] text-err">{saveError}</span>
             )}
           </div>
         </div>
