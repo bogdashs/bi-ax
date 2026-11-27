@@ -1,21 +1,157 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowUpRight, Eye, Link2 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { BadgeRow } from "@/components/badge-row";
 import { LinkIcon } from "@/components/link-icon";
 import { Player } from "@/components/player";
-import { formatViews, type BiaProfile } from "@/lib/profile";
+import { useCustomFont } from "@/components/use-custom-font";
+import {
+  formatViews,
+  LAYOUTS,
+  type BiaProfile,
+  type CardLayout,
+  type CardStyle,
+  type LinkStyle,
+  type ProfileFont,
+  type ProfileLink,
+} from "@/lib/profile";
 
-function Stats({ profile, className = "" }: { profile: BiaProfile; className?: string }) {
+const CARD_SURFACE: Record<CardStyle, string> = {
+  glass: "border-white/10 bg-white/5 backdrop-blur-2xl",
+  solid: "border-white/15 bg-[#0b1220]/90",
+  outline: "border-white/30 bg-transparent",
+  minimal: "border-transparent bg-[#070d18]/80",
+};
+
+const FONT_CLASS: Record<ProfileFont, string> = {
+  display: "font-display",
+  sans: "font-sans",
+  mono: "font-mono",
+  custom: "",
+};
+
+const NAME_EFFECT_CLASS = {
+  gradient: "grad-text",
+  glow: "name-glow",
+  glitch: "name-glitch",
+  shine: "name-shine",
+} as const;
+
+const NAME_SIZE = {
+  sm: 21,
+  md: 26,
+  lg: 34,
+} as const;
+
+/** Layouts keep their own link style until the user overrides it. */
+const NATIVE_LINKS: Record<CardLayout, LinkStyle> = {
+  classic: "pill",
+  compact: "icon",
+  showcase: "row",
+  projects: "block",
+  terminal: "row",
+  poster: "grid",
+  split: "row",
+  bento: "grid",
+  duo: "row",
+  ticket: "grid",
+};
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function avatarProps(profile: BiaProfile, size: number) {
+  const scale = clamp(profile.avatarScale || 1, 0.7, 1.4);
+  return {
+    name: profile.name,
+    hueA: profile.hueA,
+    hueB: profile.hueB,
+    size: Math.round(size * scale),
+    src: profile.avatar,
+    shape: profile.avatarShape,
+    zoom: profile.avatarZoom,
+    focusX: profile.avatarX,
+    focusY: profile.avatarY,
+    ring: profile.avatarRing,
+    ringSpeed: profile.avatarRingSpeed,
+    ringHue: profile.avatarRingHue,
+    halo: profile.avatarHalo,
+    online: profile.avatarOnline,
+    reactive: profile.audioReact,
+    reactStrength: profile.audioReactStrength,
+  };
+}
+
+function ProfileName({
+  profile,
+  className = "",
+  size = "md",
+}: {
+  profile: BiaProfile;
+  className?: string;
+  size?: keyof typeof NAME_SIZE;
+}) {
+  const effectClass =
+    profile.nameEffect === "plain"
+      ? ""
+      : NAME_EFFECT_CLASS[profile.nameEffect];
+  const scale = clamp(profile.nameScale || 1, 0.8, 1.4);
+
+  return (
+    <h1
+      className={`truncate font-semibold leading-none tracking-[-0.02em] ${effectClass} ${className}`}
+      style={{ fontSize: Math.round(NAME_SIZE[size] * scale) }}
+    >
+      {profile.name}
+    </h1>
+  );
+}
+
+function Role({
+  profile,
+  className = "",
+}: {
+  profile: BiaProfile;
+  className?: string;
+}) {
+  if (!profile.showRole || !profile.role.trim()) return null;
+  return <p className={className}>{profile.role}</p>;
+}
+
+function Bio({
+  profile,
+  className = "",
+}: {
+  profile: BiaProfile;
+  className?: string;
+}) {
+  if (!profile.showBio || !profile.bio.trim()) return null;
+  return <p className={className}>{profile.bio}</p>;
+}
+
+function Stats({
+  profile,
+  className = "",
+}: {
+  profile: BiaProfile;
+  className?: string;
+}) {
+  if (!profile.showStats) return null;
+
   return (
     <div
-      className={`flex items-center justify-between gap-3 text-[11px] text-faint ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 text-[11px] text-faint ${className}`}
     >
-      <span className="inline-flex items-center gap-1.5">
-        <Eye className="size-3.5" strokeWidth={1.8} />
-        {formatViews(profile.views)} views
-      </span>
+      {profile.showViews && (
+        <span className="inline-flex items-center gap-1.5">
+          <Eye className="size-3.5" strokeWidth={1.8} />
+          {formatViews(profile.views)} views
+        </span>
+      )}
       <span className="inline-flex items-center gap-1.5">
         <Link2 className="size-3.5" strokeWidth={1.8} />
         {profile.links.length} links
@@ -28,24 +164,19 @@ function Stats({ profile, className = "" }: { profile: BiaProfile; className?: s
 function Header({
   profile,
   size = 62,
+  badgeLimit = 3,
 }: {
   profile: BiaProfile;
   size?: number;
+  badgeLimit?: number;
 }) {
   return (
     <div className="flex items-start gap-4">
-      <Avatar
-        name={profile.name}
-        hueA={profile.hueA}
-        hueB={profile.hueB}
-        size={size}
-        src={profile.avatar}
-      />
+      {profile.showAvatar && <Avatar {...avatarProps(profile, size)} />}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate font-display text-[26px] font-semibold leading-none tracking-[-0.02em]">
-          {profile.name}
-        </h1>
-        <p className="mt-1.5 truncate text-[13px] text-muted">{profile.role}</p>
+        <ProfileName profile={profile} />
+        <Role profile={profile} className="mt-1.5 truncate text-[13px] text-muted" />
+        <BadgeRow profile={profile} limit={badgeLimit} className="mt-2" />
       </div>
       <span className="hidden shrink-0 rounded-full border border-line bg-ink/5 px-3 py-1 font-mono text-[10.5px] text-faint sm:inline">
         @{profile.handle}
@@ -54,46 +185,168 @@ function Header({
   );
 }
 
-function Pills({ profile }: { profile: BiaProfile }) {
+function linkHost(url: string) {
+  return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+function previewAttrs(link: ProfileLink) {
+  return {
+    "data-link-preview": "1",
+    "data-preview-label": link.label,
+    "data-preview-host": linkHost(link.url),
+    "data-preview-src": link.preview ?? "",
+  } as const;
+}
+
+function faviconFor(host: string) {
+  const domain = host.split("/")[0];
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+}
+
+function Links({
+  profile,
+  layout,
+  dense = false,
+  className = "",
+}: {
+  profile: BiaProfile;
+  layout: CardLayout;
+  dense?: boolean;
+  className?: string;
+}) {
+  const style = profile.linkStyle === "auto" ? NATIVE_LINKS[layout] : profile.linkStyle;
+  const pad = dense ? "px-2.5 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[12.5px]";
+
+  if (profile.links.length === 0) {
+    return (
+      <p className={`font-mono text-[11px] text-faint ${className}`}>
+        no links yet
+      </p>
+    );
+  }
+
+  if (style === "icon") {
+    return (
+      <div className={`flex flex-wrap gap-1.5 ${className}`}>
+        {profile.links.map((link) => (
+          <a
+            key={link.id}
+            {...previewAttrs(link)}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={link.label}
+            title={link.label}
+            className={`grid place-items-center rounded-full border border-line bg-ink/5 text-ink/80 transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-ink/10 ${
+              dense ? "size-8" : "size-10"
+            }`}
+          >
+            <LinkIcon name={link.icon} className={dense ? "size-3.5" : "size-4"} />
+          </a>
+        ))}
+      </div>
+    );
+  }
+
+  if (style === "grid") {
+    return (
+      <div
+        className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 ${className}`}
+      >
+        {profile.links.map((link) => (
+          <a
+            key={link.id}
+            {...previewAttrs(link)}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-w-0 items-center gap-2 rounded-[10px] border border-line bg-ink/5 px-2.5 py-2 text-[12px] transition-colors duration-200 hover:border-line-strong hover:bg-ink/10"
+          >
+            <LinkIcon name={link.icon} className="size-3.5 shrink-0" />
+            <span className="truncate">{link.label}</span>
+          </a>
+        ))}
+      </div>
+    );
+  }
+
+  if (style === "block") {
+    return (
+      <div className={`space-y-2 ${className}`}>
+        {profile.links.map((link, index) => (
+          <a
+            key={link.id}
+            {...previewAttrs(link)}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3 rounded-[18px] border border-line bg-ink/5 p-3.5 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-line bg-white/5 text-ink/85">
+              <LinkIcon name={link.icon} className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold text-ink">
+                {link.label}
+              </span>
+              <span className="block truncate font-mono text-[10.5px] text-faint">
+                {linkHost(link.url)}
+              </span>
+            </span>
+            <span className="font-mono text-[10.5px] text-faint">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <ArrowUpRight
+              className="size-4 text-faint transition-colors group-hover:text-ink"
+              strokeWidth={2}
+            />
+          </a>
+        ))}
+      </div>
+    );
+  }
+
+  if (style === "row") {
+    return (
+      <div className={`space-y-2 ${className}`}>
+        {profile.links.map((link) => (
+          <a
+            key={link.id}
+            {...previewAttrs(link)}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3 rounded-[16px] border border-line bg-ink/5 px-4 py-3 transition-[background-color,border-color] duration-300 hover:border-line-strong hover:bg-ink/10"
+          >
+            <span className="grid size-9 place-items-center rounded-full border border-line text-ink/80">
+              <LinkIcon name={link.icon} className="size-4" />
+            </span>
+            <span className="text-[13.5px] font-medium text-ink">
+              {link.label}
+            </span>
+            <ArrowUpRight
+              className="ml-auto size-4 text-faint transition-colors group-hover:text-ink"
+              strokeWidth={2}
+            />
+          </a>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={`flex flex-wrap gap-2 ${className}`}>
       {profile.links.map((link) => (
         <a
           key={link.id}
+          {...previewAttrs(link)}
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-ink/5 px-3.5 py-2 text-[12.5px] font-medium text-ink transition-[transform,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
+          className={`inline-flex items-center gap-2 rounded-full border border-line bg-ink/5 font-medium text-ink transition-[transform,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10 ${pad}`}
         >
           <LinkIcon name={link.icon} className="size-3.5" />
           {link.label}
-        </a>
-      ))}
-    </div>
-  );
-}
-
-function Rows({ profile }: { profile: BiaProfile }) {
-  return (
-    <div className="space-y-2">
-      {profile.links.map((link) => (
-        <a
-          key={link.id}
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex items-center gap-3 rounded-[16px] border border-line bg-ink/5 px-4 py-3 transition-[background-color,border-color] duration-300 hover:border-line-strong hover:bg-ink/10"
-        >
-          <span className="grid size-9 place-items-center rounded-full border border-line text-ink/80">
-            <LinkIcon name={link.icon} className="size-4" />
-          </span>
-          <span className="text-[13.5px] font-medium text-ink">
-            {link.label}
-          </span>
-          <ArrowUpRight
-            className="ml-auto size-4 text-faint transition-colors group-hover:text-ink"
-            strokeWidth={2}
-          />
         </a>
       ))}
     </div>
@@ -108,11 +361,178 @@ export function ProfileCard({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const lastPointer = useRef({ x: 0, y: 0 });
+  const [preview, setPreview] = useState<{
+    label: string;
+    host: string;
+    src: string;
+  } | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const customFont = useCustomFont(
+    profile.font === "custom" ? profile.customFont : "",
+  );
+  const layout = LAYOUTS.some((item) => item.id === profile.layout)
+    ? profile.layout
+    : "classic";
   const strength = profile.tilt
     ? Math.min(14, Math.max(0, profile.tiltStrength))
     : 0;
+  const showInlinePlayer =
+    profile.showPlayer && profile.playerCorner === "none";
+  const chroma = 0.4 + clamp(profile.colorIntensity || 70, 0, 100) / 100 * 0.85;
+  const glow = `oklch(0.55 ${(0.12 * chroma).toFixed(3)} ${profile.hueA} / 0.55)`;
+  const borderHue =
+    profile.cardBorderHue >= 0 ? profile.cardBorderHue : profile.hueA;
+  const reactStrength =
+    clamp(profile.audioReactStrength ?? 100, 0, 200) / 100;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  function positionPreview(x: number, y: number) {
+    const node = previewRef.current;
+    if (!node) return;
+    const width = 236;
+    const height = 176;
+    let left = x + 18;
+    if (left + width > window.innerWidth - 10) left = x - width - 18;
+    let top = y + 18;
+    if (top + height > window.innerHeight - 10) top = y - height - 10;
+    node.style.transform = `translate3d(${Math.max(8, left)}px, ${Math.max(8, top)}px, 0)`;
+  }
+
+  useEffect(() => {
+    if (!preview) return;
+    positionPreview(lastPointer.current.x, lastPointer.current.y);
+  }, [preview]);
+
+  // Magnetic links: pull each anchor slightly toward the cursor.
+  useEffect(() => {
+    if (!profile.magnet) return;
+    const host = ref.current;
+    if (!host) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const strength = clamp(profile.magnetStrength ?? 8, 0, 20);
+    let items: {
+      node: HTMLElement;
+      cx: number;
+      cy: number;
+      w: number;
+      h: number;
+    }[] = [];
+    let frame = 0;
+    let inside = false;
+    let pointerX = 0;
+    let pointerY = 0;
+
+    const reset = () => {
+      items.forEach((item) => {
+        item.node.style.transform = "";
+      });
+    };
+
+    const measure = () => {
+      reset();
+      items = Array.from(host.querySelectorAll<HTMLElement>("a[href]")).map(
+        (node) => {
+          const rect = node.getBoundingClientRect();
+          node.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+          return {
+            node,
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2,
+            w: rect.width,
+            h: rect.height,
+          };
+        },
+      );
+    };
+
+    const apply = () => {
+      frame = 0;
+      if (!inside) return;
+      items.forEach((item) => {
+        const dx = pointerX - item.cx;
+        const dy = pointerY - item.cy;
+        const reach = 48;
+        if (
+          Math.abs(dx) > item.w / 2 + reach ||
+          Math.abs(dy) > item.h / 2 + reach
+        ) {
+          item.node.style.transform = "";
+          return;
+        }
+        const px = clamp(dx * 0.16, -strength, strength);
+        const py = clamp(dy * 0.16, -strength, strength);
+        item.node.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      });
+    };
+
+    const onEnter = () => {
+      measure();
+      inside = true;
+    };
+    const onMove = (event: PointerEvent) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const onLeave = () => {
+      inside = false;
+      reset();
+    };
+
+    measure();
+    host.addEventListener("pointerenter", onEnter);
+    host.addEventListener("pointermove", onMove, { passive: true });
+    host.addEventListener("pointerleave", onLeave);
+    window.addEventListener("resize", measure);
+    void document.fonts?.ready.then(measure);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      reset();
+      items.forEach((item) => {
+        item.node.style.transition = "";
+      });
+      host.removeEventListener("pointerenter", onEnter);
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("resize", measure);
+    };
+  }, [profile.magnet, profile.magnetStrength, profile.links.length]);
 
   function onMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && profile.linkPreviews) {
+      const anchor = (event.target as Element).closest?.(
+        "a[data-link-preview]",
+      ) as HTMLElement | null;
+
+      if (!anchor) {
+        if (preview) setPreview(null);
+      } else {
+        lastPointer.current = { x: event.clientX, y: event.clientY };
+        const next = {
+          label: anchor.dataset.previewLabel ?? "",
+          host: anchor.dataset.previewHost ?? "",
+          src: anchor.dataset.previewSrc ?? "",
+        };
+        setPreview((previous) =>
+          previous &&
+          previous.label === next.label &&
+          previous.host === next.host &&
+          previous.src === next.src
+            ? previous
+            : next,
+        );
+        positionPreview(event.clientX, event.clientY);
+      }
+    }
+
     const el = ref.current;
     if (!el || !strength || event.pointerType !== "mouse") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -125,6 +545,7 @@ export function ProfileCard({
   }
 
   function onLeave() {
+    if (preview) setPreview(null);
     const el = ref.current;
     if (!el) return;
     el.style.transform =
@@ -136,145 +557,510 @@ export function ProfileCard({
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={`relative w-full overflow-hidden rounded-[32px] border border-white/10 bg-white/5 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition-transform duration-300 ease-out ${className}`}
+      className={`card-shell relative w-full overflow-hidden border shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out ${CARD_SURFACE[profile.card]} ${FONT_CLASS[profile.font]} ${className}`}
+      style={{
+        borderRadius: profile.cardRadius,
+        fontFamily: customFont
+          ? `"${customFont}", var(--font-sans)`
+          : undefined,
+      }}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-70"
         style={{
-          background: `radial-gradient(circle, oklch(0.55 0.12 ${profile.hueA} / 0.55), transparent 70%)`,
+          background: `radial-gradient(circle, ${glow}, transparent 70%)`,
+          transform: profile.audioReact
+            ? `scale(calc(1 + var(--bx-level, 0) * ${(reactStrength * 0.5).toFixed(2)}))`
+            : undefined,
+          opacity: profile.audioReact
+            ? `calc(0.7 + var(--bx-level, 0) * ${(reactStrength * 0.3).toFixed(2)})`
+            : undefined,
         }}
       />
 
+      {profile.cardBorder !== "off" && (
+        <div
+          aria-hidden="true"
+          data-reveal={profile.cardBorder === "hover" ? "hover" : "always"}
+          className="card-border pointer-events-none absolute inset-0 z-30"
+          style={{
+            borderRadius: "inherit",
+            ["--card-border-width" as string]: `${clamp(profile.cardBorderWidth, 1, 6)}px`,
+            ["--card-border-speed" as string]: `${clamp(profile.cardBorderSpeed, 2, 20)}s`,
+            ["--card-border-opacity" as string]: (
+              clamp(profile.cardBorderOpacity, 0, 100) / 100
+            ).toFixed(2),
+            ["--card-border-a" as string]: `oklch(0.9 0.13 ${borderHue})`,
+            ["--card-border-b" as string]: `oklch(0.76 0.18 ${(borderHue + 70) % 360})`,
+          }}
+        />
+      )}
+
+      {mounted &&
+        createPortal(
+          <div
+            ref={previewRef}
+            aria-hidden="true"
+            className={`pointer-events-none fixed left-0 top-0 z-[80] w-[236px] transition-opacity duration-150 ${
+              preview ? "opacity-100" : "opacity-0"
+            }`}
+            style={{ transform: "translate3d(-999px, -999px, 0)" }}
+          >
+            <div className="overflow-hidden rounded-[15px] border border-white/15 bg-[#0b1220]/95 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+              <div
+                className="relative h-[104px] w-full overflow-hidden bg-[#101b2e]"
+                style={{
+                  backgroundImage: `radial-gradient(120% 120% at 20% 0%, oklch(0.42 0.09 ${profile.hueA} / 0.55), transparent 70%), linear-gradient(160deg, #101b2e, #0a111d)`,
+                }}
+              >
+                {preview &&
+                  (preview.src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={preview.src}
+                      src={preview.src}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="absolute inset-0 grid place-items-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        key={preview.host}
+                        src={faviconFor(preview.host)}
+                        alt=""
+                        className="size-11 rounded-[10px] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)]"
+                      />
+                    </span>
+                  ))}
+                <span className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
+                {preview?.host && (
+                  <span className="absolute bottom-2 left-3 font-mono text-[9px] uppercase tracking-[0.16em] text-white/65">
+                    {preview.host.length > 28
+                      ? `${preview.host.slice(0, 27)}…`
+                      : preview.host}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+                <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-ink">
+                  {preview?.label || "link"}
+                </span>
+                <ArrowUpRight
+                  className="size-3.5 shrink-0 text-faint"
+                  strokeWidth={2}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
       <div className="relative">
-        {profile.layout === "classic" && (
+        {layout === "classic" && (
           <div className="p-5 sm:p-7">
             <Header profile={profile} />
 
-            <p className="mt-4 text-[14px] leading-relaxed text-ink/80">
-              {profile.bio}
-            </p>
+            <Bio
+              profile={profile}
+              className="mt-4 text-[14px] leading-relaxed text-ink/80"
+            />
 
-            <div className="mt-5">
-              <Player
-                title={profile.trackTitle}
-                src={profile.trackUrl}
-                hueA={profile.hueA}
-                hueB={profile.hueB}
-              />
-            </div>
+            {showInlinePlayer && (
+              <div className="mt-5">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
 
-            <div className="mt-5">
-              <Pills profile={profile} />
-            </div>
+            <Links profile={profile} layout={layout} className="mt-5" />
 
             <Stats className="mt-5 border-t border-line pt-4" profile={profile} />
           </div>
         )}
 
-        {profile.layout === "compact" && (
+        {layout === "compact" && (
           <div className="p-4 sm:p-5">
-            <Header profile={profile} size={44} />
+            <Header profile={profile} size={44} badgeLimit={2} />
 
-            <p className="mt-3 text-[13px] leading-relaxed text-ink/70">
-              {profile.bio}
-            </p>
+            <Bio
+              profile={profile}
+              className="mt-3 text-[13px] leading-relaxed text-ink/70"
+            />
 
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {profile.links.map((link) => (
-                <a
-                  key={link.id}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.label}
-                  className="grid size-10 place-items-center rounded-full border border-line bg-ink/5 text-ink/80 transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-ink/10"
-                >
-                  <LinkIcon name={link.icon} className="size-4" />
-                </a>
-              ))}
-            </div>
+            {showInlinePlayer && (
+              <div className="mt-3">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            <Links
+              profile={profile}
+              layout={layout}
+              dense
+              className="mt-4"
+            />
 
             <Stats className="mt-4 border-t border-line pt-3" profile={profile} />
           </div>
         )}
 
-        {profile.layout === "showcase" && (
+        {layout === "showcase" && (
           <div className="p-5 text-center sm:p-7">
             <div className="flex flex-col items-center">
-              <Avatar
-                name={profile.name}
-                hueA={profile.hueA}
-                hueB={profile.hueB}
-                size={92}
-                src={profile.avatar}
+              {profile.showAvatar && <Avatar {...avatarProps(profile, 92)} />}
+              <ProfileName
+                profile={profile}
+                className="mt-4"
+                size="lg"
               />
-              <h1 className="mt-4 font-display text-[30px] font-semibold leading-none tracking-[-0.02em]">
-                {profile.name}
-              </h1>
-              <p className="mt-2 text-[13px] text-muted">{profile.role}</p>
-              <p className="mt-3 max-w-[38ch] text-[13.5px] leading-relaxed text-ink/75">
-                {profile.bio}
-              </p>
-            </div>
-
-            <div className="mt-5 text-left">
-              <Player
-                title={profile.trackTitle}
-                src={profile.trackUrl}
-                hueA={profile.hueA}
-                hueB={profile.hueB}
+              <Role profile={profile} className="mt-2 text-[13px] text-muted" />
+              <BadgeRow profile={profile} className="mt-3 justify-center" />
+              <Bio
+                profile={profile}
+                className="mt-3 max-w-[38ch] text-[13.5px] leading-relaxed text-ink/75"
               />
             </div>
 
-            <div className="mt-5 text-left">
-              <Rows profile={profile} />
-            </div>
+            {showInlinePlayer && (
+              <div className="mt-5 text-left">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            <Links profile={profile} layout={layout} className="mt-5 text-left" />
 
             <Stats className="mt-5 border-t border-line pt-4" profile={profile} />
           </div>
         )}
 
-        {profile.layout === "projects" && (
+        {layout === "projects" && (
           <div className="p-5 sm:p-7">
             <Header profile={profile} size={54} />
 
-            <p className="mt-4 text-[14px] leading-relaxed text-ink/80">
-              {profile.bio}
-            </p>
+            <Bio
+              profile={profile}
+              className="mt-4 text-[14px] leading-relaxed text-ink/80"
+            />
 
-            <div className="mt-5 space-y-2.5">
-              {profile.links.map((link, index) => (
-                <a
-                  key={link.id}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center gap-4 rounded-[18px] border border-line bg-ink/5 p-4 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-line bg-white/5 text-ink/85">
-                    <LinkIcon name={link.icon} className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-ink">
-                      {link.label}
-                    </span>
-                    <span className="block truncate font-mono text-[11px] text-faint">
-                      {link.url.replace(/^https?:\/\//, "")}
-                    </span>
-                  </span>
-                  <span className="font-mono text-[11px] text-faint">
-                    0{index + 1}
-                  </span>
-                  <ArrowUpRight
-                    className="size-4 text-faint transition-colors group-hover:text-ink"
-                    strokeWidth={2}
-                  />
-                </a>
-              ))}
-            </div>
+            {showInlinePlayer && (
+              <div className="mt-5">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            <Links profile={profile} layout={layout} className="mt-5" />
 
             <Stats className="mt-5 border-t border-line pt-4" profile={profile} />
+          </div>
+        )}
+
+        {layout === "terminal" && (
+          <div className="p-5 font-mono sm:p-6">
+            <div className="flex items-center justify-between gap-3 text-[10.5px] text-faint">
+              <span>~/bi.ax/{profile.handle}</span>
+              <Role profile={profile} className="truncate" />
+            </div>
+
+            <div className="mt-4 flex items-center gap-3">
+              {profile.showAvatar && <Avatar {...avatarProps(profile, 40)} />}
+              <div className="min-w-0">
+                <ProfileName profile={profile} size="sm" />
+                <BadgeRow profile={profile} limit={2} className="mt-2" />
+              </div>
+            </div>
+
+            {profile.showBio && profile.bio.trim() && (
+              <p className="mt-4 text-[12px] leading-relaxed text-ink/70">
+                <span className="mr-1 text-accent">$</span>
+                {profile.bio}
+              </p>
+            )}
+
+            {showInlinePlayer && (
+              <div className="mt-4">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            {profile.linkStyle === "auto" ? (
+              <div className="mt-4 space-y-1">
+                {profile.links.map((link) => (
+                  <a
+                    key={link.id}
+                    {...previewAttrs(link)}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-2 rounded-[6px] px-1.5 py-1 text-[12px] text-ink/75 transition-colors hover:bg-ink/5 hover:text-ink"
+                  >
+                    <span className="text-accent">→</span>
+                    <LinkIcon name={link.icon} className="size-3.5" />
+                    <span className="truncate">{link.label}</span>
+                    <span className="ml-auto text-[10px] text-faint opacity-0 transition-opacity group-hover:opacity-100">
+                      open
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <Links profile={profile} layout={layout} className="mt-4" />
+            )}
+
+            <Stats className="mt-4 border-t border-line pt-3" profile={profile} />
+          </div>
+        )}
+
+        {layout === "poster" && (
+          <div className="p-6 sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
+                  bi.ax/{profile.handle}
+                </p>
+                <ProfileName profile={profile} className="mt-3" size="lg" />
+                <Role
+                  profile={profile}
+                  className="mt-2 text-[12px] uppercase tracking-[0.16em] text-muted"
+                />
+                <BadgeRow profile={profile} className="mt-3" />
+              </div>
+              {profile.showAvatar && <Avatar {...avatarProps(profile, 64)} />}
+            </div>
+
+            <Bio
+              profile={profile}
+              className="mt-5 max-w-[44ch] text-[14.5px] leading-relaxed text-ink/80"
+            />
+
+            {showInlinePlayer && (
+              <div className="mt-5">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            <Links profile={profile} layout={layout} className="mt-5" />
+
+            <Stats className="mt-5 border-t border-line pt-4" profile={profile} />
+          </div>
+        )}
+
+        {layout === "split" && (
+          <div>
+            <div className="grid sm:grid-cols-[0.9fr_1.1fr]">
+              <div className="border-b border-line p-5 sm:border-b-0 sm:border-r sm:p-6">
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 68)} />}
+                <ProfileName profile={profile} className="mt-4" />
+                <Role
+                  profile={profile}
+                  className="mt-1.5 text-[13px] text-muted"
+                />
+                <BadgeRow profile={profile} limit={2} className="mt-3" />
+                <Bio
+                  profile={profile}
+                  className="mt-4 text-[13px] leading-relaxed text-ink/75"
+                />
+              </div>
+
+              <div className="p-5 sm:p-6">
+                {showInlinePlayer && (
+                  <div className="mb-4">
+                    <Player
+                      profile={profile}
+                      title={profile.trackTitle}
+                      src={profile.trackUrl}
+                      hueA={profile.hueA}
+                      hueB={profile.hueB}
+                    />
+                  </div>
+                )}
+                <Links profile={profile} layout={layout} />
+              </div>
+            </div>
+
+            <Stats
+              className="border-t border-line px-5 py-3"
+              profile={profile}
+            />
+          </div>
+        )}
+
+        {layout === "bento" && (
+          <div className="p-3 sm:p-4">
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="rounded-[20px] border border-line bg-ink/5 p-4 sm:col-span-2">
+                <Header profile={profile} size={52} badgeLimit={2} />
+                <Bio
+                  profile={profile}
+                  className="mt-3 text-[13px] leading-relaxed text-ink/75"
+                />
+              </div>
+
+              <div className="rounded-[20px] border border-line bg-ink/5 p-4 sm:col-span-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                    links
+                  </p>
+                  <span className="font-mono text-[10px] text-faint">
+                    {profile.links.length}
+                  </span>
+                </div>
+                <Links
+                  profile={profile}
+                  layout={layout}
+                  dense
+                  className="mt-2"
+                />
+              </div>
+
+              {showInlinePlayer && (
+                <div className="rounded-[20px] border border-line bg-ink/5 p-4">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                    now playing
+                  </p>
+                  <div className="mt-3">
+                    <Player
+                      profile={profile}
+                      title={profile.trackTitle}
+                      src={profile.trackUrl}
+                      hueA={profile.hueA}
+                      hueB={profile.hueB}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {profile.showStats && (
+                <div
+                  className={`rounded-[20px] border border-line bg-ink/5 p-4 ${
+                    showInlinePlayer ? "" : "sm:col-span-2"
+                  }`}
+                >
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                    stats
+                  </p>
+                  <Stats className="mt-3" profile={profile} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {layout === "duo" && (
+          <div className="space-y-2.5 p-2.5 sm:p-3">
+            <div className="rounded-[24px] border border-line bg-white/5 p-5">
+              <Header profile={profile} size={56} badgeLimit={3} />
+              <Bio
+                profile={profile}
+                className="mt-3 text-[13px] leading-relaxed text-ink/75"
+              />
+            </div>
+
+            <div className="rounded-[24px] border border-line bg-white/5 p-5">
+              {showInlinePlayer && (
+                <div className="mb-4">
+                  <Player
+                    profile={profile}
+                    title={profile.trackTitle}
+                    src={profile.trackUrl}
+                    hueA={profile.hueA}
+                    hueB={profile.hueB}
+                  />
+                </div>
+              )}
+              <Links profile={profile} layout={layout} />
+              <Stats
+                className="mt-4 border-t border-line pt-3"
+                profile={profile}
+              />
+            </div>
+          </div>
+        )}
+
+        {layout === "ticket" && (
+          <div>
+            <div className="p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
+                    admit one · bi.ax/{profile.handle}
+                  </p>
+                  <ProfileName profile={profile} className="mt-2" />
+                  <Role
+                    profile={profile}
+                    className="mt-1.5 text-[13px] text-muted"
+                  />
+                  <BadgeRow profile={profile} limit={2} className="mt-2" />
+                </div>
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 52)} />}
+              </div>
+
+              <Bio
+                profile={profile}
+                className="mt-4 text-[13px] leading-relaxed text-ink/75"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 border-y border-dashed border-line-strong px-5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+              <span>links</span>
+              <span className="ml-auto">{profile.links.length} entries</span>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              {showInlinePlayer && (
+                <div className="mb-4">
+                  <Player
+                    profile={profile}
+                    title={profile.trackTitle}
+                    src={profile.trackUrl}
+                    hueA={profile.hueA}
+                    hueB={profile.hueB}
+                  />
+                </div>
+              )}
+              <Links profile={profile} layout={layout} dense />
+              <Stats
+                className="mt-4 border-t border-line pt-3"
+                profile={profile}
+              />
+            </div>
           </div>
         )}
       </div>

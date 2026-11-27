@@ -23,6 +23,10 @@
 }
 
 @layer base {
+  :root {
+    --bx-level: 0;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -125,6 +129,60 @@
     transform: none;
   }
 
+  .enter-fade {
+    animation: enter-fade 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-slide {
+    animation: enter-slide 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-scale {
+    animation: enter-scale 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-blur {
+    animation: enter-blur 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .click-dot {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 12px currentColor;
+    pointer-events: none;
+    z-index: 70;
+    animation: click-spark 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .click-ring {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    pointer-events: none;
+    z-index: 70;
+    animation: click-ring 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .click-heart {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    pointer-events: none;
+    z-index: 70;
+    font-size: 12px;
+    line-height: 1;
+    animation: click-heart 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .click-heart::before {
+    content: "♥";
+  }
+
   .stars {
     background-image:
       radial-gradient(1.5px 1.5px at 22px 34px, rgba(255, 255, 255, 0.9), transparent),
@@ -137,6 +195,141 @@
     opacity: 0.22;
     animation: stars-drift 100s linear infinite;
   }
+
+  .fx-grid {
+    background-image:
+      linear-gradient(oklch(1 0 0 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(1 0 0 / 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: 0.6;
+    -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, black, transparent 100%);
+    mask-image: radial-gradient(75% 70% at 50% 45%, black, transparent 100%);
+  }
+
+  .fx-noise {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.055;
+    mix-blend-mode: soft-light;
+  }
+
+  .fx-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(70px);
+    opacity: 0.5;
+    animation: drift 24s ease-in-out infinite;
+  }
+
+  .name-glow {
+    text-shadow:
+      0 0 16px oklch(0.85 0.12 200 / 0.7),
+      0 0 44px oklch(0.8 0.15 190 / 0.35);
+  }
+
+  .name-glitch {
+    text-shadow:
+      2px 0 oklch(0.7 0.2 20 / 0.6),
+      -2px 0 oklch(0.8 0.15 200 / 0.55);
+    animation: glitch-shift 4.5s steps(1, end) infinite;
+  }
+
+  .name-shine {
+    background-image: linear-gradient(
+      100deg,
+      #c8ecff 0%,
+      #ffffff 35%,
+      #87fbea 50%,
+      #c8ecff 65%,
+      #9fd8ff 100%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: name-shine 7s linear infinite;
+  }
+
+  .card-border {
+    padding: var(--card-border-width, 2px);
+    background-image: conic-gradient(
+      from var(--card-border-angle),
+      transparent 0deg,
+      var(--card-border-a) 48deg,
+      var(--card-border-b) 132deg,
+      transparent 210deg,
+      var(--card-border-a) 300deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: card-border-spin var(--card-border-speed, 6s) linear infinite;
+    transition: opacity 420ms ease;
+  }
+
+  .card-border[data-reveal="hover"] {
+    opacity: 0;
+  }
+
+  .card-shell:hover .card-border[data-reveal="hover"] {
+    opacity: var(--card-border-opacity, 0.8);
+  }
+
+  .avatar-halo {
+    animation: avatar-breathe 4.2s ease-in-out infinite;
+  }
+
+  .avatar-ring-spin {
+    animation: spin-slow var(--ring-speed, 8s) linear infinite;
+  }
+
+  .trail-spark {
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    pointer-events: none;
+    z-index: 62;
+    animation: trail-drift 820ms ease-out forwards;
+  }
+
+  .trail-star {
+    line-height: 1;
+    pointer-events: none;
+    z-index: 62;
+    animation: trail-star 900ms ease-out forwards;
+  }
+
+  .trail-star::before {
+    content: "✦";
+  }
+
+  .trail-smoke {
+    border-radius: 9999px;
+    background: radial-gradient(circle, currentColor, transparent 72%);
+    filter: blur(4px);
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 61;
+    animation: trail-smoke 1200ms ease-out forwards;
+  }
+}
+
+@media (pointer: fine) {
+  .cursor-hidden,
+  .cursor-hidden * {
+    cursor: none !important;
+  }
+}
+
+@property --card-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
 @keyframes float-y {
@@ -181,6 +374,175 @@
   }
   to {
     transform: translate3d(-300px, 300px, 0);
+  }
+}
+
+@keyframes glitch-shift {
+  0%,
+  86%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  88% {
+    transform: translate3d(-1px, 0, 0);
+  }
+  91% {
+    transform: translate3d(1px, 0, 0);
+  }
+  94% {
+    transform: translate3d(0, -1px, 0);
+  }
+  97% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes name-shine {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes enter-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes enter-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes enter-blur {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes click-spark {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0) scale(0.25);
+  }
+}
+
+@keyframes click-ring {
+  from {
+    opacity: 0.85;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes click-heart {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.7) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--dx), calc(var(--dy) - 26px), 0) scale(1.1)
+      rotate(var(--rot));
+  }
+}
+
+@keyframes intro-bar {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes card-border-spin {
+  to {
+    --card-border-angle: 360deg;
+  }
+}
+
+@keyframes avatar-breathe {
+  0%,
+  100% {
+    transform: scale(calc(0.94 + var(--bx-level, 0) * var(--avatar-react, 0)));
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(calc(1.06 + var(--bx-level, 0) * var(--avatar-react, 0)));
+    opacity: 0.85;
+  }
+}
+
+@keyframes trail-drift {
+  from {
+    opacity: 0.9;
+    transform: translate3d(0, 0, 0) scale(var(--s, 1));
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(0.15);
+  }
+}
+
+@keyframes trail-star {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(var(--s, 1)) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0), calc(var(--ty, 0) - 16px), 0)
+      scale(0.35) rotate(70deg);
+  }
+}
+
+@keyframes trail-smoke {
+  from {
+    opacity: 0.5;
+    transform: translate3d(0, 0, 0) scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0), calc(var(--ty, 0) - 38px), 0)
+      scale(1.9);
   }
 }
 

@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { FreeHandle } from "@/components/free-handle";
 import { ProfileStage } from "@/components/profile-stage";
 import { getDemo } from "@/lib/demos";
-import { STORAGE_KEY, toBiaProfile, type BiaProfile } from "@/lib/profile";
+import {
+  mergeProfile,
+  STORAGE_KEY,
+  toBiaProfile,
+  type BiaProfile,
+} from "@/lib/profile";
+import { recordView } from "@/lib/views";
 
 export function PublicProfile({ handle }: { handle: string }) {
   const [saved, setSaved] = useState<BiaProfile | null>(null);
@@ -13,12 +19,19 @@ export function PublicProfile({ handle }: { handle: string }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setSaved(JSON.parse(raw) as BiaProfile);
+      if (raw) {
+        const parsed = mergeProfile(JSON.parse(raw));
+        if (parsed.handle === handle && !getDemo(handle)) {
+          setSaved({ ...parsed, views: parsed.views + recordView(handle) });
+        } else {
+          setSaved(parsed);
+        }
+      }
     } catch {
       setSaved(null);
     }
     setReady(true);
-  }, []);
+  }, [handle]);
 
   if (!ready) {
     return (

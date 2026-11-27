@@ -40,6 +40,7 @@ lib/            demo profiles, username rules
 | `/<name>` | public profile page (`mila`, `kai`, `nova`, `rio`, `juno` are seeded) |
 | `/demo/<name>` | same as above, kept for links |
 | `/login` | demo sign-in, no password |
+| `/me` | local-only view of your saved profile (even for reserved handles) |
 | `/dashboard` | page editor with live preview |
 
 ## Demo flow
@@ -50,16 +51,54 @@ version. No database yet; `isUsernameTaken` is still a stub.
 
 ## Editor
 
-Tabs: `basics`, `colors`, `background`, `player`, `links`, `card`.
+Tabs: `basics`, `colors`, `background`, `player`, `links`, `card`, `badges`,
+`page`.
 
-- **background** — gradient, demo loop, or your own video / gif / image up to 15 MB.
-- **card** — 4 presets (classic, compact, showcase, projects), 4 cursor effects,
-  3D tilt with an on/off switch and a 0–14° strength slider.
-- **avatar** — upload an image (up to 5 MB) or keep the monogram.
+- **background** — gradient, demo loop, or your own media: images/gifs up to
+  15 MB, video up to 50 MB. Overlay effect (stars, grid, noise, orbs) with a
+  strength slider, plus readability controls: darken, blur, saturation,
+  vignette, video speed and pause.
+- **colors** — 12 palettes, free hue sliders, color strength and a switch to
+  freeze the animated gradient.
+- **card** — 10 presets: classic, compact, showcase, projects, terminal, poster,
+  split, bento, duo and ticket. Link style (auto/pills/rows/blocks/grid/icons),
+  avatar shape and size, name size, card width, visibility switches for avatar,
+  role, bio, badges, labels and stats, 4 cursor effects with hue, opacity, size
+  and blur tuning, cursor trails (sparkle/stars/smoke) and an optional custom
+  cursor dot, 4 card surfaces, corner radius, profile font (3 presets or your
+  own woff2/woff/ttf/otf up to 5 MB), name effects, 3D tilt, magnetic links and
+  an animated gradient border (hover or always, with width/speed/color).
+- **player** — track title / URL, or upload your own audio (mp3, wav, ogg, m4a,
+  flac up to 25 MB). Full, compact or vinyl style; pin it to a page corner or
+  drag it anywhere in free mode; default volume, autoplay, loop, bars and time
+  switches. The play button has its own opacity, blur and color. The speaker
+  button opens a volume slider. Audio-reactive mode drives the card glow, avatar
+  halo, cursor and waveform bars from the live spectrum.
+- **page** — browser tab title, emoji favicon, card entrance animation, loading
+  curtain, click effect, and the customizable “click to enter...” gate that
+  autoplay uses to unlock audio.
+- **links** — label, URL and icon. The icon set includes NameMC, Modrinth,
+  CurseForge, SpigotMC, Steam, Roblox, Itch.io, ArtStation, Reddit, Bluesky,
+  Mastodon and more. A quick-add row puts Telegram, TikTok, YouTube, Discord,
+  Instagram, X, GitHub and Steam on the page in one click. Hover previews show
+  a floating card with the site favicon or a custom image per link.
+- **badges** — achievements earned from views, links, media and styling. Pin up
+  to 4 to show next to your name.
+- **avatar** — upload an image (up to 15 MB) or keep the monogram. Choose the
+  shape and size, then frame the photo: zoom and drag the preview (or use the
+  horizontal/vertical sliders) to pick which part is visible. Add a rotating
+  ring (dashed/double/orbit), a soft halo or an online dot.
 
 Uploads are stored in IndexedDB (`biax-media`) and referenced as `idb:<key>`,
 so they survive a reload but never leave the device. A real backend replaces
 this with object storage later.
+
+## Achievements
+
+Badges are derived from the current profile in `lib/badges.ts` — there is no
+badge database. View milestones (50, 500, 5k, 50k) use `views`, which is a base
+count plus a device-local boost that increments once per browser session
+(`lib/views.ts`). A real backend would own the global counter.
 
 ## Media
 

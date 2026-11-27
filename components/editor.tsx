@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowUpRight,
   Check,
   CircleDashed,
   ExternalLink,
+  GripVertical,
+  Lock,
   Plus,
   Sparkles,
   Sun,
@@ -15,10 +16,19 @@ import {
   X,
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { BadgeIcon } from "@/components/badge-icon";
+import { ClickFxLayer } from "@/components/click-fx";
 import { CursorFx } from "@/components/cursor-fx";
+import { CursorDot, CursorTrailLayer } from "@/components/cursor-trail";
 import { ProfileBackground } from "@/components/profile-background";
 import { ProfileCard } from "@/components/profile-card";
-import type { IconName } from "@/lib/demos";
+import { LinkIcon } from "@/components/link-icon";
+import { PlayerDock } from "@/components/player-dock";
+import { BADGES, earnedBadges, MAX_PINNED_BADGES } from "@/lib/badges";
+import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
+import { getDemo, type IconName } from "@/lib/demos";
+import { FONT_ACCEPT, MAX_FONT_MB, isFontFile } from "@/lib/fonts";
+import { inspectUsername } from "@/lib/username";
 import {
   checkFileSize,
   deleteMedia,
@@ -27,18 +37,34 @@ import {
   putMedia,
 } from "@/lib/media";
 import {
+  AVATAR_RINGS,
+  AVATAR_SHAPES,
+  BG_EFFECTS,
+  CARD_BORDERS,
+  CARD_STYLES,
+  CLICK_FX,
   CURSORS,
+  CURSOR_TRAILS,
   DEFAULT_PROFILE,
+  ENTER_EFFECTS,
   ICON_OPTIONS,
   LAYOUTS,
+  LINK_STYLES,
   MAX_UPLOAD_MB,
+  MAX_VIDEO_MB,
+  NAME_EFFECTS,
   PALETTES,
+  PLAYER_CORNERS,
+  PLAYER_STYLES,
+  PROFILE_FONTS,
   STORAGE_KEY,
   TRACK_PRESET,
   VIDEO_PRESET,
+  mergeProfile,
   type BiaProfile,
   type CardLayout,
   type CursorMode,
+  type PlayerCorner,
   type ProfileLink,
 } from "@/lib/profile";
 
@@ -49,6 +75,8 @@ const TABS = [
   { id: "player", label: "player" },
   { id: "links", label: "links" },
   { id: "card", label: "card" },
+  { id: "badges", label: "badges" },
+  { id: "page", label: "page" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -70,6 +98,81 @@ function Field({
       <span className="mb-1.5 block text-[12px] text-muted">{label}</span>
       {children}
     </label>
+  );
+}
+
+function Switch({
+  label,
+  hint,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label
+      className={`flex items-center justify-between gap-4 rounded-[16px] border border-line bg-white/5 p-4 ${
+        disabled ? "pointer-events-none opacity-40" : "cursor-pointer"
+      }`}
+    >
+      <span>
+        <span className="block text-[13px] font-medium">{label}</span>
+        {hint && <span className="block text-[11.5px] text-faint">{hint}</span>}
+      </span>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-5 shrink-0 accent-[#87fbea]"
+      />
+    </label>
+  );
+}
+
+function Range({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  suffix = "",
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  suffix?: string;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className={disabled ? "pointer-events-none opacity-40" : ""}>
+      <div className="flex items-center justify-between text-[11.5px] text-muted">
+        <span>{label}</span>
+        <span className="font-mono">
+          {value}
+          {suffix}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="mt-2 w-full accent-[#87fbea]"
+      />
+    </div>
   );
 }
 
@@ -122,6 +225,73 @@ function LayoutPreview({ id }: { id: CardLayout }) {
           <span className="h-3 w-full rounded-[3px] bg-ink/15" />
         </div>
       )}
+      {id === "terminal" && (
+        <div className="flex w-full flex-col gap-1 font-mono">
+          <span className="h-1 w-16 rounded-full bg-ink/25" />
+          <span className="flex items-center gap-1">
+            <span className="text-[8px] text-accent">→</span>
+            <span className="h-1 w-12 rounded-full bg-ink/20" />
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="text-[8px] text-accent">→</span>
+            <span className="h-1 w-10 rounded-full bg-ink/20" />
+          </span>
+          <span className="h-1 w-8 rounded-full bg-ink/15" />
+        </div>
+      )}
+      {id === "poster" && (
+        <div className="flex w-full items-start justify-between gap-2">
+          <div className="flex flex-1 flex-col gap-1">
+            <span className="h-2 w-16 rounded-full bg-ink/30" />
+            <span className="h-1 w-10 rounded-full bg-ink/15" />
+            <div className="mt-1 grid grid-cols-2 gap-1">
+              <span className="h-2 rounded-[2px] bg-ink/15" />
+              <span className="h-2 rounded-[2px] bg-ink/15" />
+            </div>
+          </div>
+          <span className="size-6 rounded-full bg-accent/50" />
+        </div>
+      )}
+      {id === "split" && (
+        <div className="grid w-full grid-cols-2 gap-2">
+          <div className="flex flex-col gap-1 border-r border-line pr-1.5">
+            <span className="size-5 rounded-full bg-accent/50" />
+            <span className="h-1 w-10 rounded-full bg-ink/30" />
+            <span className="h-1 w-8 rounded-full bg-ink/15" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="h-1.5 w-full rounded-full bg-ink/20" />
+            <span className="h-1.5 w-full rounded-full bg-ink/20" />
+            <span className="h-1.5 w-2/3 rounded-full bg-ink/15" />
+          </div>
+        </div>
+      )}
+      {id === "bento" && (
+        <div className="grid w-full grid-cols-2 gap-1">
+          <span className="col-span-2 h-3 rounded-[3px] bg-ink/20" />
+          <span className="h-4 rounded-[3px] bg-ink/15" />
+          <span className="h-4 rounded-[3px] bg-ink/15" />
+        </div>
+      )}
+      {id === "duo" && (
+        <div className="flex w-full flex-col gap-1.5">
+          <span className="h-4 w-full rounded-[4px] border border-line bg-ink/10" />
+          <span className="h-5 w-full rounded-[4px] border border-line bg-ink/10" />
+        </div>
+      )}
+      {id === "ticket" && (
+        <div className="flex w-full flex-col gap-1">
+          <div className="flex items-center gap-1">
+            <span className="size-3 rounded-full bg-accent/50" />
+            <span className="h-1 w-10 rounded-full bg-ink/30" />
+          </div>
+          <span className="border-t border-dashed border-line-strong" />
+          <div className="grid grid-cols-2 gap-1 pt-0.5">
+            <span className="h-2 rounded-[2px] bg-ink/15" />
+            <span className="h-2 rounded-[2px] bg-ink/15" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -133,6 +303,27 @@ const CURSOR_ICONS: Record<CursorMode, typeof Sparkles> = {
   none: X,
 };
 
+const PREVIEW_CORNER: Record<
+  Exclude<PlayerCorner, "none" | "free">,
+  string
+> = {
+  "top-left": "left-2 top-2",
+  "top-right": "right-2 top-2",
+  "bottom-left": "bottom-2 left-2",
+  "bottom-right": "bottom-2 right-2",
+};
+
+const QUICK_SOCIALS: { icon: IconName; label: string; url: string }[] = [
+  { icon: "telegram", label: "telegram", url: "https://t.me/" },
+  { icon: "tiktok", label: "tiktok", url: "https://tiktok.com/@" },
+  { icon: "youtube", label: "youtube", url: "https://youtube.com/@" },
+  { icon: "discord", label: "discord", url: "https://discord.gg/" },
+  { icon: "instagram", label: "instagram", url: "https://instagram.com/" },
+  { icon: "x", label: "x", url: "https://x.com/" },
+  { icon: "github", label: "github", url: "https://github.com/" },
+  { icon: "steam", label: "steam", url: "https://steamcommunity.com/id/" },
+];
+
 export function Editor() {
   const [profile, setProfile] = useState<BiaProfile>(DEFAULT_PROFILE);
   const [tab, setTab] = useState<Tab>("basics");
@@ -140,15 +331,19 @@ export function Editor() {
   const [dirty, setDirty] = useState(false);
   const [mediaError, setMediaError] = useState("");
   const [avatarError, setAvatarError] = useState("");
+  const [fontError, setFontError] = useState("");
+  const [audioError, setAudioError] = useState("");
   const [uploading, setUploading] = useState(false);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const fontInput = useRef<HTMLInputElement>(null);
+  const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setProfile({ ...DEFAULT_PROFILE, ...JSON.parse(raw) });
+      if (raw) setProfile(mergeProfile(JSON.parse(raw)));
     } catch {
       /* keep defaults */
     }
@@ -202,6 +397,23 @@ export function Editor() {
     setDirty(true);
   }
 
+  function addQuickLink(item: { icon: IconName; label: string; url: string }) {
+    setProfile((current) => ({
+      ...current,
+      links: [
+        ...current.links,
+        {
+          id: `l${Date.now()}`,
+          label: item.label,
+          url: item.url,
+          icon: item.icon,
+        },
+      ],
+    }));
+    setSaved(false);
+    setDirty(true);
+  }
+
   function removeLink(id: string) {
     setProfile((current) => ({
       ...current,
@@ -209,6 +421,70 @@ export function Editor() {
     }));
     setSaved(false);
     setDirty(true);
+  }
+
+  function toggleBadge(id: string) {
+    setProfile((current) => {
+      const pinned = current.pinnedBadges ?? [];
+      const next = pinned.includes(id)
+        ? pinned.filter((badgeId) => badgeId !== id)
+        : [...pinned, id].slice(-MAX_PINNED_BADGES);
+
+      return { ...current, pinnedBadges: next };
+    });
+    setSaved(false);
+    setDirty(true);
+  }
+
+  function startPlayerDrag(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const move = (pointer: PointerEvent) => {
+      const x = Math.min(
+        95,
+        Math.max(5, ((pointer.clientX - rect.left) / rect.width) * 100),
+      );
+      const y = Math.min(
+        95,
+        Math.max(5, ((pointer.clientY - rect.top) / rect.height) * 100),
+      );
+      patch("playerX", Math.round(x));
+      patch("playerY", Math.round(y));
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+    };
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end, { once: true });
+  }
+
+  function startAvatarDrag(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    const move = (pointer: PointerEvent) => {
+      const x = Math.min(
+        100,
+        Math.max(0, ((pointer.clientX - rect.left) / rect.width) * 100),
+      );
+      const y = Math.min(
+        100,
+        Math.max(0, ((pointer.clientY - rect.top) / rect.height) * 100),
+      );
+      patch("avatarX", Math.round(x));
+      patch("avatarY", Math.round(y));
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+    };
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end, { once: true });
   }
 
   async function uploadBackground(file: File) {
@@ -219,7 +495,10 @@ export function Editor() {
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      file.type.startsWith("video/") ? MAX_VIDEO_MB : MAX_UPLOAD_MB,
+    );
     if (sizeError) {
       setMediaError(sizeError);
       return;
@@ -277,10 +556,97 @@ export function Editor() {
     patch("avatar", "");
   }
 
+  async function uploadFont(file: File) {
+    setFontError("");
+
+    if (!isFontFile(file)) {
+      setFontError("pick a .woff2, .woff, .ttf or .otf file");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_FONT_MB);
+    if (sizeError) {
+      setFontError(sizeError);
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const previous = profile.customFont;
+      const ref = await putMedia(file);
+      patch("customFont", ref);
+      patch("customFontName", file.name);
+      patch("font", "custom");
+      if (isUploaded(previous)) void deleteMedia(previous);
+    } catch {
+      setFontError("couldn't save the font — try a smaller file");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearFont() {
+    if (isUploaded(profile.customFont)) void deleteMedia(profile.customFont);
+    patch("customFont", "");
+    patch("customFontName", "");
+    patch("font", "display");
+  }
+
+  async function uploadTrack(file: File) {
+    setAudioError("");
+
+    if (!isAudioFile(file)) {
+      setAudioError("pick an audio file — mp3, wav, ogg, m4a or flac");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_AUDIO_MB);
+    if (sizeError) {
+      setAudioError(sizeError);
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const previous = profile.trackUrl;
+      const ref = await putMedia(file);
+      patch("trackUrl", ref);
+      patch("trackTitle", file.name.replace(/\.[^.]+$/, "").slice(0, 80));
+      if (isUploaded(previous)) void deleteMedia(previous);
+    } catch {
+      setAudioError("couldn't save the track — try a smaller file");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearTrack() {
+    if (isUploaded(profile.trackUrl)) void deleteMedia(profile.trackUrl);
+    patch("trackUrl", "");
+    patch("trackTitle", "");
+  }
+
   function save() {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     setSaved(true);
   }
+
+  const earned = earnedBadges(profile);
+  const handleVerdict = inspectUsername(profile.handle);
+  const demoHandle = Boolean(getDemo(profile.handle));
+  const handleError = demoHandle
+    ? "this name belongs to a demo page — pick another one."
+    : handleVerdict.status !== "checking"
+      ? handleVerdict.message
+      : "";
+  const handleOk = !handleError;
+  const suggestedHandle = `${profile.handle
+    .replace(/-+$/g, "")
+    .slice(0, 17)}-1`;
+  const previewCorner =
+    profile.playerCorner && profile.playerCorner !== "none"
+      ? (profile.playerCorner as Exclude<PlayerCorner, "none">)
+      : null;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
@@ -297,8 +663,24 @@ export function Editor() {
 
         <div className="flex items-center gap-2">
           <Link
+            href="/me"
+            className="rounded-full px-3.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
+          >
+            my page
+          </Link>
+          <Link
             href={`/${profile.handle}`}
-            className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] text-ink/75 transition-colors hover:text-ink"
+            onClick={(event) => {
+              if (!handleOk) {
+                event.preventDefault();
+                return;
+              }
+              save();
+            }}
+            aria-disabled={!handleOk}
+            className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] text-ink/75 transition-colors hover:text-ink ${
+              handleOk ? "" : "pointer-events-none opacity-40"
+            }`}
           >
             open page
             <ExternalLink className="size-3.5" strokeWidth={2} />
@@ -351,6 +733,17 @@ export function Editor() {
                       hueB={profile.hueB}
                       size={56}
                       src={profile.avatar}
+                      shape={profile.avatarShape}
+                      zoom={profile.avatarZoom}
+                      focusX={profile.avatarX}
+                      focusY={profile.avatarY}
+                      ring={profile.avatarRing}
+                      ringSpeed={profile.avatarRingSpeed}
+                      ringHue={profile.avatarRingHue}
+                      halo={profile.avatarHalo}
+                      online={profile.avatarOnline}
+                      reactive={profile.audioReact}
+                      reactStrength={profile.audioReactStrength}
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-[12.5px] text-muted">
@@ -389,6 +782,213 @@ export function Editor() {
                     />
                   </div>
 
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => patch("showAvatar", !profile.showAvatar)}
+                        className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                          profile.showAvatar
+                            ? "border-accent/60 bg-accent/10 text-ink"
+                            : "border-line bg-white/5 text-muted hover:text-ink"
+                        }`}
+                      >
+                        {profile.showAvatar ? "avatar on" : "avatar hidden"}
+                      </button>
+                      <span className="text-[11.5px] text-faint">shape</span>
+                      <div className="flex gap-1">
+                        {AVATAR_SHAPES.map((shape) => {
+                          const active = profile.avatarShape === shape.id;
+                          return (
+                            <button
+                              key={shape.id}
+                              type="button"
+                              onClick={() => patch("avatarShape", shape.id)}
+                              className={`rounded-full border px-3 py-1.5 text-[11.5px] transition-colors ${
+                                active
+                                  ? "border-accent/60 bg-accent/10 text-ink"
+                                  : "border-line bg-white/5 text-muted hover:text-ink"
+                              }`}
+                            >
+                              {shape.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <Range
+                        label="avatar size"
+                        value={Math.round((profile.avatarScale ?? 1) * 100)}
+                        min={70}
+                        max={140}
+                        suffix="%"
+                        disabled={!profile.showAvatar}
+                        onChange={(value) => patch("avatarScale", value / 100)}
+                      />
+                    </div>
+
+                    <div
+                      className={`mt-3 rounded-[14px] border border-line bg-white/5 p-3 ${
+                        profile.showAvatar ? "" : "pointer-events-none opacity-40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[12.5px] font-medium">avatar ring</p>
+                        <button
+                          type="button"
+                          onClick={() => patch("avatarRingHue", -1)}
+                          disabled={profile.avatarRingHue < 0}
+                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                        >
+                          palette
+                        </button>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {AVATAR_RINGS.map((ring) => {
+                          const active = profile.avatarRing === ring.id;
+                          return (
+                            <button
+                              key={ring.id}
+                              type="button"
+                              onClick={() => patch("avatarRing", ring.id)}
+                              title={ring.hint}
+                              className={`rounded-full border px-3 py-1.5 text-[11.5px] transition-colors ${
+                                active
+                                  ? "border-accent/60 bg-accent/10 text-ink"
+                                  : "border-line bg-white/5 text-muted hover:text-ink"
+                              }`}
+                            >
+                              {ring.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <Range
+                          label="ring speed"
+                          value={profile.avatarRingSpeed}
+                          min={2}
+                          max={24}
+                          suffix="s"
+                          disabled={profile.avatarRing === "none"}
+                          onChange={(value) => patch("avatarRingSpeed", value)}
+                        />
+                        <Range
+                          label={
+                            profile.avatarRingHue >= 0
+                              ? "ring color"
+                              : "ring color (palette)"
+                          }
+                          value={
+                            profile.avatarRingHue >= 0
+                              ? profile.avatarRingHue
+                              : profile.hueA
+                          }
+                          min={0}
+                          max={360}
+                          disabled={profile.avatarRing === "none"}
+                          onChange={(value) => patch("avatarRingHue", value)}
+                        />
+                      </div>
+
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <Switch
+                          label="soft halo"
+                          hint="glow behind the avatar"
+                          checked={profile.avatarHalo}
+                          onChange={(value) => patch("avatarHalo", value)}
+                        />
+                        <Switch
+                          label="online dot"
+                          hint="little green status light"
+                          checked={profile.avatarOnline}
+                          onChange={(value) => patch("avatarOnline", value)}
+                        />
+                      </div>
+                    </div>
+
+                    {profile.avatar && (
+                      <div className="mt-4 rounded-[14px] border border-dashed border-line-strong p-3">
+                        <div className="flex items-start gap-4">
+                          <div
+                            onPointerDown={startAvatarDrag}
+                            title="drag to choose the center"
+                            className="relative size-28 shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+                          >
+                            <Avatar
+                              name={profile.name}
+                              hueA={profile.hueA}
+                              hueB={profile.hueB}
+                              size={112}
+                              src={profile.avatar}
+                              shape={profile.avatarShape}
+                              zoom={profile.avatarZoom}
+                              focusX={profile.avatarX}
+                              focusY={profile.avatarY}
+                            />
+                            <span className="pointer-events-none absolute inset-x-4 top-1/2 h-px bg-white/25" />
+                            <span className="pointer-events-none absolute inset-y-4 left-1/2 w-px bg-white/25" />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[12.5px] font-medium">
+                                avatar framing
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  patch("avatarZoom", 100);
+                                  patch("avatarX", 50);
+                                  patch("avatarY", 50);
+                                }}
+                                className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
+                              >
+                                reset
+                              </button>
+                            </div>
+
+                            <div className="mt-2 space-y-2">
+                              <Range
+                                label="zoom"
+                                value={profile.avatarZoom}
+                                min={100}
+                                max={300}
+                                suffix="%"
+                                onChange={(value) =>
+                                  patch("avatarZoom", value)
+                                }
+                              />
+                              <Range
+                                label="horizontal"
+                                value={profile.avatarX}
+                                min={0}
+                                max={100}
+                                suffix="%"
+                                onChange={(value) => patch("avatarX", value)}
+                              />
+                              <Range
+                                label="vertical"
+                                value={profile.avatarY}
+                                min={0}
+                                max={100}
+                                suffix="%"
+                                onChange={(value) => patch("avatarY", value)}
+                              />
+                            </div>
+
+                            <p className="mt-2 text-[10.5px] text-faint">
+                              or drag the preview to pick the center
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="display name">
                       <input
@@ -415,8 +1015,25 @@ export function Editor() {
                                 .slice(0, 20),
                             )
                           }
+                          aria-invalid={!handleOk}
                         />
                       </div>
+                      <p
+                        className={`mt-1.5 flex flex-wrap items-center gap-2 text-[11px] ${
+                          handleOk ? "text-faint" : "text-err"
+                        }`}
+                      >
+                        {handleError || "looks good"}
+                        {!handleOk && (
+                          <button
+                            type="button"
+                            onClick={() => patch("handle", suggestedHandle)}
+                            className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-ink/70 transition-colors hover:bg-white/10 hover:text-ink"
+                          >
+                            use {suggestedHandle}
+                          </button>
+                        )}
+                      </p>
                     </Field>
 
                     <Field label="role" className="sm:col-span-2">
@@ -439,11 +1056,11 @@ export function Editor() {
               )}
 
               {tab === "colors" && (
-                <div>
+                <div className="space-y-5">
                   <p className="text-[13px] text-muted">
                     tint the gradient, the card glow and any uploaded background
                   </p>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {PALETTES.map((palette) => {
                       const active =
                         palette.hueA === profile.hueA &&
@@ -474,6 +1091,48 @@ export function Editor() {
                         </button>
                       );
                     })}
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[13px] font-medium">fine tuning</p>
+                      <span className="font-mono text-[10.5px] text-faint">
+                        {profile.hueA}° / {profile.hueB}°
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-3">
+                      <Range
+                        label="first hue"
+                        value={profile.hueA}
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("hueA", value)}
+                      />
+                      <Range
+                        label="second hue"
+                        value={profile.hueB}
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("hueB", value)}
+                      />
+                      <Range
+                        label="color strength"
+                        value={profile.colorIntensity}
+                        min={0}
+                        max={100}
+                        suffix="%"
+                        onChange={(value) => patch("colorIntensity", value)}
+                      />
+                    </div>
+
+                    <div className="mt-4">
+                      <Switch
+                        label="animated gradient"
+                        hint="turn off to freeze the background lights"
+                        checked={profile.gradientMotion}
+                        onChange={(value) => patch("gradientMotion", value)}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -521,6 +1180,110 @@ export function Editor() {
                     </button>
                   </div>
 
+                  <div>
+                    <p className="text-[13px] text-muted">overlay effect</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {BG_EFFECTS.map((effect) => {
+                        const active = profile.bgEffect === effect.id;
+                        return (
+                          <button
+                            key={effect.id}
+                            type="button"
+                            onClick={() => patch("bgEffect", effect.id)}
+                            className={`rounded-full border px-3 py-2 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                            title={effect.hint}
+                          >
+                            {effect.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-3">
+                      <Range
+                        label="effect strength"
+                        value={profile.fxIntensity}
+                        min={0}
+                        max={150}
+                        suffix="%"
+                        disabled={profile.bgEffect === "none"}
+                        onChange={(value) => patch("fxIntensity", value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <p className="text-[13px] font-medium">readability</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      keeps text readable over bright photos and videos
+                    </p>
+                    <div className="mt-3 space-y-3">
+                      <Range
+                        label="darken background"
+                        value={profile.bgDim}
+                        min={0}
+                        max={90}
+                        suffix="%"
+                        onChange={(value) => patch("bgDim", value)}
+                      />
+                      <Range
+                        label="blur"
+                        value={profile.bgBlur}
+                        min={0}
+                        max={24}
+                        suffix="px"
+                        onChange={(value) => patch("bgBlur", value)}
+                      />
+                      <Range
+                        label="saturation"
+                        value={profile.bgSaturation}
+                        min={40}
+                        max={160}
+                        suffix="%"
+                        onChange={(value) => patch("bgSaturation", value)}
+                      />
+                    </div>
+
+                    <div className="mt-2">
+                      <Switch
+                        label="vignette"
+                        hint="darken the edges of the page"
+                        checked={profile.vignette}
+                        onChange={(value) => patch("vignette", value)}
+                      />
+                    </div>
+                  </div>
+
+                  {profile.mediaType === "video" && profile.background && (
+                    <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                      <p className="text-[13px] font-medium">background video</p>
+                      <div className="mt-3">
+                        <Range
+                          label="speed"
+                          value={profile.bgSpeed}
+                          min={0.25}
+                          max={2}
+                          step={0.25}
+                          suffix="×"
+                          disabled={profile.bgPaused}
+                          onChange={(value) => patch("bgSpeed", value)}
+                        />
+                      </div>
+                      <div className="mt-2">
+                        <Switch
+                          label="pause video"
+                          hint="freeze on the current frame"
+                          checked={profile.bgPaused}
+                          onChange={(value) => patch("bgPaused", value)}
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <div className="rounded-[16px] border border-dashed border-line-strong p-4">
                     <div className="flex flex-wrap items-center gap-3">
                       <button
@@ -532,7 +1295,8 @@ export function Editor() {
                         upload your own
                       </button>
                       <span className="text-[11.5px] text-faint">
-                        video, gif or image · up to {MAX_UPLOAD_MB} MB
+                        images up to {MAX_UPLOAD_MB} MB · video up to{" "}
+                        {MAX_VIDEO_MB} MB
                       </span>
                       {profile.background && (
                         <button
@@ -570,6 +1334,94 @@ export function Editor() {
 
               {tab === "player" && (
                 <div className="grid gap-3">
+                  <Switch
+                    label="show player"
+                    hint="hide it without deleting the track"
+                    checked={profile.showPlayer}
+                    onChange={(value) => patch("showPlayer", value)}
+                  />
+
+                  <div>
+                    <p className="text-[13px] text-muted">player style</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                      {PLAYER_STYLES.map((style) => {
+                        const active = profile.playerStyle === style.id;
+                        return (
+                          <button
+                            key={style.id}
+                            type="button"
+                            onClick={() => patch("playerStyle", style.id)}
+                            className={`rounded-[14px] border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10"
+                                : "border-line hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="block text-[12.5px] font-medium">
+                              {style.name}
+                            </span>
+                            <span className="block text-[10.5px] text-faint">
+                              {style.hint}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">placement</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      pin the player to a page corner, or keep it inside the card
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {PLAYER_CORNERS.map((corner) => {
+                        const active = profile.playerCorner === corner.id;
+                        return (
+                          <button
+                            key={corner.id}
+                            type="button"
+                            onClick={() => patch("playerCorner", corner.id)}
+                            title={corner.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {corner.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {profile.playerCorner === "free" && (
+                      <div className="mt-3 rounded-[14px] border border-line bg-white/5 p-3">
+                        <Range
+                          label="horizontal"
+                          value={profile.playerX}
+                          min={5}
+                          max={95}
+                          suffix="%"
+                          onChange={(value) => patch("playerX", value)}
+                        />
+                        <div className="mt-2">
+                          <Range
+                            label="vertical"
+                            value={profile.playerY}
+                            min={5}
+                            max={95}
+                            suffix="%"
+                            onChange={(value) => patch("playerY", value)}
+                          />
+                        </div>
+                        <p className="mt-2 text-[10.5px] text-faint">
+                          or drag the handle in the preview
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <Field label="track title">
                     <input
                       className={inputClass}
@@ -588,31 +1440,264 @@ export function Editor() {
                     />
                   </Field>
 
+                  <div className="rounded-[16px] border border-dashed border-line-strong p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => trackInput.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:bg-white/10"
+                      >
+                        <Upload className="size-3.5" strokeWidth={2} />
+                        {isUploaded(profile.trackUrl)
+                          ? "replace track"
+                          : "upload track"}
+                      </button>
+                      {isUploaded(profile.trackUrl) && (
+                        <button
+                          type="button"
+                          onClick={clearTrack}
+                          className="rounded-full px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
+                        >
+                          remove
+                        </button>
+                      )}
+                      <span className="text-[11px] text-faint">
+                        mp3 · wav · ogg · m4a · flac · up to {MAX_AUDIO_MB} MB
+                      </span>
+                    </div>
+
+                    <p className="mt-1.5 font-mono text-[10.5px] text-faint">
+                      {isUploaded(profile.trackUrl)
+                        ? `uploaded audio · ${profile.trackTitle || "untitled"}`
+                        : "or paste a direct audio url above"}
+                    </p>
+
+                    <input
+                      ref={trackInput}
+                      type="file"
+                      accept={AUDIO_ACCEPT}
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void uploadTrack(file);
+                        event.target.value = "";
+                      }}
+                    />
+
+                    {audioError && (
+                      <p className="mt-1.5 text-[11px] text-err">{audioError}</p>
+                    )}
+                  </div>
+
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => patch("trackUrl", TRACK_PRESET)}
+                      onClick={() => {
+                        if (isUploaded(profile.trackUrl))
+                          void deleteMedia(profile.trackUrl);
+                        patch("trackUrl", TRACK_PRESET);
+                      }}
                       className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[12px] text-ink/75 transition-colors hover:bg-white/10"
                     >
                       use demo track
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        patch("trackUrl", "");
-                        patch("trackTitle", "");
-                      }}
+                      onClick={clearTrack}
                       className="rounded-full px-3.5 py-2 text-[12px] text-muted transition-colors hover:text-ink"
                     >
                       remove
                     </button>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <Range
+                      label="default volume"
+                      value={profile.playerVolume}
+                      min={0}
+                      max={100}
+                      suffix="%"
+                      disabled={!profile.showPlayer}
+                      onChange={(value) => patch("playerVolume", value)}
+                    />
+                    <div className="mt-3 space-y-2">
+                      <Switch
+                        label="autoplay"
+                        hint="browsers may wait for the first click"
+                        checked={profile.playerAutoplay}
+                        onChange={(value) => patch("playerAutoplay", value)}
+                      />
+                      <Switch
+                        label="loop the track"
+                        checked={profile.playerLoop}
+                        onChange={(value) => patch("playerLoop", value)}
+                      />
+                      <Switch
+                        label="waveform bars"
+                        hint="off = a thin progress line"
+                        checked={profile.playerBars}
+                        onChange={(value) => patch("playerBars", value)}
+                      />
+                      <Switch
+                        label="show time"
+                        checked={profile.playerTime}
+                        onChange={(value) => patch("playerTime", value)}
+                      />
+                    </div>
+
+                    {profile.playerAutoplay && (
+                      <p className="mt-3 text-[11px] leading-relaxed text-faint">
+                        visitors see a “click to enter...” screen first — that
+                        click is what lets the browser start the track.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <Switch
+                      label="audio-reactive visuals"
+                      hint="card glow, avatar halo and cursor breathe with the track"
+                      checked={profile.audioReact}
+                      onChange={(value) => patch("audioReact", value)}
+                    />
+
+                    <div
+                      className={`mt-3 transition-opacity ${
+                        profile.audioReact ? "" : "pointer-events-none opacity-40"
+                      }`}
+                    >
+                      <Range
+                        label="reaction strength"
+                        value={profile.audioReactStrength}
+                        min={0}
+                        max={200}
+                        suffix="%"
+                        onChange={(value) =>
+                          patch("audioReactStrength", value)
+                        }
+                      />
+                    </div>
+
+                    <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
+                      uploaded and same-site tracks react; an external audio URL
+                      can&apos;t be analysed without CORS.
+                    </p>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[13px] font-medium">play button</p>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="size-6 rounded-full ring-1 ring-inset ring-white/30"
+                          style={{
+                            backgroundImage:
+                              profile.playHue >= 0
+                                ? `linear-gradient(135deg, oklch(0.92 0.13 ${profile.playHue}), oklch(0.8 0.17 ${(profile.playHue + 20) % 360}))`
+                                : `linear-gradient(135deg, oklch(0.92 0.13 ${profile.hueA}), oklch(0.8 0.17 ${profile.hueB}))`,
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => patch("playHue", -1)}
+                          disabled={profile.playHue < 0}
+                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                        >
+                          palette
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 space-y-3">
+                      <Range
+                        label="opacity"
+                        value={profile.playOpacity}
+                        min={0}
+                        max={100}
+                        suffix="%"
+                        onChange={(value) => patch("playOpacity", value)}
+                      />
+                      <Range
+                        label="blur"
+                        value={profile.playBlur}
+                        min={0}
+                        max={20}
+                        suffix="px"
+                        onChange={(value) => patch("playBlur", value)}
+                      />
+                      <Range
+                        label={
+                          profile.playHue >= 0 ? "color" : "color (palette)"
+                        }
+                        value={
+                          profile.playHue >= 0 ? profile.playHue : profile.hueA
+                        }
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("playHue", value)}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
 
               {tab === "links" && (
                 <div>
-                  <div className="space-y-2.5">
+                  <div>
+                    <p className="text-[13px] text-muted">link style</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      auto keeps each preset&apos;s own look — any other style
+                      applies to the whole card
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {LINK_STYLES.map((style) => {
+                        const active = profile.linkStyle === style.id;
+                        return (
+                          <button
+                            key={style.id}
+                            type="button"
+                            onClick={() => patch("linkStyle", style.id)}
+                            title={style.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {style.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <Switch
+                      label="hover previews"
+                      hint="a floating card with the site favicon, or your own image"
+                      checked={profile.linkPreviews}
+                      onChange={(value) => patch("linkPreviews", value)}
+                    />
+                  </div>
+
+                  <div>
+                    <p className="mt-4 text-[13px] text-muted">quick add</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {QUICK_SOCIALS.map((item) => (
+                        <button
+                          key={item.icon}
+                          type="button"
+                          onClick={() => addQuickLink(item)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:border-accent/50 hover:bg-white/10 hover:text-ink"
+                        >
+                          <LinkIcon name={item.icon} className="size-3.5" />
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2.5">
                     {profile.links.map((link) => (
                       <div
                         key={link.id}
@@ -655,6 +1740,14 @@ export function Editor() {
                         >
                           <Trash2 className="size-4" strokeWidth={1.8} />
                         </button>
+                        <input
+                          className={`${inputClass} font-mono text-[11.5px] sm:col-span-4`}
+                          value={link.preview ?? ""}
+                          placeholder="hover preview image url — empty = site favicon"
+                          onChange={(event) =>
+                            patchLink(link.id, { preview: event.target.value })
+                          }
+                        />
                       </div>
                     ))}
                   </div>
@@ -704,6 +1797,273 @@ export function Editor() {
                   </div>
 
                   <div>
+                    <p className="text-[13px] text-muted">card surface</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {CARD_STYLES.map((style) => {
+                        const active = profile.card === style.id;
+                        return (
+                          <button
+                            key={style.id}
+                            type="button"
+                            onClick={() => patch("card", style.id)}
+                            className={`rounded-[14px] border px-3.5 py-3 text-left transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10"
+                                : "border-line hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="block text-[13px] font-medium">
+                              {style.name}
+                            </span>
+                            <span className="block text-[11px] text-faint">
+                              {style.hint}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-[11.5px] text-muted">
+                      <span>corner radius</span>
+                      <span className="font-mono">{profile.cardRadius}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={44}
+                      step={1}
+                      value={profile.cardRadius}
+                      onChange={(event) =>
+                        patch("cardRadius", Number(event.target.value))
+                      }
+                      className="mt-2 w-full accent-[#87fbea]"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">gradient border</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      a light that travels around the edge of the card
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {CARD_BORDERS.map((mode) => {
+                        const active = profile.cardBorder === mode.id;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => patch("cardBorder", mode.id)}
+                            title={mode.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {mode.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className={`mt-3 rounded-[16px] border border-line bg-white/5 p-4 ${
+                        profile.cardBorder === "off"
+                          ? "pointer-events-none opacity-40"
+                          : ""
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[12.5px] font-medium">border tuning</p>
+                        <button
+                          type="button"
+                          onClick={() => patch("cardBorderHue", -1)}
+                          disabled={profile.cardBorderHue < 0}
+                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                        >
+                          palette
+                        </button>
+                      </div>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                        <Range
+                          label="width"
+                          value={profile.cardBorderWidth}
+                          min={1}
+                          max={6}
+                          suffix="px"
+                          onChange={(value) => patch("cardBorderWidth", value)}
+                        />
+                        <Range
+                          label="speed"
+                          value={profile.cardBorderSpeed}
+                          min={2}
+                          max={20}
+                          suffix="s"
+                          onChange={(value) => patch("cardBorderSpeed", value)}
+                        />
+                        <Range
+                          label="opacity"
+                          value={profile.cardBorderOpacity}
+                          min={0}
+                          max={100}
+                          suffix="%"
+                          onChange={(value) =>
+                            patch("cardBorderOpacity", value)
+                          }
+                        />
+                      </div>
+                      <div className="mt-3">
+                        <Range
+                          label={
+                            profile.cardBorderHue >= 0
+                              ? "color"
+                              : "color (palette)"
+                          }
+                          value={
+                            profile.cardBorderHue >= 0
+                              ? profile.cardBorderHue
+                              : profile.hueA
+                          }
+                          min={0}
+                          max={360}
+                          onChange={(value) => patch("cardBorderHue", value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Range
+                        label="name size"
+                        value={Math.round((profile.nameScale ?? 1) * 100)}
+                        min={80}
+                        max={140}
+                        suffix="%"
+                        onChange={(value) => patch("nameScale", value / 100)}
+                      />
+                      <Range
+                        label="card width"
+                        value={profile.cardWidth}
+                        min={380}
+                        max={860}
+                        step={10}
+                        suffix="px"
+                        onChange={(value) => patch("cardWidth", value)}
+                      />
+                    </div>
+                    <p className="mt-2 text-[10.5px] text-faint">
+                      card width applies to the public page and /me
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">font</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {PROFILE_FONTS.map((font) => {
+                        const active = profile.font === font.id;
+                        return (
+                          <button
+                            key={font.id}
+                            type="button"
+                            onClick={() => patch("font", font.id)}
+                            className={`rounded-[14px] border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10"
+                                : "border-line hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="block text-[12.5px] font-medium">
+                              {font.name}
+                            </span>
+                            <span className="block text-[10.5px] text-faint">
+                              {font.hint}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-2 rounded-[16px] border border-dashed border-line-strong p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => fontInput.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:bg-white/10"
+                        >
+                          <Upload className="size-3.5" strokeWidth={2} />
+                          {profile.customFont ? "replace font" : "upload font"}
+                        </button>
+                        {profile.customFont && (
+                          <button
+                            type="button"
+                            onClick={clearFont}
+                            className="rounded-full px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
+                          >
+                            remove
+                          </button>
+                        )}
+                        <span className="text-[11px] text-faint">
+                          woff2 · woff · ttf · otf · up to {MAX_FONT_MB} MB
+                        </span>
+                      </div>
+
+                      <p className="mt-1.5 font-mono text-[10.5px] text-faint">
+                        {profile.customFontName ||
+                          (profile.font === "custom"
+                            ? "no custom font uploaded"
+                            : "optional")}
+                      </p>
+
+                      <input
+                        ref={fontInput}
+                        type="file"
+                        accept={FONT_ACCEPT}
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadFont(file);
+                          event.target.value = "";
+                        }}
+                      />
+
+                      {fontError && (
+                        <p className="mt-1.5 text-[11px] text-err">{fontError}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">name effect</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {NAME_EFFECTS.map((effect) => {
+                        const active = profile.nameEffect === effect.id;
+                        return (
+                          <button
+                            key={effect.id}
+                            type="button"
+                            onClick={() => patch("nameEffect", effect.id)}
+                            className={`rounded-[14px] border px-3.5 py-3 text-left transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10"
+                                : "border-line hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="block text-[13px] font-medium">
+                              {effect.name}
+                            </span>
+                            <span className="block text-[11px] text-faint">
+                              {effect.hint}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
                     <p className="text-[13px] text-muted">
                       cursor effect — hover the preview to feel it
                     </p>
@@ -737,6 +2097,136 @@ export function Editor() {
                           </button>
                         );
                       })}
+                    </div>
+
+                    <div
+                      className={`mt-3 rounded-[16px] border border-line bg-white/5 p-4 ${
+                        profile.cursor === "none"
+                          ? "pointer-events-none opacity-40"
+                          : ""
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[13px] font-medium">cursor tuning</p>
+                        <button
+                          type="button"
+                          onClick={() => patch("cursorHue", -1)}
+                          disabled={profile.cursorHue < 0}
+                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                        >
+                          palette
+                        </button>
+                      </div>
+
+                      <div className="mt-3 space-y-3">
+                        <Range
+                          label="opacity"
+                          value={profile.cursorOpacity}
+                          min={0}
+                          max={100}
+                          suffix="%"
+                          onChange={(value) => patch("cursorOpacity", value)}
+                        />
+                        <Range
+                          label="size"
+                          value={profile.cursorSize}
+                          min={40}
+                          max={220}
+                          suffix="%"
+                          onChange={(value) => patch("cursorSize", value)}
+                        />
+                        <Range
+                          label="blur"
+                          value={profile.cursorBlur}
+                          min={0}
+                          max={40}
+                          suffix="px"
+                          onChange={(value) => patch("cursorBlur", value)}
+                        />
+                        <Range
+                          label={
+                            profile.cursorHue >= 0
+                              ? "color"
+                              : "color (palette)"
+                          }
+                          value={
+                            profile.cursorHue >= 0
+                              ? profile.cursorHue
+                              : profile.hueA
+                          }
+                          min={0}
+                          max={360}
+                          onChange={(value) => patch("cursorHue", value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">cursor trail</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      particles that follow the pointer
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {CURSOR_TRAILS.map((trail) => {
+                        const active = profile.cursorTrail === trail.id;
+                        return (
+                          <button
+                            key={trail.id}
+                            type="button"
+                            onClick={() => patch("cursorTrail", trail.id)}
+                            title={trail.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {trail.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className={`mt-3 space-y-3 rounded-[16px] border border-line bg-white/5 p-4 ${
+                        profile.cursorTrail === "none"
+                          ? "pointer-events-none opacity-40"
+                          : ""
+                      }`}
+                    >
+                      <Range
+                        label="size"
+                        value={profile.cursorTrailSize}
+                        min={50}
+                        max={200}
+                        suffix="%"
+                        onChange={(value) => patch("cursorTrailSize", value)}
+                      />
+                      <Range
+                        label={
+                          profile.cursorTrailHue >= 0
+                            ? "color"
+                            : "color (palette)"
+                        }
+                        value={
+                          profile.cursorTrailHue >= 0
+                            ? profile.cursorTrailHue
+                            : profile.hueA
+                        }
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("cursorTrailHue", value)}
+                      />
+                    </div>
+
+                    <div className="mt-3">
+                      <Switch
+                        label="custom cursor dot"
+                        hint="hide the system cursor and draw a glowing dot"
+                        checked={profile.cursorDot}
+                        onChange={(value) => patch("cursorDot", value)}
+                      />
                     </div>
                   </div>
 
@@ -780,6 +2270,420 @@ export function Editor() {
                       />
                     </div>
                   </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <label className="flex items-center justify-between gap-4">
+                      <span>
+                        <span className="block text-[13px] font-medium">
+                          magnetic links
+                        </span>
+                        <span className="block text-[11.5px] text-faint">
+                          every link leans toward the cursor
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={profile.magnet}
+                        onChange={(event) =>
+                          patch("magnet", event.target.checked)
+                        }
+                        className="size-5 accent-[#87fbea]"
+                      />
+                    </label>
+
+                    <div
+                      className={`mt-3 transition-opacity ${profile.magnet ? "" : "pointer-events-none opacity-40"}`}
+                    >
+                      <Range
+                        label="pull"
+                        value={profile.magnetStrength}
+                        min={0}
+                        max={20}
+                        suffix="px"
+                        onChange={(value) => patch("magnetStrength", value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <p className="text-[13px] font-medium">what shows on the card</p>
+                    <div className="mt-3 space-y-2">
+                      <Switch
+                        label="avatar"
+                        checked={profile.showAvatar}
+                        onChange={(value) => patch("showAvatar", value)}
+                      />
+                      <Switch
+                        label="role"
+                        checked={profile.showRole}
+                        onChange={(value) => patch("showRole", value)}
+                      />
+                      <Switch
+                        label="bio"
+                        checked={profile.showBio}
+                        onChange={(value) => patch("showBio", value)}
+                      />
+                      <Switch
+                        label="badges"
+                        checked={profile.showBadges}
+                        onChange={(value) => patch("showBadges", value)}
+                      />
+                      <Switch
+                        label="badge labels"
+                        hint="off = icon-only chips"
+                        checked={profile.badgeLabels}
+                        disabled={!profile.showBadges}
+                        onChange={(value) => patch("badgeLabels", value)}
+                      />
+                      <Switch
+                        label="stats row"
+                        checked={profile.showStats}
+                        onChange={(value) => patch("showStats", value)}
+                      />
+                      <Switch
+                        label="view count"
+                        hint="part of the stats row"
+                        checked={profile.showViews}
+                        disabled={!profile.showStats}
+                        onChange={(value) => patch("showViews", value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "badges" && (
+                <div>
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted">
+                      earned automatically from your page. click an earned badge
+                      to pin it — up to {MAX_PINNED_BADGES}. with nothing pinned,
+                      the first four show up automatically.
+                    </p>
+                    <span className="shrink-0 font-mono text-[11px] text-faint">
+                      {earned.length}/{BADGES.length}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {BADGES.map((badge) => {
+                      const isEarned = badge.earned(profile);
+                      const isPinned =
+                        profile.pinnedBadges?.includes(badge.id) ?? false;
+                      const progress = badge.progress?.(profile);
+                      const percent = progress
+                        ? Math.min(
+                            100,
+                            Math.round(
+                              (progress.current / progress.target) * 100,
+                            ),
+                          )
+                        : 0;
+
+                      return (
+                        <button
+                          key={badge.id}
+                          type="button"
+                          disabled={!isEarned}
+                          onClick={() => toggleBadge(badge.id)}
+                          title={
+                            isEarned
+                              ? isPinned
+                                ? "unpin from card"
+                                : "pin to card"
+                              : badge.description
+                          }
+                          className={`rounded-[16px] border p-3 text-left transition-colors ${
+                            isPinned
+                              ? "border-accent/60 bg-accent/10"
+                              : isEarned
+                                ? "border-line bg-white/5 hover:bg-white/10"
+                                : "border-dashed border-line bg-transparent"
+                          }`}
+                        >
+                          <span className="flex items-start gap-3">
+                            <span
+                              className={`grid size-9 shrink-0 place-items-center rounded-full border ${
+                                isEarned
+                                  ? "border-accent/40 bg-accent/10 text-accent"
+                                  : "border-line bg-ink/5 text-faint"
+                              }`}
+                            >
+                              <BadgeIcon name={badge.icon} className="size-4" />
+                            </span>
+
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2">
+                                <span
+                                  className={`text-[13px] font-semibold ${
+                                    isEarned ? "text-ink" : "text-muted"
+                                  }`}
+                                >
+                                  {badge.label}
+                                </span>
+                                {isPinned && (
+                                  <Check
+                                    className="size-3.5 text-accent"
+                                    strokeWidth={2.6}
+                                  />
+                                )}
+                                {!isEarned && (
+                                  <Lock
+                                    className="ml-auto size-3.5 text-faint"
+                                    strokeWidth={1.8}
+                                  />
+                                )}
+                              </span>
+                              <span className="mt-0.5 block text-[11.5px] leading-relaxed text-faint">
+                                {badge.description}
+                              </span>
+
+                              {progress && !isEarned && (
+                                <span className="mt-2 block">
+                                  <span className="block h-1 overflow-hidden rounded-full bg-ink/10">
+                                    <span
+                                      className="block h-full rounded-full bg-accent/70"
+                                      style={{ width: `${percent}%` }}
+                                    />
+                                  </span>
+                                  <span className="mt-1 block font-mono text-[10px] text-faint">
+                                    {progress.current.toLocaleString("en-US")} /{" "}
+                                    {progress.target.toLocaleString("en-US")}
+                                  </span>
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {tab === "page" && (
+                <div className="space-y-5">
+                  <div>
+                    <p className="text-[13px] text-muted">
+                      the little things visitors notice before you say a word
+                    </p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <Field label="browser tab title">
+                        <input
+                          className={inputClass}
+                          value={profile.pageTitle}
+                          placeholder={`@${profile.handle} · bi.ax`}
+                          onChange={(event) =>
+                            patch("pageTitle", event.target.value.slice(0, 60))
+                          }
+                        />
+                      </Field>
+
+                      <Field label="favicon emoji">
+                        <div className="flex items-center gap-2 rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5">
+                          <span className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-white/10 text-[16px]">
+                            {profile.faviconEmoji || "·"}
+                          </span>
+                          <input
+                            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+                            value={profile.faviconEmoji}
+                            placeholder="✨"
+                            maxLength={4}
+                            onChange={(event) =>
+                              patch("faviconEmoji", event.target.value)
+                            }
+                          />
+                          {profile.faviconEmoji && (
+                            <button
+                              type="button"
+                              onClick={() => patch("faviconEmoji", "")}
+                              className="text-[11px] text-faint transition-colors hover:text-ink"
+                            >
+                              clear
+                            </button>
+                          )}
+                        </div>
+                      </Field>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">card entrance</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {ENTER_EFFECTS.map((effect) => {
+                        const active = profile.enterEffect === effect.id;
+                        return (
+                          <button
+                            key={effect.id}
+                            type="button"
+                            onClick={() => patch("enterEffect", effect.id)}
+                            title={effect.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {effect.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-3 rounded-[16px] border border-line bg-white/5 p-4">
+                      <Range
+                        label="entrance speed"
+                        value={profile.enterDuration}
+                        min={120}
+                        max={2000}
+                        step={20}
+                        suffix="ms"
+                        disabled={profile.enterEffect === "none"}
+                        onChange={(value) => patch("enterDuration", value)}
+                      />
+                    </div>
+                  </div>
+
+                  <Switch
+                    label="loading curtain"
+                    hint="avatar and name for a second, then the page"
+                    checked={profile.intro}
+                    onChange={(value) => patch("intro", value)}
+                  />
+
+                  {profile.playerAutoplay && (
+                    <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[13px] font-medium">
+                          click-to-enter screen
+                        </p>
+                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-accent">
+                          autoplay
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-faint">
+                        shown before the page — the click is what lets the
+                        browser start your track.
+                      </p>
+
+                      <div className="mt-3">
+                        <Field label="text">
+                          <input
+                            className={inputClass}
+                            value={profile.gateText}
+                            maxLength={48}
+                            placeholder="click to enter..."
+                            onChange={(event) =>
+                              patch("gateText", event.target.value)
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="mt-3 space-y-3">
+                        <Range
+                          label="text size"
+                          value={profile.gateTextSize}
+                          min={16}
+                          max={72}
+                          suffix="px"
+                          onChange={(value) => patch("gateTextSize", value)}
+                        />
+                        <Range
+                          label="glow"
+                          value={profile.gateGlow}
+                          min={0}
+                          max={100}
+                          suffix="%"
+                          onChange={(value) => patch("gateGlow", value)}
+                        />
+                        <Range
+                          label="darkness"
+                          value={profile.gateDim}
+                          min={0}
+                          max={100}
+                          suffix="%"
+                          onChange={(value) => patch("gateDim", value)}
+                        />
+                        <Range
+                          label="blur behind"
+                          value={profile.gateBlur}
+                          min={0}
+                          max={24}
+                          suffix="px"
+                          onChange={(value) => patch("gateBlur", value)}
+                        />
+                      </div>
+
+                      <div className="mt-3">
+                        <Switch
+                          label="progress line"
+                          checked={profile.gateBar}
+                          onChange={(value) => patch("gateBar", value)}
+                        />
+                      </div>
+
+                      <div
+                        className="relative mt-3 grid h-24 place-items-center overflow-hidden rounded-[14px] border border-line"
+                        style={{
+                          backgroundColor: `rgba(5,7,11,${(
+                            profile.gateDim / 100
+                          ).toFixed(2)})`,
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0"
+                          style={{
+                            background: `radial-gradient(46% 40% at 50% 50%, oklch(0.34 0.08 ${profile.hueA} / ${(
+                              (profile.gateGlow / 100) *
+                              0.5
+                            ).toFixed(2)}), transparent 70%)`,
+                          }}
+                        />
+                        <span
+                          className="relative max-w-[85%] text-center font-semibold leading-tight"
+                          style={{
+                            fontSize: Math.min(
+                              34,
+                              Math.max(
+                                12,
+                                Math.round(profile.gateTextSize * 0.55),
+                              ),
+                            ),
+                          }}
+                        >
+                          {profile.gateText || "click to enter..."}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 font-mono text-[9.5px] text-faint">
+                        scaled preview
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-[13px] text-muted">click effect</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {CLICK_FX.map((effect) => {
+                        const active = profile.clickFx === effect.id;
+                        return (
+                          <button
+                            key={effect.id}
+                            type="button"
+                            onClick={() => patch("clickFx", effect.id)}
+                            title={effect.hint}
+                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {effect.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -816,24 +2720,79 @@ export function Editor() {
                 live
               </span>
             )}
-            <Link
-              href={`/${profile.handle}`}
-              className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-muted transition-colors hover:text-ink"
-            >
-              view page
-              <ArrowUpRight className="size-3.5" strokeWidth={2} />
-            </Link>
           </div>
         </div>
 
         <aside className="h-fit lg:sticky lg:top-6">
           <div
             ref={previewRef}
-            className="relative aspect-[4/5] w-full overflow-hidden rounded-[28px] border border-line"
+            className={`relative aspect-[4/5] w-full overflow-hidden rounded-[28px] border border-line ${
+              profile.cursorDot ? "cursor-hidden" : ""
+            }`}
           >
             <ProfileBackground profile={profile} />
-            <CursorFx mode={profile.cursor} containerRef={previewRef} />
-            <div className="relative flex h-full items-center justify-center p-4">
+            <CursorFx
+              mode={profile.cursor}
+              containerRef={previewRef}
+              hue={profile.cursorHue >= 0 ? profile.cursorHue : profile.hueA}
+              opacity={profile.cursorOpacity}
+              scale={profile.cursorSize}
+              blur={profile.cursorBlur}
+              reactive={profile.audioReact}
+              reactStrength={profile.audioReactStrength}
+            />
+            <CursorTrailLayer
+              mode={profile.cursorTrail}
+              containerRef={previewRef}
+              hue={
+                profile.cursorTrailHue >= 0
+                  ? profile.cursorTrailHue
+                  : profile.hueA
+              }
+              size={profile.cursorTrailSize}
+            />
+            {profile.cursorDot && (
+              <CursorDot
+                containerRef={previewRef}
+                hue={
+                  profile.cursorHue >= 0 ? profile.cursorHue : profile.hueA
+                }
+              />
+            )}
+            <ClickFxLayer
+              mode={profile.clickFx}
+              hueA={profile.hueA}
+              containerRef={previewRef}
+            />
+            {previewCorner && profile.showPlayer && profile.trackUrl && (
+              <>
+                {previewCorner === "free" ? (
+                  <div
+                    className="absolute z-20 w-[calc(100%-1rem)] max-w-[300px]"
+                    style={{
+                      left: `clamp(10.5rem, ${Math.min(95, Math.max(5, profile.playerX))}%, calc(100% - 10.5rem))`,
+                      top: `clamp(4.5rem, ${Math.min(95, Math.max(5, profile.playerY))}%, calc(100% - 6rem))`,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                  >
+                    <div
+                      onPointerDown={startPlayerDrag}
+                      className="mb-1 flex cursor-grab touch-none select-none items-center justify-center gap-1 rounded-full border border-line bg-[#0b1220]/85 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint active:cursor-grabbing"
+                    >
+                      <GripVertical className="size-3" strokeWidth={2} />
+                      drag
+                    </div>
+                    <PlayerDock profile={profile} />
+                  </div>
+                ) : (
+                  <div
+                    className={`absolute z-20 w-[calc(100%-1rem)] max-w-[300px] ${PREVIEW_CORNER[previewCorner]}`}
+                  >
+                    <PlayerDock profile={profile} />
+                  </div>
+                )}
+              </>
+            )}            <div className="relative flex h-full items-center justify-center p-4">
               <ProfileCard profile={profile} />
             </div>
           </div>

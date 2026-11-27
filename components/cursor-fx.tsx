@@ -7,48 +7,73 @@ type Layer = {
   size: number;
   lerp: number;
   className: string;
-  background?: string;
+  backgroundImage?: string;
+  borderColor?: string;
+  backgroundColor?: string;
 };
 
-const LAYERS: Record<Exclude<CursorMode, "none">, Layer[]> = {
-  glow: [
-    {
-      size: 520,
-      lerp: 0.12,
-      className: "rounded-full",
-      background:
-        "radial-gradient(circle, oklch(0.78 0.14 215 / 0.3), transparent 62%)",
-    },
-  ],
-  ring: [
-    {
-      size: 26,
-      lerp: 0.34,
-      className: "rounded-full border border-accent/70 bg-accent/10",
-    },
-    {
-      size: 84,
-      lerp: 0.1,
-      className: "rounded-full border border-ink/20",
-    },
-  ],
-  spotlight: [
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function buildLayers(mode: Exclude<CursorMode, "none">, hue: number): Layer[] {
+  if (mode === "glow") {
+    return [
+      {
+        size: 520,
+        lerp: 0.12,
+        className: "rounded-full",
+        backgroundImage: `radial-gradient(circle, oklch(0.78 0.14 ${hue} / 0.3), transparent 62%)`,
+      },
+    ];
+  }
+
+  if (mode === "ring") {
+    return [
+      {
+        size: 26,
+        lerp: 0.34,
+        className: "rounded-full border",
+        borderColor: `oklch(0.9 0.1 ${hue} / 0.7)`,
+        backgroundColor: `oklch(0.9 0.1 ${hue} / 0.1)`,
+      },
+      {
+        size: 84,
+        lerp: 0.1,
+        className: "rounded-full border",
+        borderColor: "oklch(1 0 0 / 0.2)",
+      },
+    ];
+  }
+
+  return [
     {
       size: 780,
       lerp: 0.09,
       className: "rounded-full",
-      background:
-        "radial-gradient(circle, oklch(0.82 0.13 205 / 0.2), transparent 60%)",
+      backgroundImage: `radial-gradient(circle, oklch(0.82 0.13 ${hue} / 0.2), transparent 60%)`,
     },
-  ],
-};
+  ];
+}
 
 export function CursorFx({
   mode = "glow",
   containerRef,
+  hue = 215,
+  opacity = 100,
+  scale = 100,
+  blur = 0,
+  reactive = false,
+  reactStrength = 100,
 }: {
   mode?: CursorMode;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  hue?: number;
+  opacity?: number;
+  scale?: number;
+  blur?: number;
+  reactive?: boolean;
+  reactStrength?: number;
 }) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const bound = Boolean(containerRef);
@@ -61,7 +86,9 @@ export function CursorFx({
     if (!bound && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
 
-    const layers = LAYERS[mode];
+    const layers = buildLayers(mode, hue);
+    const sizeScale = clamp(scale, 40, 220) / 100;
+    const alpha = clamp(opacity, 0, 100) / 100;
     const nodes = refs.current.slice(0, layers.length);
     if (nodes.some((node) => !node)) return;
 
@@ -71,7 +98,7 @@ export function CursorFx({
     let targetX = 0;
     let targetY = 0;
     let started = false;
-    let scale = 1;
+    let pointerScale = 1;
     let targetScale = 1;
     const positions = layers.map(() => ({ x: 0, y: 0 }));
 
@@ -101,7 +128,9 @@ export function CursorFx({
           position.x = targetX;
           position.y = targetY;
         });
-        nodes.forEach((node) => node && (node.style.opacity = "1"));
+        nodes.forEach(
+          (node) => node && (node.style.opacity = String(alpha)),
+        );
       }
     };
 
@@ -118,7 +147,7 @@ export function CursorFx({
     };
 
     const tick = () => {
-      scale += (targetScale - scale) * 0.18;
+      pointerScale += (targetScale - pointerScale) * 0.18;
 
       positions.forEach((position, index) => {
         const lerp = layers[index].lerp;
@@ -126,7 +155,13 @@ export function CursorFx({
         position.y += (targetY - position.y) * lerp;
         const node = nodes[index];
         if (node) {
-          node.style.transform = `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+          const grow = reactive
+            ? `calc(${pointerScale.toFixed(3)} * (1 + var(--bx-level, 0) * ${(
+                (clamp(reactStrength, 0, 200) / 100) *
+                0.45
+              ).toFixed(2)}))`
+            : pointerScale.toFixed(3);
+          node.style.transform = `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%) scale(${grow})`;
         }
       });
 
@@ -146,13 +181,16 @@ export function CursorFx({
       host.removeEventListener("pointerup", onUp);
       cancelAnimationFrame(raf);
     };
-  }, [mode, bound, containerRef]);
+  }, [mode, bound, containerRef, hue, opacity, scale, reactive, reactStrength]);
 
   if (mode === "none") return null;
 
+  const layers = buildLayers(mode, hue);
+  const sizeScale = clamp(scale, 40, 220) / 100;
+
   return (
     <>
-      {LAYERS[mode].map((layer, index) => (
+      {layers.map((layer, index) => (
         <div
           key={`${mode}-${index}`}
           ref={(node) => {
@@ -165,9 +203,12 @@ export function CursorFx({
               : "fixed left-0 top-0 z-0 hidden md:block"
           } ${layer.className}`}
           style={{
-            width: layer.size,
-            height: layer.size,
-            background: layer.background,
+            width: layer.size * sizeScale,
+            height: layer.size * sizeScale,
+            backgroundImage: layer.backgroundImage,
+            borderColor: layer.borderColor,
+            backgroundColor: layer.backgroundColor,
+            filter: blur > 0 ? `blur(${blur}px)` : undefined,
           }}
         />
       ))}

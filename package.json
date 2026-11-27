@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "NODE_OPTIONS=--require=./scripts/split-responses.cjs next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "NODE_OPTIONS=--require=./scripts/split-responses.cjs next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
   },

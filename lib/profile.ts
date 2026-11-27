@@ -5,10 +5,41 @@ export type ProfileLink = {
   label: string;
   url: string;
   icon: IconName;
+  /** Optional image shown in the hover preview; falls back to the site favicon. */
+  preview?: string;
 };
 
 export type CursorMode = "glow" | "ring" | "spotlight" | "none";
-export type CardLayout = "classic" | "compact" | "showcase" | "projects";
+export type CardLayout =
+  | "classic"
+  | "compact"
+  | "showcase"
+  | "projects"
+  | "terminal"
+  | "poster"
+  | "split"
+  | "bento"
+  | "duo"
+  | "ticket";
+export type CardStyle = "glass" | "solid" | "outline" | "minimal";
+export type ProfileFont = "display" | "sans" | "mono" | "custom";
+export type NameEffect = "plain" | "gradient" | "glow" | "glitch" | "shine";
+export type BackgroundEffect = "none" | "stars" | "grid" | "noise" | "orbs";
+export type LinkStyle = "auto" | "pill" | "row" | "block" | "grid" | "icon";
+export type AvatarShape = "circle" | "squircle" | "square";
+export type PlayerStyle = "full" | "compact" | "vinyl";
+export type PlayerCorner =
+  | "none"
+  | "free"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
+export type EnterEffect = "none" | "fade" | "slide" | "scale" | "blur";
+export type ClickFx = "none" | "spark" | "ripple" | "hearts";
+export type CardBorderMode = "off" | "hover" | "always";
+export type AvatarRing = "none" | "dashed" | "double" | "orbit";
+export type CursorTrail = "none" | "sparkle" | "stars" | "smoke";
 
 export type BiaProfile = {
   handle: string;
@@ -24,18 +55,117 @@ export type BiaProfile = {
   avatar: string;
   trackTitle: string;
   trackUrl: string;
+  showPlayer: boolean;
   views: number;
   links: ProfileLink[];
   layout: CardLayout;
   cursor: CursorMode;
   tilt: boolean;
   tiltStrength: number;
+  card: CardStyle;
+  cardRadius: number;
+  font: ProfileFont;
+  /** "", http url or idb:<key> for a user-uploaded font */
+  customFont: string;
+  customFontName: string;
+  nameEffect: NameEffect;
+  bgEffect: BackgroundEffect;
+  showViews: boolean;
+  /** Badge ids pinned to the card. Empty = show the top earned badges. */
+  pinnedBadges: string[];
+
+  // — card composition —
+  linkStyle: LinkStyle;
+  cursorHue: number;
+  cursorOpacity: number;
+  cursorSize: number;
+  cursorBlur: number;
+  showAvatar: boolean;
+  showRole: boolean;
+  showBio: boolean;
+  showStats: boolean;
+  showBadges: boolean;
+  badgeLabels: boolean;
+  avatarShape: AvatarShape;
+  avatarScale: number;
+  /** 100 = cover, higher zooms into the photo. */
+  avatarZoom: number;
+  /** Focal point, percent of the avatar box. */
+  avatarX: number;
+  avatarY: number;
+  avatarRing: AvatarRing;
+  avatarRingHue: number;
+  avatarRingSpeed: number;
+  avatarHalo: boolean;
+  avatarOnline: boolean;
+  nameScale: number;
+  cardWidth: number;
+
+  // — graphic extras —
+  cardBorder: CardBorderMode;
+  cardBorderWidth: number;
+  cardBorderSpeed: number;
+  cardBorderHue: number;
+  cardBorderOpacity: number;
+  magnet: boolean;
+  magnetStrength: number;
+  linkPreviews: boolean;
+
+  // — color & backdrop —
+  colorIntensity: number;
+  gradientMotion: boolean;
+  bgDim: number;
+  bgBlur: number;
+  bgSaturation: number;
+  bgSpeed: number;
+  bgPaused: boolean;
+  vignette: boolean;
+  fxIntensity: number;
+
+  // — player —
+  playerStyle: PlayerStyle;
+  playerCorner: PlayerCorner;
+  /** Free placement, percent of the viewport (5–95). */
+  playerX: number;
+  playerY: number;
+  playerAutoplay: boolean;
+  playerVolume: number;
+  playerLoop: boolean;
+  playerBars: boolean;
+  playerTime: boolean;
+  playOpacity: number;
+  playBlur: number;
+  /** -1 = follow the palette hues. */
+  playHue: number;
+  audioReact: boolean;
+  audioReactStrength: number;
+
+  // — page & motion —
+  pageTitle: string;
+  faviconEmoji: string;
+  enterEffect: EnterEffect;
+  enterDuration: number;
+  intro: boolean;
+  clickFx: ClickFx;
+  cursorTrail: CursorTrail;
+  cursorTrailHue: number;
+  cursorTrailSize: number;
+  cursorDot: boolean;
+
+  // — click to enter gate —
+  gateText: string;
+  gateTextSize: number;
+  gateGlow: number;
+  gateDim: number;
+  gateBlur: number;
+  gateBar: boolean;
 };
 
 export const STORAGE_KEY = "biax:profile:v1";
 export const VIDEO_PRESET = "/media/bg-night.mp4";
 export const TRACK_PRESET = "/media/demo-track.mp3";
 export const MAX_UPLOAD_MB = 15;
+export const MAX_VIDEO_MB = 50;
 
 export const PALETTES = [
   { name: "ice", hueA: 195, hueB: 255 },
@@ -57,6 +187,12 @@ export const LAYOUTS: { id: CardLayout; name: string; hint: string }[] = [
   { id: "compact", name: "compact", hint: "just the essentials" },
   { id: "showcase", name: "showcase", hint: "big avatar, row links" },
   { id: "projects", name: "projects", hint: "blocks instead of pills" },
+  { id: "terminal", name: "terminal", hint: "mono prompt, command links" },
+  { id: "poster", name: "poster", hint: "oversized name, link grid" },
+  { id: "split", name: "split", hint: "identity left, content right" },
+  { id: "bento", name: "bento", hint: "grid of profile tiles" },
+  { id: "duo", name: "duo", hint: "two stacked panels" },
+  { id: "ticket", name: "ticket", hint: "stub with a perforated divider" },
 ];
 
 export const CURSORS: { id: CursorMode; name: string; hint: string }[] = [
@@ -64,6 +200,113 @@ export const CURSORS: { id: CursorMode; name: string; hint: string }[] = [
   { id: "ring", name: "ring", hint: "two rings with lag" },
   { id: "spotlight", name: "spotlight", hint: "big bright halo" },
   { id: "none", name: "none", hint: "no cursor effect" },
+];
+
+export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
+  { id: "glass", name: "glass", hint: "frosted, translucent" },
+  { id: "solid", name: "solid", hint: "dark and opaque" },
+  { id: "outline", name: "outline", hint: "border only" },
+  { id: "minimal", name: "minimal", hint: "almost invisible" },
+];
+
+export const PROFILE_FONTS: { id: ProfileFont; name: string; hint: string }[] = [
+  { id: "display", name: "fredoka", hint: "round and friendly" },
+  { id: "sans", name: "nunito", hint: "clean and readable" },
+  { id: "mono", name: "jetbrains", hint: "terminal energy" },
+  { id: "custom", name: "custom", hint: "upload your own" },
+];
+
+export const NAME_EFFECTS: { id: NameEffect; name: string; hint: string }[] = [
+  { id: "plain", name: "plain", hint: "no effect" },
+  { id: "gradient", name: "gradient", hint: "ice gradient fill" },
+  { id: "glow", name: "glow", hint: "soft neon halo" },
+  { id: "glitch", name: "glitch", hint: "rgb split jitter" },
+  { id: "shine", name: "shine", hint: "moving light sweep" },
+];
+
+export const BG_EFFECTS: { id: BackgroundEffect; name: string; hint: string }[] = [
+  { id: "none", name: "none", hint: "clean background" },
+  { id: "stars", name: "stars", hint: "slow drifting dots" },
+  { id: "grid", name: "grid", hint: "faint blueprint lines" },
+  { id: "noise", name: "noise", hint: "subtle film grain" },
+  { id: "orbs", name: "orbs", hint: "big blurred lights" },
+];
+
+export const LINK_STYLES: { id: LinkStyle; name: string; hint: string }[] = [
+  { id: "auto", name: "auto", hint: "follows the preset" },
+  { id: "pill", name: "pills", hint: "compact and round" },
+  { id: "row", name: "rows", hint: "full width with arrow" },
+  { id: "block", name: "blocks", hint: "title and address" },
+  { id: "grid", name: "grid", hint: "two columns" },
+  { id: "icon", name: "icons", hint: "no labels" },
+];
+
+export const AVATAR_SHAPES: { id: AvatarShape; name: string }[] = [
+  { id: "circle", name: "circle" },
+  { id: "squircle", name: "squircle" },
+  { id: "square", name: "square" },
+];
+
+export const PLAYER_STYLES: { id: PlayerStyle; name: string; hint: string }[] = [
+  { id: "full", name: "full", hint: "cover bar with a scrubber" },
+  { id: "compact", name: "compact", hint: "one line, small controls" },
+  { id: "vinyl", name: "vinyl", hint: "spinning record" },
+];
+
+export const PLAYER_CORNERS: {
+  id: PlayerCorner;
+  name: string;
+  hint: string;
+}[] = [
+  { id: "none", name: "in card", hint: "inside the profile card" },
+  { id: "free", name: "free", hint: "drag it anywhere" },
+  { id: "top-left", name: "top left", hint: "floating in the corner" },
+  { id: "top-right", name: "top right", hint: "floating in the corner" },
+  { id: "bottom-left", name: "bottom left", hint: "floating in the corner" },
+  { id: "bottom-right", name: "bottom right", hint: "floating in the corner" },
+];
+
+export const ENTER_EFFECTS: { id: EnterEffect; name: string; hint: string }[] = [
+  { id: "none", name: "none", hint: "appear instantly" },
+  { id: "fade", name: "fade", hint: "soft fade in" },
+  { id: "slide", name: "slide", hint: "rise from below" },
+  { id: "scale", name: "scale", hint: "zoom in gently" },
+  { id: "blur", name: "blur", hint: "focus into place" },
+];
+
+export const CLICK_FX: { id: ClickFx; name: string; hint: string }[] = [
+  { id: "none", name: "none", hint: "no click effect" },
+  { id: "spark", name: "spark", hint: "little light burst" },
+  { id: "ripple", name: "ripple", hint: "expanding ring" },
+  { id: "hearts", name: "hearts", hint: "floating little hearts" },
+];
+
+export const CARD_BORDERS: {
+  id: CardBorderMode;
+  name: string;
+  hint: string;
+}[] = [
+  { id: "off", name: "off", hint: "plain edge" },
+  { id: "hover", name: "on hover", hint: "lights up when the cursor is near" },
+  { id: "always", name: "always", hint: "keep the light running" },
+];
+
+export const AVATAR_RINGS: { id: AvatarRing; name: string; hint: string }[] = [
+  { id: "none", name: "none", hint: "bare avatar" },
+  { id: "dashed", name: "dashed", hint: "thin rotating dashes" },
+  { id: "double", name: "double", hint: "two stacked rings" },
+  { id: "orbit", name: "orbit", hint: "ring with orbiting dots" },
+];
+
+export const CURSOR_TRAILS: {
+  id: CursorTrail;
+  name: string;
+  hint: string;
+}[] = [
+  { id: "none", name: "none", hint: "no trail" },
+  { id: "sparkle", name: "sparkle", hint: "glowing specks" },
+  { id: "stars", name: "stars", hint: "tiny four-point stars" },
+  { id: "smoke", name: "smoke", hint: "soft drifting puffs" },
 ];
 
 export const ICON_OPTIONS: IconName[] = [
@@ -83,6 +326,37 @@ export const ICON_OPTIONS: IconName[] = [
   "patreon",
   "globe",
   "mail",
+  "namemc",
+  "modrinth",
+  "curseforge",
+  "spigotmc",
+  "steam",
+  "roblox",
+  "itchio",
+  "epicgames",
+  "battlenet",
+  "riotgames",
+  "artstation",
+  "deviantart",
+  "dribbble",
+  "unsplash",
+  "instagram",
+  "facebook",
+  "reddit",
+  "bluesky",
+  "threads",
+  "mastodon",
+  "pinterest",
+  "snapchat",
+  "kick",
+  "vimeo",
+  "tumblr",
+  "flickr",
+  "applemusic",
+  "deezer",
+  "bandcamp",
+  "youtubemusic",
+  "kofi",
 ];
 
 export const DEFAULT_PROFILE: BiaProfile = {
@@ -97,7 +371,8 @@ export const DEFAULT_PROFILE: BiaProfile = {
   avatar: "",
   trackTitle: "night drive — demo loop",
   trackUrl: TRACK_PRESET,
-  views: 12400,
+  showPlayer: true,
+  views: 0,
   links: [
     { id: "l1", label: "tiktok", url: "https://tiktok.com", icon: "tiktok" },
     { id: "l2", label: "youtube", url: "https://youtube.com", icon: "youtube" },
@@ -108,7 +383,198 @@ export const DEFAULT_PROFILE: BiaProfile = {
   cursor: "glow",
   tilt: true,
   tiltStrength: 9,
+  card: "glass",
+  cardRadius: 32,
+  font: "display",
+  customFont: "",
+  customFontName: "",
+  nameEffect: "plain",
+  bgEffect: "none",
+  showViews: true,
+  pinnedBadges: [],
+
+  linkStyle: "auto",
+  cursorHue: -1,
+  cursorOpacity: 100,
+  cursorSize: 100,
+  cursorBlur: 0,
+  showAvatar: true,
+  showRole: true,
+  showBio: true,
+  showStats: true,
+  showBadges: true,
+  badgeLabels: true,
+  avatarShape: "circle",
+  avatarScale: 1,
+  avatarZoom: 100,
+  avatarX: 50,
+  avatarY: 50,
+  avatarRing: "none",
+  avatarRingHue: -1,
+  avatarRingSpeed: 8,
+  avatarHalo: false,
+  avatarOnline: false,
+  nameScale: 1,
+  cardWidth: 600,
+
+  cardBorder: "off",
+  cardBorderWidth: 2,
+  cardBorderSpeed: 6,
+  cardBorderHue: -1,
+  cardBorderOpacity: 80,
+  magnet: false,
+  magnetStrength: 8,
+  linkPreviews: false,
+
+  colorIntensity: 70,
+  gradientMotion: true,
+  bgDim: 45,
+  bgBlur: 0,
+  bgSaturation: 100,
+  bgSpeed: 1,
+  bgPaused: false,
+  vignette: false,
+  fxIntensity: 100,
+
+  playerStyle: "full",
+  playerCorner: "none",
+  playerX: 82,
+  playerY: 84,
+  playerAutoplay: false,
+  playerVolume: 70,
+  playerLoop: true,
+  playerBars: true,
+  playerTime: true,
+  playOpacity: 100,
+  playBlur: 0,
+  playHue: -1,
+  audioReact: false,
+  audioReactStrength: 100,
+
+  pageTitle: "",
+  faviconEmoji: "",
+  enterEffect: "fade",
+  enterDuration: 700,
+  intro: false,
+  clickFx: "none",
+  cursorTrail: "none",
+  cursorTrailHue: -1,
+  cursorTrailSize: 100,
+  cursorDot: false,
+
+  gateText: "click to enter...",
+  gateTextSize: 30,
+  gateGlow: 50,
+  gateDim: 96,
+  gateBlur: 0,
+  gateBar: true,
 };
+
+/** Merge saved/partial data with defaults so older localStorage payloads keep working. */
+export function mergeProfile(raw: unknown): BiaProfile {
+  if (!raw || typeof raw !== "object") return DEFAULT_PROFILE;
+
+  const value = raw as Partial<BiaProfile>;
+  const merged = { ...DEFAULT_PROFILE, ...value };
+  const number = (input: unknown, fallback: number) =>
+    Number.isFinite(input) ? (input as number) : fallback;
+
+  return {
+    ...merged,
+    links: Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links,
+    views: Number.isFinite(value.views) ? value.views! : DEFAULT_PROFILE.views,
+    cardRadius: Number.isFinite(value.cardRadius)
+      ? value.cardRadius!
+      : DEFAULT_PROFILE.cardRadius,
+    pinnedBadges: Array.isArray(value.pinnedBadges)
+      ? value.pinnedBadges
+      : DEFAULT_PROFILE.pinnedBadges,
+    customFont:
+      typeof value.customFont === "string"
+        ? value.customFont
+        : DEFAULT_PROFILE.customFont,
+    customFontName:
+      typeof value.customFontName === "string"
+        ? value.customFontName
+        : DEFAULT_PROFILE.customFontName,
+    avatarScale: number(value.avatarScale, DEFAULT_PROFILE.avatarScale),
+    avatarZoom: number(value.avatarZoom, DEFAULT_PROFILE.avatarZoom),
+    avatarX: number(value.avatarX, DEFAULT_PROFILE.avatarX),
+    avatarY: number(value.avatarY, DEFAULT_PROFILE.avatarY),
+    avatarRingHue: number(value.avatarRingHue, DEFAULT_PROFILE.avatarRingHue),
+    avatarRingSpeed: number(
+      value.avatarRingSpeed,
+      DEFAULT_PROFILE.avatarRingSpeed,
+    ),
+    cardBorderWidth: number(
+      value.cardBorderWidth,
+      DEFAULT_PROFILE.cardBorderWidth,
+    ),
+    cardBorderSpeed: number(
+      value.cardBorderSpeed,
+      DEFAULT_PROFILE.cardBorderSpeed,
+    ),
+    cardBorderHue: number(value.cardBorderHue, DEFAULT_PROFILE.cardBorderHue),
+    cardBorderOpacity: number(
+      value.cardBorderOpacity,
+      DEFAULT_PROFILE.cardBorderOpacity,
+    ),
+    magnetStrength: number(
+      value.magnetStrength,
+      DEFAULT_PROFILE.magnetStrength,
+    ),
+    audioReactStrength: number(
+      value.audioReactStrength,
+      DEFAULT_PROFILE.audioReactStrength,
+    ),
+    cursorTrailHue: number(
+      value.cursorTrailHue,
+      DEFAULT_PROFILE.cursorTrailHue,
+    ),
+    cursorTrailSize: number(
+      value.cursorTrailSize,
+      DEFAULT_PROFILE.cursorTrailSize,
+    ),
+    cursorHue: number(value.cursorHue, DEFAULT_PROFILE.cursorHue),
+    cursorOpacity: number(value.cursorOpacity, DEFAULT_PROFILE.cursorOpacity),
+    cursorSize: number(value.cursorSize, DEFAULT_PROFILE.cursorSize),
+    cursorBlur: number(value.cursorBlur, DEFAULT_PROFILE.cursorBlur),
+    nameScale: number(value.nameScale, DEFAULT_PROFILE.nameScale),
+    cardWidth: number(value.cardWidth, DEFAULT_PROFILE.cardWidth),
+    colorIntensity: number(
+      value.colorIntensity,
+      DEFAULT_PROFILE.colorIntensity,
+    ),
+    bgDim: number(value.bgDim, DEFAULT_PROFILE.bgDim),
+    bgBlur: number(value.bgBlur, DEFAULT_PROFILE.bgBlur),
+    bgSaturation: number(value.bgSaturation, DEFAULT_PROFILE.bgSaturation),
+    bgSpeed: number(value.bgSpeed, DEFAULT_PROFILE.bgSpeed),
+    fxIntensity: number(value.fxIntensity, DEFAULT_PROFILE.fxIntensity),
+    playerVolume: number(value.playerVolume, DEFAULT_PROFILE.playerVolume),
+    playerX: number(value.playerX, DEFAULT_PROFILE.playerX),
+    playerY: number(value.playerY, DEFAULT_PROFILE.playerY),
+    playOpacity: number(value.playOpacity, DEFAULT_PROFILE.playOpacity),
+    playBlur: number(value.playBlur, DEFAULT_PROFILE.playBlur),
+    playHue: number(value.playHue, DEFAULT_PROFILE.playHue),
+    enterDuration: number(value.enterDuration, DEFAULT_PROFILE.enterDuration),
+    pageTitle:
+      typeof value.pageTitle === "string"
+        ? value.pageTitle
+        : DEFAULT_PROFILE.pageTitle,
+    faviconEmoji:
+      typeof value.faviconEmoji === "string"
+        ? value.faviconEmoji
+        : DEFAULT_PROFILE.faviconEmoji,
+    gateText:
+      typeof value.gateText === "string"
+        ? value.gateText
+        : DEFAULT_PROFILE.gateText,
+    gateTextSize: number(value.gateTextSize, DEFAULT_PROFILE.gateTextSize),
+    gateGlow: number(value.gateGlow, DEFAULT_PROFILE.gateGlow),
+    gateDim: number(value.gateDim, DEFAULT_PROFILE.gateDim),
+    gateBlur: number(value.gateBlur, DEFAULT_PROFILE.gateBlur),
+  };
+}
 
 export function toBiaProfile(demo: DemoProfile): BiaProfile {
   return {

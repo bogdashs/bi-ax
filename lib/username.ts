@@ -10,6 +10,7 @@ export const RESERVED_USERNAMES = new Set([
   // app routes
   "login", "logout", "register", "signup", "signin", "auth", "oauth", "callback",
   "dashboard", "settings", "account", "admin", "app", "api", "u", "s",
+  "me",
   "new", "edit", "create", "delete", "verify", "reset", "search", "explore",
   // content & legal
   "about", "blog", "docs", "help", "support", "pricing", "terms", "privacy",

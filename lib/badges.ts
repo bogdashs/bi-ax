@@ -1,0 +1,212 @@
+import {
+  DEFAULT_PROFILE,
+  VIDEO_PRESET,
+  type BiaProfile,
+} from "@/lib/profile";
+
+export type BadgeTier = "common" | "rare" | "epic" | "legendary";
+
+export type BadgeIconName =
+  | "award"
+  | "click"
+  | "crown"
+  | "eye"
+  | "eye-off"
+  | "feather"
+  | "flame"
+  | "image"
+  | "link"
+  | "music"
+  | "palette"
+  | "quote"
+  | "radar"
+  | "rocket"
+  | "sparkles"
+  | "type"
+  | "wand";
+
+export type BadgeDef = {
+  id: string;
+  label: string;
+  description: string;
+  icon: BadgeIconName;
+  tier: BadgeTier;
+  earned: (profile: BiaProfile) => boolean;
+  progress?: (profile: BiaProfile) => { current: number; target: number };
+};
+
+export const MAX_PINNED_BADGES = 4;
+
+const viewBadge = (
+  id: string,
+  label: string,
+  target: number,
+  icon: BadgeIconName,
+  tier: BadgeTier,
+): BadgeDef => ({
+  id,
+  label,
+  description: `${target.toLocaleString("en-US")} profile views`,
+  icon,
+  tier,
+  earned: (profile) => profile.views >= target,
+  progress: (profile) => ({
+    current: Math.min(profile.views, target),
+    target,
+  }),
+});
+
+export const BADGES: BadgeDef[] = [
+  {
+    id: "connected",
+    label: "connected",
+    description: "add your first link",
+    icon: "link",
+    tier: "common",
+    earned: (profile) => profile.links.length > 0,
+  },
+  {
+    id: "tuned",
+    label: "tuned",
+    description: "add a track to the player",
+    icon: "music",
+    tier: "common",
+    earned: (profile) => Boolean(profile.trackUrl),
+  },
+  {
+    id: "storyteller",
+    label: "storyteller",
+    description: "write a bio of 80+ characters",
+    icon: "quote",
+    tier: "common",
+    earned: (profile) => profile.bio.trim().length >= 80,
+  },
+  {
+    id: "minimalist",
+    label: "minimalist",
+    description: "3 or fewer links and no player",
+    icon: "feather",
+    tier: "rare",
+    earned: (profile) =>
+      profile.links.length > 0 &&
+      profile.links.length <= 3 &&
+      !profile.trackUrl,
+  },
+  {
+    id: "aesthetic",
+    label: "aesthetic",
+    description: "use your own background image or video",
+    icon: "image",
+    tier: "rare",
+    earned: (profile) =>
+      Boolean(profile.background) && profile.background !== VIDEO_PRESET,
+  },
+  {
+    id: "glow-up",
+    label: "glow up",
+    description: "pick a name effect",
+    icon: "wand",
+    tier: "common",
+    earned: (profile) => profile.nameEffect !== "plain",
+  },
+  {
+    id: "stylist",
+    label: "stylist",
+    description: "customize the card surface, font or background fx",
+    icon: "palette",
+    tier: "rare",
+    earned: (profile) =>
+      profile.card !== DEFAULT_PROFILE.card ||
+      profile.font !== DEFAULT_PROFILE.font ||
+      profile.bgEffect !== DEFAULT_PROFILE.bgEffect ||
+      profile.cardRadius !== DEFAULT_PROFILE.cardRadius,
+  },
+  {
+    id: "curator",
+    label: "curator",
+    description: "collect 6 or more links",
+    icon: "sparkles",
+    tier: "epic",
+    earned: (profile) => profile.links.length >= 6,
+  },
+  {
+    id: "signature",
+    label: "signature",
+    description: "set your own tab title or favicon",
+    icon: "type",
+    tier: "rare",
+    earned: (profile) =>
+      Boolean(profile.pageTitle?.trim()) || Boolean(profile.faviconEmoji?.trim()),
+  },
+  {
+    id: "tactile",
+    label: "tactile",
+    description: "pick a click effect",
+    icon: "click",
+    tier: "rare",
+    earned: (profile) => profile.clickFx !== "none",
+  },
+  {
+    id: "showtime",
+    label: "showtime",
+    description: "turn on the loading curtain",
+    icon: "sparkles",
+    tier: "epic",
+    earned: (profile) => Boolean(profile.intro),
+  },
+  {
+    id: "fully-loaded",
+    label: "fully loaded",
+    description: "avatar, bio, a track and 4+ links",
+    icon: "award",
+    tier: "epic",
+    earned: (profile) =>
+      Boolean(profile.avatar) &&
+      profile.bio.trim().length >= 20 &&
+      profile.links.length >= 4 &&
+      Boolean(profile.trackUrl),
+  },
+  {
+    id: "underrated",
+    label: "underrated",
+    description: "quietly good — under 100 views",
+    icon: "eye-off",
+    tier: "rare",
+    earned: (profile) =>
+      profile.views < 100 &&
+      profile.links.length >= 3 &&
+      profile.bio.trim().length >= 20,
+  },
+  {
+    id: "og",
+    label: "og",
+    description: "claim a 3–4 character handle",
+    icon: "crown",
+    tier: "legendary",
+    earned: (profile) =>
+      profile.handle.length >= 3 && profile.handle.length <= 4,
+  },
+  viewBadge("first-look", "first fifty", 50, "eye", "common"),
+  viewBadge("on-the-radar", "on the radar", 500, "radar", "rare"),
+  viewBadge("crowd-favorite", "crowd favorite", 5_000, "flame", "epic"),
+  viewBadge("viral", "viral", 50_000, "rocket", "legendary"),
+];
+
+export function earnedBadges(profile: BiaProfile): BadgeDef[] {
+  return BADGES.filter((badge) => badge.earned(profile));
+}
+
+/**
+ * Pinned badges win; otherwise the first four earned badges are shown.
+ * Locked/invalid pins are ignored so saved profiles stay safe.
+ */
+export function displayBadges(profile: BiaProfile): BadgeDef[] {
+  const earned = earnedBadges(profile);
+  const pinned = (profile.pinnedBadges ?? [])
+    .map((id) => earned.find((badge) => badge.id === id))
+    .filter((badge): badge is BadgeDef => Boolean(badge))
+    .slice(0, MAX_PINNED_BADGES);
+
+  if (pinned.length > 0) return pinned;
+  return earned.slice(0, MAX_PINNED_BADGES);
+}
