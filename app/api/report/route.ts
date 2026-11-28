@@ -1,0 +1,128 @@
+import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { clientKey, rateLimit } from "@/lib/auth/rate-limit";
+import { createReport, getProfileOwner } from "@/lib/db/queries";
+import { getDemo } from "@/lib/demos";
+import {
+  isReportReason,
+  REPORT_DETAILS_MAX,
+  type ReportReason,
+} from "@/lib/reports";
+import { normalizeUsername, RESERVED_USERNAMES } from "@/lib/username";
+
+export const runtime = "nodejs";
+
+type Body = {
+  handle?: unknown;
+  reason?: unknown;
+  details?: unknown;
+};
+
+/** The plain HTML form on /report/<handle> posts here; JSON clients still work. */
+function isFormPost(request: Request): boolean {
+  const type = request.headers.get("content-type") ?? "";
+  return (
+    type.includes("application/x-www-form-urlencoded") ||
+    type.includes("multipart/form-data")
+  );
+}
+
+export async function POST(request: Request) {
+  const form = isFormPost(request);
+
+  const redirect = (path: string) =>
+    NextResponse.redirect(new URL(path, request.url), 303);
+
+  const limit = rateLimit(
+    clientKey(request.headers, "report"),
+    5,
+    60 * 60 * 1000,
+  );
+  if (!limit.ok) {
+    if (form) return redirect("/?report=limit");
+    return NextResponse.json(
+      { error: `too many reports — try again in ${limit.retryIn}s.` },
+      { status: 429 },
+    );
+  }
+
+  const body = form
+    ? await request.formData().catch(() => null)
+    : ((await request.json().catch(() => null)) as Body | null);
+
+  if (!body) {
+    if (form) return redirect("/?report=error");
+    return NextResponse.json({ error: "bad request." }, { status: 400 });
+  }
+
+  const read = (key: keyof Body): unknown =>
+    form
+      ? (body as FormData).get(key)
+      : (body as Body)[key];
+
+  const handle = normalizeUsername(String(read("handle") ?? ""));
+
+  const fail = (status: number, code: string, message: string) => {
+    if (form) {
+      return redirect(
+        /^[a-z0-9-]{3,20}$/.test(handle)
+          ? `/report/${encodeURIComponent(handle)}?error=${code}`
+          : "/?report=error",
+      );
+    }
+    return NextResponse.json({ error: message }, { status });
+  };
+
+  if (!/^[a-z0-9-]{3,20}$/.test(handle) || RESERVED_USERNAMES.has(handle)) {
+    return fail(404, "missing", "unknown page.");
+  }
+
+  if (getDemo(handle)) {
+    return fail(
+      400,
+      "demo",
+      "this is an official demo page — email us instead.",
+    );
+  }
+
+  const reason: ReportReason | null = isReportReason(read("reason"))
+    ? (read("reason") as ReportReason)
+    : null;
+  if (!reason) return fail(400, "reason", "pick a reason.");
+
+  const details =
+    typeof read("details") === "string"
+      ? (read("details") as string).trim().slice(0, REPORT_DETAILS_MAX)
+      : "";
+
+  let owner: Awaited<ReturnType<typeof getProfileOwner>> = null;
+  try {
+    owner = await getProfileOwner(handle);
+  } catch (error) {
+    console.error("[report] lookup failed", error);
+    return fail(500, "save", "couldn't reach the server — try again.");
+  }
+
+  if (!owner) return fail(404, "missing", "unknown page.");
+  if (owner.bannedAt) {
+    return fail(409, "banned", "this page is already unavailable.");
+  }
+
+  const reporter = await getSessionUser();
+
+  try {
+    await createReport({
+      handle,
+      profileUserId: owner.userId,
+      reporterUserId: reporter?.id ?? null,
+      reason,
+      details,
+    });
+  } catch (error) {
+    console.error("[report] insert failed", error);
+    return fail(500, "save", "couldn't save the report — try again.");
+  }
+
+  if (form) return redirect(`/report/${encodeURIComponent(handle)}?sent=1`);
+  return NextResponse.json({ ok: true });
+}

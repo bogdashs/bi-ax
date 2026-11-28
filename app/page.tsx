@@ -1,44 +1,36 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { CountUp } from "@/components/count-up";
 import { CursorFx } from "@/components/cursor-fx";
-import { DemoCard } from "@/components/demo-card";
+import { HeroShowcase } from "@/components/hero-showcase";
+import { LandingBento, LandingProof } from "@/components/landing-bento";
+import { LandingPlayground } from "@/components/landing-playground";
+import { LayoutStrip } from "@/components/layout-strip";
 import { LinkIcon } from "@/components/link-icon";
-import { ProfileCard } from "@/components/profile-card";
 import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
 import { DEMOS } from "@/lib/demos";
-import { toBiaProfile } from "@/lib/profile";
+import { LEGAL } from "@/lib/legal";
 
 const [mila, kai, nova] = DEMOS;
-
-const FEATURES = [
-  {
-    title: "video or photo",
-    text: "a clip or a still fills the whole screen. no media? the backdrop moves on its own.",
-  },
-  {
-    title: "all your links",
-    text: "tiktok, youtube, twitch, spotify, telegram — one tap each, no extra pages.",
-  },
-  {
-    title: "your own name",
-    text: "bi.ax/you. short enough to say out loud and put in a bio.",
-  },
-];
-
-const STEPS = [
-  { n: "1", title: "pick a name", text: "type it, we check it live." },
-  { n: "2", title: "drop your links", text: "socials, music, whatever you've got." },
-  { n: "3", title: "post it", text: "one link in every bio you own." },
-];
 
 const STATS = [
   { value: 1240, label: "pages made" },
   { value: 8900, label: "links added" },
   { value: 46000, label: "profile views" },
+  { value: 10, label: "layouts" },
+];
+
+const STEPS = [
+  { n: "1", title: "pick a name", text: "type it, we check it live." },
+  {
+    n: "2",
+    title: "make it yours",
+    text: "media, music, colors, effects — all switches.",
+  },
+  { n: "3", title: "post it", text: "one link in every bio you own." },
 ];
 
 const FAQ = [
@@ -49,6 +41,10 @@ const FAQ = [
   {
     q: "can i use my own video?",
     a: "yes — upload a clip and it loops full screen, muted, on autoplay.",
+  },
+  {
+    q: "can i upload a track?",
+    a: "yes. mp3, wav, ogg, m4a or flac up to 25 MB. the player shows a real waveform and sits wherever you drop it.",
   },
   {
     q: "can i change my name later?",
@@ -64,21 +60,50 @@ export default function HomePage() {
 
       <main>
         {/* HERO */}
-        <section className="relative mx-auto grid w-[min(1180px,calc(100%-2rem))] items-center gap-14 pb-8 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:pt-16">
+        <section className="relative mx-auto grid w-[min(1180px,calc(100%-2rem))] items-center gap-16 pb-10 pt-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:pt-16">
           <div>
-            <h1 className="font-display text-[clamp(3rem,7vw,5.5rem)] font-semibold leading-[0.86] tracking-[-0.04em]">
+            <Link
+              href="#playground"
+              className="group inline-flex items-center gap-2 rounded-full border border-line bg-white/4 py-1 pl-1 pr-3 text-[12px] text-ink/75 backdrop-blur-md transition-colors duration-200 hover:border-line-strong hover:text-ink"
+            >
+              <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
+                new
+              </span>
+              10 layouts + audio-reactive cards
+              <ArrowUpRight
+                className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                strokeWidth={2}
+              />
+            </Link>
+
+            <h1 className="mt-6 font-display text-[clamp(3.1rem,7.2vw,5.6rem)] font-semibold leading-[0.85] tracking-[-0.045em]">
               one link.
               <br />
               <span className="grad-text">all of you.</span>
             </h1>
 
-            <p className="mt-6 max-w-[34ch] text-[16px] leading-relaxed text-ink/75">
-              music, videos and socials on a single page. pick a name and you&apos;re
-              live.
+            <p className="mt-6 max-w-[36ch] text-[16px] leading-relaxed text-ink/75">
+              video, music, socials and a pile of effects on a single page.
+              pick a name — everything after that is switches.
             </p>
 
             <div className="mt-8">
               <UsernameField />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-faint">
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-accent/80" strokeWidth={2} />
+                no signup wall
+              </span>
+              <span className="h-3 w-px bg-line" />
+              <Link
+                href="/demo/mila"
+                className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
+              >
+                see a live page
+                <ArrowUpRight className="size-3" strokeWidth={2} />
+              </Link>
             </div>
 
             <div className="mt-7 flex items-center gap-3">
@@ -90,6 +115,7 @@ export default function HomePage() {
                     hueA={demo.hueA}
                     hueB={demo.hueB}
                     size={30}
+                    src={demo.avatar}
                   />
                 ))}
               </div>
@@ -99,49 +125,107 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative flex min-h-[460px] items-center justify-center">
+          <div className="relative flex min-h-[480px] items-center justify-center">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid place-items-center"
             >
-              <div className="size-[min(600px,96%)] rounded-full border border-line" />
+              <div className="size-[min(640px,100%)] rounded-full border border-line" />
             </div>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid place-items-center"
             >
               <div
-                className="size-[min(470px,74%)] rounded-full border border-dashed border-line"
-                style={{ animation: "spin-slow 70s linear infinite" }}
+                className="size-[min(500px,78%)] rounded-full border border-dashed border-line"
+                style={{ animation: "spin-slow 80s linear infinite" }}
               />
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute size-[340px] rounded-full bg-accent/25 blur-[110px]"
+              className="pointer-events-none absolute size-[360px] rounded-full bg-accent/20 blur-[120px]"
             />
 
-            <div
-              className="w-full max-w-[420px]"
-              style={{ animation: "float-y 7.5s ease-in-out infinite" }}
-            >
-              <ProfileCard profile={toBiaProfile(mila)} />
-            </div>
-
-
+            <HeroShowcase />
           </div>
         </section>
 
+        {/* PLAYGROUND */}
+        <Reveal delay={60}>
+          <section
+            id="playground"
+            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
+          >
+            <div className="glass relative overflow-hidden rounded-[34px] p-6 md:p-10 lg:p-12">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-24 -top-24 size-[380px] rounded-full bg-cyan/12 blur-[110px]"
+              />
+              <div className="relative">
+                <LandingPlayground />
+              </div>
+            </div>
+          </section>
+        </Reveal>
+
+        {/* LAYOUTS */}
+        <Reveal delay={60}>
+          <section
+            id="layouts"
+            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
+                  ten ways to look
+                </h2>
+                <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-ink/70">
+                  classic, terminal, poster, bento, ticket — swap the whole
+                  composition without touching your content.
+                </p>
+              </div>
+              <span className="rounded-full border border-line bg-ink/4 px-3 py-1.5 font-mono text-[11px] text-faint">
+                scroll →
+              </span>
+            </div>
+
+            <div className="mt-8">
+              <LayoutStrip />
+            </div>
+          </section>
+        </Reveal>
+
+        {/* FEATURES */}
+        <Reveal delay={60}>
+          <section
+            id="features"
+            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
+          >
+            <h2 className="max-w-[20ch] font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
+              built for posting, not for settings
+            </h2>
+
+            <LandingBento />
+
+            <div className="mt-3.5">
+              <LandingProof />
+            </div>
+          </section>
+        </Reveal>
+
         {/* STATS */}
-        <Reveal>
-          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-6">
-            <div className="glass grid overflow-hidden rounded-[28px] sm:grid-cols-3">
+        <Reveal delay={60}>
+          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
+            <div className="glass grid overflow-hidden rounded-[28px] sm:grid-cols-2 lg:grid-cols-4">
               {STATS.map((stat, index) => (
                 <div
                   key={stat.label}
                   className={`px-5 py-7 text-center md:px-8 md:py-9 ${
                     index > 0
-                      ? "border-t border-line sm:border-l sm:border-t-0"
+                      ? "border-t border-line sm:border-t-0 sm:border-l"
                       : ""
+                  } ${index === 2 ? "sm:border-t lg:border-t-0" : ""} ${
+                    index === 3 ? "sm:border-t lg:border-t-0" : ""
                   }`}
                 >
                   <p className="font-display text-[clamp(1.9rem,4vw,2.9rem)] font-semibold leading-none tracking-[-0.02em]">
@@ -154,76 +238,14 @@ export default function HomePage() {
           </section>
         </Reveal>
 
-        {/* PROFILES */}
-        <Reveal>
-          <section
-            id="profiles"
-            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-26"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-                see it live
-              </h2>
-              <p className="max-w-[30ch] text-[14px] leading-relaxed text-ink/75">
-                three people, three pages, one builder.
-              </p>
-            </div>
-
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[mila, kai, nova].map((demo, index) => (
-                <Reveal key={demo.slug} delay={index * 90}>
-                  <DemoCard demo={demo} />
-                </Reveal>
-              ))}
-            </div>
-          </section>
-        </Reveal>
-
-        {/* FEATURES */}
-        <Reveal delay={60}>
-          <section
-            id="features"
-            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-26"
-          >
-            <h2 className="max-w-[18ch] font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-              built for posting, not for settings
-            </h2>
-
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((feature, index) => (
-                <Reveal key={feature.title} delay={index * 90}>
-                <article
-                  key={feature.title}
-                  className="glass-soft group relative overflow-hidden rounded-[28px] p-6 transition-[transform,border-color] duration-500 hover:-translate-y-1.5 hover:border-line-strong md:p-7"
-                >
-                  <span className="grad-text font-display text-[15px] font-semibold">
-                    0{index + 1}
-                  </span>
-                  <h3 className="mt-6 font-display text-[26px] font-semibold leading-tight tracking-[-0.02em]">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-ink/75">
-                    {feature.text}
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-16 -top-16 size-40 rounded-full bg-accent/10 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
-                  />
-                </article>
-                </Reveal>
-              ))}
-            </div>
-          </section>
-        </Reveal>
-
         {/* STEPS */}
         <Reveal delay={60}>
-          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-26">
+          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
             <div className="glass grid overflow-hidden rounded-[32px] md:grid-cols-3">
               {STEPS.map((step, index) => (
                 <div
                   key={step.n}
-                  className={`p-7 md:p-9 ${
+                  className={`group p-7 transition-colors duration-300 hover:bg-white/3 md:p-9 ${
                     index > 0
                       ? "border-t border-line md:border-l md:border-t-0"
                       : ""
@@ -246,12 +268,17 @@ export default function HomePage() {
         <Reveal delay={60}>
           <section
             id="faq"
-            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-26"
+            className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
           >
             <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-              <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-                quick answers
-              </h2>
+              <div className="lg:sticky lg:top-28 lg:self-start">
+                <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
+                  quick answers
+                </h2>
+                <p className="mt-3 max-w-[26ch] text-[14px] leading-relaxed text-muted">
+                  still curious? open a demo and poke at it.
+                </p>
+              </div>
 
               <div className="space-y-2.5">
                 {FAQ.map((item) => (
@@ -277,7 +304,7 @@ export default function HomePage() {
 
         {/* CTA */}
         <Reveal delay={60}>
-          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-26">
+          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
             <div className="relative overflow-hidden rounded-[36px] border border-line bg-white/5 px-6 py-14 md:px-14 md:py-20">
               <div
                 aria-hidden="true"
@@ -286,6 +313,19 @@ export default function HomePage() {
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -bottom-24 left-1/4 size-[320px] rounded-full bg-cyan/15 blur-[110px]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-50"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(oklch(1 0 0 / 0.05) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0 / 0.05) 1px, transparent 1px)",
+                  backgroundSize: "44px 44px",
+                  maskImage:
+                    "radial-gradient(70% 80% at 80% 20%, black, transparent)",
+                  WebkitMaskImage:
+                    "radial-gradient(70% 80% at 80% 20%, black, transparent)",
+                }}
               />
 
               <div className="relative max-w-[560px]">
@@ -298,6 +338,25 @@ export default function HomePage() {
                 <div className="mt-8">
                   <UsernameField />
                 </div>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-2 lg:flex"
+              >
+                {DEMOS.slice(0, 4).map((demo, index) => (
+                  <span
+                    key={demo.slug}
+                    className="rounded-full border border-line bg-[#0b1220]/60 px-3 py-1.5 font-mono text-[11px] text-ink/70 backdrop-blur-md"
+                    style={{
+                      animation: `float-y ${6 + index}s ease-in-out infinite`,
+                      animationDelay: `${index * -1.1}s`,
+                      marginRight: `${index % 2 === 0 ? 0 : 28}px`,
+                    }}
+                  >
+                    bi.ax/{demo.slug}
+                  </span>
+                ))}
               </div>
             </div>
           </section>
@@ -312,6 +371,36 @@ export default function HomePage() {
           >
             bi.ax
           </Link>
+
+          <div className="flex items-center gap-4 text-[12px] text-faint">
+            <Link
+              href="#playground"
+              className="transition-colors hover:text-white"
+            >
+              playground
+            </Link>
+            <Link href="#layouts" className="transition-colors hover:text-white">
+              layouts
+            </Link>
+            <Link href="#faq" className="transition-colors hover:text-white">
+              faq
+            </Link>
+            <Link
+              href="/cookies"
+              className="transition-colors hover:text-white"
+            >
+              cookies
+            </Link>
+            <Link
+              href="/privacy"
+              className="transition-colors hover:text-white"
+            >
+              privacy
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-white">
+              terms
+            </Link>
+          </div>
 
           <div className="flex items-center gap-2">
             {[mila.links[0], kai.links[0], nova.links[0]].map((link, index) => (
@@ -331,6 +420,26 @@ export default function HomePage() {
             an axven project
             <ArrowUpRight className="size-3.5" strokeWidth={2} />
           </Link>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-5 text-[11.5px] text-faint">
+          <span>
+            abuse, copyright &amp; takedowns —{" "}
+            <a
+              href="mailto:abuse@axven.xyz"
+              className="font-mono text-muted transition-colors hover:text-white"
+            >
+              abuse@axven.xyz
+            </a>
+          </span>
+          <span className="flex items-center gap-3">
+            <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">
+              {LEGAL.contentRating}
+            </span>
+            <span className="font-mono">
+              © {new Date().getFullYear()} axven
+            </span>
+          </span>
         </div>
       </footer>
     </>

@@ -17,7 +17,8 @@ export function CountUp({
   duration?: number;
   suffix?: string;
 }) {
-  const [value, setValue] = useState(0);
+  // Start at the final number so a slow or failed hydration never shows "0".
+  const [value, setValue] = useState(to);
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -38,7 +39,10 @@ export function CountUp({
         observer.disconnect();
 
         const tick = (time: number) => {
-          if (!start) start = time;
+          if (!start) {
+            start = time;
+            setValue(0);
+          }
           const progress = Math.min(1, (time - start) / duration);
           const eased = 1 - Math.pow(1 - progress, 3);
           setValue(to * eased);

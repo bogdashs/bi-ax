@@ -32,7 +32,6 @@ export type IconName =
   | "deviantart"
   | "dribbble"
   | "unsplash"
-  | "instagram"
   | "facebook"
   | "reddit"
   | "bluesky"
@@ -48,7 +47,8 @@ export type IconName =
   | "deezer"
   | "bandcamp"
   | "youtubemusic"
-  | "kofi";
+  | "kofi"
+  | "donationalerts";
 
 export type DemoLink = {
   label: string;
@@ -61,6 +61,8 @@ export type DemoProfile = {
   name: string;
   role: string;
   bio: string;
+  /** Optional avatar image; falls back to the monogram. */
+  avatar?: string;
   /** oklch hues for the animated backdrop */
   hueA: number;
   hueB: number;
@@ -71,6 +73,7 @@ export type DemoProfile = {
 export const DEMOS: DemoProfile[] = [
   {
     slug: "mila",
+    avatar: "/media/avatars/mila.webp",
     name: "MILA",
     role: "photographer",
     bio: "shooting film, moody light and strangers",
@@ -86,6 +89,7 @@ export const DEMOS: DemoProfile[] = [
   },
   {
     slug: "kai",
+    avatar: "/media/avatars/kai.webp",
     name: "KAI",
     role: "producer",
     bio: "making beats at 3am, sleeping at 5",
@@ -101,6 +105,7 @@ export const DEMOS: DemoProfile[] = [
   },
   {
     slug: "nova",
+    avatar: "/media/avatars/nova.webp",
     name: "NOVA",
     role: "streamer",
     bio: "variety streams, bad aim, good vibes",
@@ -116,6 +121,7 @@ export const DEMOS: DemoProfile[] = [
   },
   {
     slug: "rio",
+    avatar: "/media/avatars/rio.webp",
     name: "RIO",
     role: "frontend dev",
     bio: "shipping interfaces and sometimes writing about it",
@@ -131,6 +137,7 @@ export const DEMOS: DemoProfile[] = [
   },
   {
     slug: "juno",
+    avatar: "/media/avatars/juno.webp",
     name: "JUNO",
     role: "illustrator",
     bio: "drawing soft things and weird little creatures",

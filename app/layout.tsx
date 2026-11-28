@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, JetBrains_Mono, Nunito } from "next/font/google";
 import { Backdrop } from "@/components/backdrop";
+import { ConsentNotice } from "@/components/consent-notice";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -54,6 +55,7 @@ export default function RootLayout({
       <body className="grain">
         <Backdrop />
         {children}
+        <ConsentNotice />
       </body>
     </html>
   );

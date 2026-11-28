@@ -1,14 +1,58 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Editor } from "@/components/editor";
+import { isAdminEmail } from "@/lib/auth/admin";
+import { getSessionUser } from "@/lib/auth/session";
+import { getProfileBanForUser, getProfileForUser } from "@/lib/db/queries";
+import { ABUSE_EMAIL } from "@/lib/reports";
 
 export const metadata = { title: "editor" };
 
 export default async function DashboardPage() {
-  const store = await cookies();
-  if (store.get("biax_demo")?.value !== "1") {
+  const user = await getSessionUser();
+
+  // The anonymous demo account is gone: the editor, uploads and the profile
+  // page all require a real account now.
+  if (!user) {
     redirect("/login");
   }
 
-  return <Editor />;
+  let profile = null;
+  let ban = { bannedAt: null as Date | null, banReason: null as string | null };
+
+  try {
+    profile = await getProfileForUser(user.id);
+    ban = await getProfileBanForUser(user.id);
+  } catch (error) {
+    console.error("[dashboard] profile load failed", error);
+  }
+
+  return (
+    <>
+      {ban.bannedAt && (
+        <div className="mx-auto w-full max-w-[1280px] px-5 pt-4">
+          <div className="rounded-[16px] border border-err/40 bg-err/10 px-4 py-3 text-[12.5px] leading-relaxed text-ink/85">
+            <p className="font-semibold">your public page is suspended.</p>
+            <p className="mt-0.5 text-muted">
+              {ban.banReason
+                ? `reason: ${ban.banReason}`
+                : "it broke the rules."}{" "}
+              your data is safe. to appeal, write to{" "}
+              <a
+                href={`mailto:${ABUSE_EMAIL}`}
+                className="text-accent hover:underline"
+              >
+                {ABUSE_EMAIL}
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+      )}
+      <Editor
+        mode="account"
+        initialProfile={profile}
+        admin={isAdminEmail(user.email)}
+      />
+    </>
+  );
 }

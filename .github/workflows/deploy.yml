@@ -1,0 +1,84 @@
+name: deploy
+
+# Push to main builds the standalone bundle and rsyncs it to the VDS.
+# The server keeps its own .env and uploads outside the deployed folder.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # NEXT_PUBLIC_* is inlined at build time, so it must be present here.
+      NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY: ${{ secrets.NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY }}
+      # .npmrc points the store outside the repo for local dev; keep the
+      # Actions cache inside the workspace so setup-node can save it.
+      npm_config_store_dir: ${{ github.workspace }}/.pnpm-store
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+
+      - name: Assemble standalone bundle
+        run: |
+          mkdir -p deploy
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.tmp' \
+            --exclude='.data' \
+            --exclude='.env' \
+            --exclude='.env.local' \
+            --exclude='tsconfig.tsbuildinfo' \
+            .next/standalone/ deploy/
+          mkdir -p deploy/.next/static deploy/public
+          rsync -a .next/static/ deploy/.next/static/
+          rsync -a public/ deploy/public/
+
+      - name: Install deploy key
+        env:
+          VDS_HOST: ${{ secrets.VDS_HOST }}
+          VDS_SSH_KEY: ${{ secrets.VDS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VDS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VDS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload
+        env:
+          VDS_HOST: ${{ secrets.VDS_HOST }}
+          VDS_USER: ${{ secrets.VDS_USER }}
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
+            deploy/ "$VDS_USER@$VDS_HOST:/home/opencode/bi-ax/app/"
+
+      - name: Restart and health-check
+        env:
+          VDS_HOST: ${{ secrets.VDS_HOST }}
+          VDS_USER: ${{ secrets.VDS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            "$VDS_USER@$VDS_HOST" \
+            "sudo -n systemctl restart biax && sleep 3 && systemctl is-active biax && curl -fsS --max-time 15 http://127.0.0.1:3000/ >/dev/null"

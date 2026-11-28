@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata = { title: "log in" };
 
 export default function LoginPage() {
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden px-5">
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden px-5 py-14">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -26,15 +27,25 @@ export default function LoginPage() {
           log in
         </h1>
         <p className="mt-3 text-[14px] leading-relaxed text-muted">
-          real accounts are next. for now there is a demo one, already filled in.
+          your page is where you left it.
         </p>
 
-        <a
-          href="/api/demo-login"
-          className="shine grad-brand mt-7 flex items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
-        >
-          enter demo account
-        </a>
+        <LoginForm />
+
+        <div className="mt-6 border-t border-line pt-4 text-center">
+          <p className="text-[11.5px] leading-relaxed text-faint">
+            <a
+              href="/privacy"
+              className="transition-colors hover:text-ink/80"
+            >
+              privacy
+            </a>
+            {" · "}
+            <a href="/terms" className="transition-colors hover:text-ink/80">
+              terms
+            </a>
+          </p>
+        </div>
 
         <Link
           href="/"

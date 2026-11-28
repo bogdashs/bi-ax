@@ -1,0 +1,313 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
+import { HandleField } from "@/components/auth/handle-field";
+import { SmartCaptcha } from "@/components/auth/smart-captcha";
+import { registerAction, requestCodeAction } from "@/lib/auth/actions";
+import { EMPTY_AUTH_STATE } from "@/lib/auth/types";
+import { LEGAL } from "@/lib/legal";
+import type { EmailMode } from "@/lib/mail/config";
+import type { UsernameStatus } from "@/lib/username";
+
+const inputClass =
+  "w-full rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors duration-200 placeholder:text-faint focus:border-accent/50 focus:bg-white/10";
+
+const labelClass =
+  "mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function RegisterForm({
+  defaultHandle,
+  emailMode,
+}: {
+  defaultHandle: string;
+  emailMode: EmailMode;
+}) {
+  const [state, formAction, pending] = useActionState(
+    registerAction,
+    EMPTY_AUTH_STATE,
+  );
+  const [step, setStep] = useState<1 | 2>(1);
+  const [handle, setHandle] = useState(defaultHandle);
+  const [handleStatus, setHandleStatus] =
+    useState<UsernameStatus>(defaultHandle ? "checking" : "empty");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [requestError, setRequestError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [sending, startSending] = useTransition();
+
+  const guest = emailMode === "guest";
+  const handleOk = handleStatus === "available";
+  const emailOk = EMAIL_RE.test(email.trim());
+  const passwordOk = password.length >= 8;
+  const canContinue = handleOk && emailOk && passwordOk;
+
+  const consentField = (
+    <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-[14px] border border-line bg-white/5 p-3 text-[11.5px] leading-relaxed text-muted">
+      <input
+        type="checkbox"
+        name="consent"
+        required
+        className="mt-0.5 size-4 shrink-0 accent-[#87fbea]"
+      />
+      <span>
+        i&apos;m {LEGAL.minAge}+ and i accept the{" "}
+        <Link
+          href="/terms"
+          target="_blank"
+          className="text-accent underline-offset-2 hover:underline"
+        >
+          terms
+        </Link>{" "}
+        and the{" "}
+        <Link
+          href="/privacy"
+          target="_blank"
+          className="text-accent underline-offset-2 hover:underline"
+        >
+          privacy policy
+        </Link>
+        , and i consent to the processing of my personal data.
+      </span>
+    </label>
+  );
+
+  function requestCode(resend: boolean) {
+    setRequestError("");
+    setNotice("");
+    startSending(async () => {
+      try {
+        const result = await requestCodeAction({ handle, email });
+        if (!result.ok) {
+          setRequestError(result.error);
+          return;
+        }
+        if (resend) {
+          setNotice("a new code is on its way.");
+        } else {
+          setStep(2);
+        }
+      } catch {
+        setRequestError("couldn't reach the server — try again.");
+      }
+    });
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        // Step one has no submit action: Enter should ask for the code, not
+        // send the half-filled form to registerAction.
+        if (!guest && step === 1) {
+          event.preventDefault();
+          if (canContinue && !sending) requestCode(false);
+        }
+      }}
+      className="mt-8"
+    >
+      <div className={step === 1 ? "" : "hidden"}>
+        <div className="space-y-4">
+          <HandleField
+            value={handle}
+            onChange={setHandle}
+            onStatus={setHandleStatus}
+          />
+
+          <div>
+            <label htmlFor="register-email" className={labelClass}>
+              email
+            </label>
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="register-password" className={labelClass}>
+              password
+            </label>
+            <input
+              id="register-password"
+              name="password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="at least 8 characters"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={200}
+              required
+              className={inputClass}
+            />
+            {password.length > 0 && !passwordOk && (
+              <p className="mt-1.5 pl-1 text-[11.5px] text-err">
+                at least 8 characters.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {guest ? (
+          <>
+            {consentField}
+
+            <SmartCaptcha />
+
+            {state.error && (
+              <p role="alert" className="mt-3 text-[12.5px] text-err">
+                {state.error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              formAction={formAction}
+              disabled={pending}
+              className="shine grad-brand mt-5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+            >
+              {pending ? "creating…" : "create account"}
+            </button>
+
+            <p className="mt-3 text-center text-[11.5px] leading-relaxed text-faint">
+              guest beta: no email confirmation. the address is only used to
+              sign in later.
+            </p>
+          </>
+        ) : (
+          <>
+            {requestError && (
+              <p role="alert" className="mt-3 text-[12.5px] text-err">
+                {requestError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => requestCode(false)}
+              disabled={!canContinue || sending}
+              className="shine grad-brand mt-6 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-none disabled:bg-ink/10 disabled:text-ink/45 disabled:hover:translate-y-0"
+            >
+              {sending ? "sending…" : "continue"}
+            </button>
+
+            <p className="mt-3 text-center text-[11.5px] leading-relaxed text-faint">
+              next: confirm the code, then accept the terms &amp; privacy policy.
+            </p>
+          </>
+        )}
+      </div>
+
+      {!guest && step === 2 && (
+        <div>
+          <div className="rounded-[16px] border border-line bg-white/4 px-4 py-3">
+            <p className="font-mono text-[12px] text-ink/80">
+              bi.ax/{handle || "…"}
+            </p>
+            <p className="mt-1 truncate text-[12.5px] text-faint">{email}</p>
+          </div>
+
+          <div className="mt-4">
+            <label htmlFor="register-code" className={labelClass}>
+              {emailMode === "smtp" ? "code from the email" : "access code"}
+            </label>
+            <input
+              id="register-code"
+              name="code"
+              inputMode={emailMode === "smtp" ? "numeric" : "text"}
+              autoComplete={emailMode === "smtp" ? "one-time-code" : "off"}
+              spellCheck={false}
+              placeholder={emailMode === "smtp" ? "000000" : "access code"}
+              maxLength={emailMode === "smtp" ? 6 : 64}
+              required
+              className={`${inputClass} font-mono ${
+                emailMode === "smtp" ? "tracking-[0.35em]" : ""
+              }`}
+            />
+            {emailMode === "smtp" ? (
+              <p className="mt-1.5 pl-1 text-[11.5px] leading-relaxed text-faint">
+                we sent a 6-digit code to{" "}
+                <span className="text-ink/80">{email}</span>. it expires in 10
+                minutes.
+              </p>
+            ) : (
+              <p className="mt-1.5 pl-1 text-[11.5px] leading-relaxed text-faint">
+                enter the access code you were given.
+              </p>
+            )}
+
+            {emailMode === "smtp" && (
+              <button
+                type="button"
+                onClick={() => requestCode(true)}
+                disabled={sending}
+                className="mt-2 pl-1 text-[11.5px] text-faint underline-offset-2 transition-colors hover:text-ink/80 disabled:opacity-50"
+              >
+                {sending ? "sending…" : "resend code"}
+              </button>
+            )}
+
+            {requestError && (
+              <p role="alert" className="mt-2 pl-1 text-[11.5px] text-err">
+                {requestError}
+              </p>
+            )}
+            {notice && (
+              <p role="status" className="mt-2 pl-1 text-[11.5px] text-ok">
+                {notice}
+              </p>
+            )}
+          </div>
+
+          <SmartCaptcha />
+
+          {state.error && (
+            <p role="alert" className="mt-3 text-[12.5px] text-err">
+              {state.error}
+            </p>
+          )}
+
+          {consentField}
+
+          <button
+            type="submit"
+            formAction={formAction}
+            disabled={pending}
+            className="shine grad-brand mt-5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+          >
+            {pending ? "creating…" : "create account"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStep(1);
+              setRequestError("");
+              setNotice("");
+            }}
+            className="mt-3 w-full text-center text-[12.5px] text-faint transition-colors hover:text-ink/80"
+          >
+            back
+          </button>
+        </div>
+      )}
+
+      <p className="mt-5 text-center text-[12.5px] text-faint">
+        already have an account?{" "}
+        <Link href="/login" className="text-ink/80 underline-offset-2 hover:underline">
+          log in
+        </Link>
+      </p>
+    </form>
+  );
+}

@@ -1,10 +1,20 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PublicProfile } from "@/components/public-profile";
+import { SuspendedProfile } from "@/components/suspended-profile";
 import { getDemo } from "@/lib/demos";
+import { getProfileByHandle } from "@/lib/db/queries";
+import {
+  mergeProfile,
+  toBiaProfile,
+  type BiaProfile,
+} from "@/lib/profile";
 import { RESERVED_USERNAMES } from "@/lib/username";
 
 type Params = Promise<{ handle: string }>;
+
+// Profiles change from the editor, so never serve a cached route.
+export const dynamic = "force-dynamic";
 
 /** Malformed percent-encoding must 404, not throw. */
 function decodeHandle(handle: string) {
@@ -28,11 +38,39 @@ export default async function HandlePage({ params }: { params: Params }) {
   const { handle } = await params;
   const clean = decodeHandle(handle).toLowerCase();
 
-  const isDemo = Boolean(getDemo(clean));
+  // Demo names are owned by the platform and always win.
+  const demo = getDemo(clean);
+  if (demo) {
+    return <PublicProfile handle={clean} profile={toBiaProfile(demo)} />;
+  }
 
-  if (!isDemo && (!/^[a-z0-9-]{3,20}$/.test(clean) || RESERVED_USERNAMES.has(clean))) {
+  if (!/^[a-z0-9-]{3,20}$/.test(clean) || RESERVED_USERNAMES.has(clean)) {
     notFound();
   }
 
-  return <PublicProfile handle={clean} />;
+  let profile: BiaProfile | null = null;
+  let banned = false;
+
+  try {
+    // jsonb from an older editor (or a hand-seeded row) may miss newer fields;
+    // mergeProfile() backfills them before anything reads `links` or `views`.
+    const stored = await getProfileByHandle(clean);
+    profile = stored ? mergeProfile(stored.profile) : null;
+    banned = Boolean(stored?.bannedAt);
+  } catch (error) {
+    // A database outage should render "still free", not a stack trace.
+    console.error("[profile] lookup failed", error);
+  }
+
+  // Do not render the payload of a banned page at all — hiding it in CSS would
+  // still ship the links and media to the visitor.
+  if (banned) return <SuspendedProfile handle={clean} />;
+
+  return (
+    <PublicProfile
+      handle={clean}
+      profile={profile}
+      reportable={Boolean(profile)}
+    />
+  );
 }

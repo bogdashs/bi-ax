@@ -1,4 +1,5 @@
 import type { DemoProfile, IconName } from "@/lib/demos";
+import { MEDIA_KINDS } from "@/lib/media-kinds";
 
 export type ProfileLink = {
   id: string;
@@ -164,8 +165,9 @@ export type BiaProfile = {
 export const STORAGE_KEY = "biax:profile:v1";
 export const VIDEO_PRESET = "/media/bg-night.mp4";
 export const TRACK_PRESET = "/media/demo-track.mp3";
-export const MAX_UPLOAD_MB = 15;
-export const MAX_VIDEO_MB = 50;
+/** Limits live in `lib/media-kinds.ts` so the upload route enforces the same. */
+export const MAX_UPLOAD_MB = MEDIA_KINDS.image.maxMb;
+export const MAX_VIDEO_MB = MEDIA_KINDS.video.maxMb;
 
 export const PALETTES = [
   { name: "ice", hueA: 195, hueB: 255 },
@@ -340,7 +342,6 @@ export const ICON_OPTIONS: IconName[] = [
   "deviantart",
   "dribbble",
   "unsplash",
-  "instagram",
   "facebook",
   "reddit",
   "bluesky",
@@ -357,6 +358,7 @@ export const ICON_OPTIONS: IconName[] = [
   "bandcamp",
   "youtubemusic",
   "kofi",
+  "donationalerts",
 ];
 
 export const DEFAULT_PROFILE: BiaProfile = {
@@ -481,7 +483,14 @@ export function mergeProfile(raw: unknown): BiaProfile {
 
   return {
     ...merged,
-    links: Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links,
+    links: (Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links).map(
+      (link) => ({
+        ...link,
+        // Drop icons removed from the picker instead of rendering a blank
+        // select. Older saved payloads may still name a retired brand.
+        icon: ICON_OPTIONS.includes(link.icon) ? link.icon : "globe",
+      }),
+    ),
     views: Number.isFinite(value.views) ? value.views! : DEFAULT_PROFILE.views,
     cardRadius: Number.isFinite(value.cardRadius)
       ? value.cardRadius!
@@ -583,6 +592,7 @@ export function toBiaProfile(demo: DemoProfile): BiaProfile {
     name: demo.name,
     role: demo.role,
     bio: demo.bio,
+    avatar: demo.avatar ?? "",
     hueA: demo.hueA,
     hueB: demo.hueB,
     background: demo.slug === "mila" ? VIDEO_PRESET : "",

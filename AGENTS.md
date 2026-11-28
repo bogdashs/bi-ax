@@ -1,8 +1,9 @@
 # AGENTS.md
 
 `bi.ax` is a Next.js 16 App Router link-in-bio app. A profile is a card at
-`/<handle>` with links, a player, background media and cursor effects. There is
-no backend, database or real auth yet; all profile state is device-local.
+`/<handle>` with links, a player, background media and cursor effects.
+Accounts, profiles and sessions live in Postgres; uploaded media lives on the
+server under `UPLOAD_DIR`.
 
 ## Commands
 
@@ -10,7 +11,15 @@ no backend, database or real auth yet; all profile state is device-local.
 pnpm dev
 pnpm typecheck   # tsc --noEmit — the only working static gate
 pnpm build
+pnpm db:dev      # embedded Postgres on 127.0.0.1:55432, data in .data/pg
+pnpm db:generate # new migration from lib/db/schema.ts
+pnpm db:migrate  # apply migrations
+pnpm mail:dev    # dev SMTP sink on :1025 + viewer on :8025, mail in .data/mail
 ```
+
+`pnpm dev` needs a database: keep `pnpm db:dev` running in another terminal
+and put its URL in `.env.local` (copy `.env.example`). The embedded Postgres
+is a dev convenience only; production uses a normal `DATABASE_URL`.
 
 - `pnpm lint` is broken: it runs `next lint`, which Next 16 removed, and no
   ESLint dependency/config exists. Don't treat its failure as a code problem.
@@ -27,24 +36,82 @@ pnpm build
 
 ## Data model (easy to get wrong)
 
-- Profile JSON is saved under `localStorage["biax:profile:v1"]`
-  (`STORAGE_KEY` in `lib/profile.ts`). Uploads go to IndexedDB `biax-media` and
-  are referenced as `idb:<key>` (`lib/media.ts`, `components/use-media-src.ts`).
+- Accounts live in Postgres (`lib/db/schema.ts`): `users`, `profiles`,
+  `sessions`. A profile is the whole editor payload in `profiles.data` (jsonb)
+  plus its unique `handle`; `mergeProfile()` still backfills new fields.
+- `localStorage["biax:profile:v1"]` is now only a device draft cache: demo mode
+  reads it as the source of truth, an account editor mirrors the server profile
+  into it so `/me` works, and `/dashboard` never loads it for a real account.
+  On mount an account editor re-reads `GET /api/profile` (the dashboard RSC
+  payload can be a stale router-cache copy after browser back) and offers to
+  import a leftover local draft when it differs from the server copy.
+  `saveProfileAction` calls `revalidatePath("/dashboard")` for the same reason.
+- `/<handle>` is server-rendered from Postgres (`getProfileByHandle`). Do not
+  add a localStorage fallback to `PublicProfile` — it would hide every real
+  profile behind the visitor's own draft. `/me` is the local preview.
+- Account uploads go to the server: `POST /api/upload` writes
+  `<UPLOAD_DIR>/<userId>/<random>.<ext>` and the profile stores
+  `/api/media/<userId>/<file>`, served by `app/api/media/[...path]/route.ts`
+  with Range support. Files are random and immutable, so the route sets a
+  one-year cache header; `DELETE` on the same URL is owner-only. An editor
+  should call `uploadMedia()`/`deleteStoredMedia()` in `lib/media.ts`, never
+  build the URL itself.
+- The anonymous demo editor was removed: every upload belongs to an account and
+  goes to the server. The editor still migrates any legacy `idb:<key>` ref
+  (written by the old demo editor) to the server on mount and drops the local
+  blob once the save lands. `useMediaSrc` resolves both forms.
+- On a `localhost` origin `uploadMedia()` splits the file into 6 KB parts and
+  posts them to `POST /api/upload/part` six at a time, then calls
+  `POST /api/upload/assemble`. That is for the same loopback stall
+  `scripts/split-responses.cjs` patches: local POSTs bigger than a few KB hang
+  for minutes. The editor shows a percentage while it runs; real deployments
+  upload in a single request. `saveUploadPart`/`finalizeUploadParts` in
+  `lib/uploads.ts` keep the parts under `<UPLOAD_DIR>/<userId>/.parts` and join
+  them in index order.
+- Any component reading localStorage/IndexedDB must be a client component and
+  render a loading state before hydration (see `MyProfile`).
 - Seeded demos (`mila`, `kai`, `nova`, `rio`, `juno` in `lib/demos.ts`) always
-  win over saved localStorage profiles. Don't add a fallback that lets a saved
-  profile shadow a demo.
+  win over both Postgres and saved drafts. Don't add a fallback that lets a
+  stored profile shadow a demo.
 - Load saved JSON through `mergeProfile()` in `lib/profile.ts` (editor and
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
 - `profile.views` is the base count plus a per-session local boost from
   `lib/views.ts` (stored under `localStorage["biax:views:v1"]`, one increment
-  per tab via `sessionStorage`). There is no server-side counter.
+  per tab via `sessionStorage`). There is no server-side counter yet.
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
-- Demo auth is only the `biax_demo=1` cookie set by `/api/demo-login`;
-  `/dashboard` redirects to `/login` without it. `/api/logout` deletes it.
-- Any component reading localStorage/IndexedDB must be a client component and
-  render a loading state before hydration (see `PublicProfile`).
+
+## Auth
+
+- Sessions are HttpOnly cookie `biax_session`; the DB stores only its SHA-256.
+  `getSessionUser()` is request-cached, `createSession`/`destroySession` live in
+  `lib/auth/session.ts`, login/register actions in `lib/auth/actions.ts`.
+- Passwords use argon2id (`@node-rs/argon2`). `/api/username` is the live check;
+  it is advisory — `saveProfileAction` and `registerAction` re-check, and
+  `profiles.handle` is unique.
+- Email delivery is controlled by `EMAIL_MODE` in `lib/mail/config.ts`:
+  `off` (registration requires one of the operator-issued `BETA_CODES`, no
+  mail), `smtp` (random code hashed into `email_codes`, sent through `SMTP_*`),
+  `guest` (no code step). Development defaults to `off`; production defaults to
+  `smtp` and fails closed without SMTP. An empty `BETA_CODES` closes
+  registration in `off` mode. `lib/auth/email-codes.ts` owns
+  generation/verification (10 min, five attempts); `pnpm mail:dev` is a local
+  SMTP sink plus viewer on `:8025`. `users.email_verified` is true only when a
+  real SMTP code was used.
+- There is no anonymous auth: `/dashboard` requires a real session. The old
+  `biax_demo` cookie is gone; `/api/logout` still deletes it from devices that
+  have one.
+- `/admin` has two factors: the account email must be in `ADMIN_EMAILS`, then
+  the unlock form checks a scrypt hash in `ADMIN_PASSWORD_HASH` (project env
+  only). Generate it with `pnpm admin:password "…" --write` and restart.
+  Server actions re-check both, so the UI is not the boundary.
+- Abuse reports avoid hydration: the profile button is a plain link to
+  `/report/<handle>`, and that page posts form-encoded to `/api/report`
+  (JSON clients still get JSON). Keep it JS-free.
+- Registration uses Yandex SmartCaptcha when
+  `NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY` and `SMARTCAPTCHA_SERVER_KEY` are set.
+  Without keys it is skipped in development and fails closed in production.
 
 ## Routing trap
 
@@ -87,14 +154,16 @@ the route. Seeded demo handles are reserved there too.
 - The animated card border needs the `@property --card-border-angle` definition
   and the `mask-composite` border trick in `app/globals.css`; keep them
   together.
-- Upload sizing lives in `lib/profile.ts`: videos `MAX_VIDEO_MB = 50`,
-  images/avatars `MAX_UPLOAD_MB = 15`. Custom fonts use `MAX_FONT_MB = 5` from
-  `lib/fonts.ts`; uploaded tracks use `MAX_AUDIO_MB = 25` from `lib/audio.ts`.
-  Replacing/clearing an upload deletes the old IndexedDB entry; preserve that
-  cleanup.
-- Uploaded fonts are stored like other media (`idb:<key>`) and loaded through
-  `useCustomFont` / `FontFace`; don't set a custom family without loading it.
-- The player resolves `idb:` audio through `useMediaSrc` before creating the
+- Upload limits and allowed extensions live in `lib/media-kinds.ts` — one
+  source for the editor and the upload route. `lib/profile.ts`
+  (`MAX_UPLOAD_MB = 15`, `MAX_VIDEO_MB = 50`), `lib/audio.ts`
+  (`MAX_AUDIO_MB = 25`) and `lib/fonts.ts` (`MAX_FONT_MB = 5`) re-export them.
+  Replacing/clearing an upload deletes the old file (server or IndexedDB);
+  preserve that cleanup.
+- Uploaded fonts are stored like other media (a server URL or `idb:<key>`) and
+  loaded through `useCustomFont` / `FontFace`; don't set a custom family
+  without loading it.
+- The player resolves uploaded audio through `useMediaSrc` before creating the
   `<audio>` element. Autoplay is gated: `PlayerGate` fires
   `AUDIO_ENTER_EVENT` and `PlayerGateContext` stops players from starting
   before that click.

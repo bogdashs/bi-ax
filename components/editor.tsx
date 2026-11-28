@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -26,16 +27,26 @@ import { LinkIcon } from "@/components/link-icon";
 import { PlayerDock } from "@/components/player-dock";
 import { BADGES, earnedBadges, MAX_PINNED_BADGES } from "@/lib/badges";
 import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
+import { LOOKS, type LookPreset } from "@/lib/looks";
 import { getDemo, type IconName } from "@/lib/demos";
 import { FONT_ACCEPT, MAX_FONT_MB, isFontFile } from "@/lib/fonts";
+import { saveProfileAction } from "@/lib/profile-actions";
 import { inspectUsername } from "@/lib/username";
 import {
   checkFileSize,
   deleteMedia,
+  deleteStoredMedia,
+  getMediaBlob,
   guessMediaType,
-  isUploaded,
   putMedia,
+  uploadMedia,
 } from "@/lib/media";
+import {
+  extFromMime,
+  isDeviceMedia,
+  isStoredMedia,
+  type MediaKind,
+} from "@/lib/media-kinds";
 import {
   AVATAR_RINGS,
   AVATAR_SHAPES,
@@ -329,14 +340,80 @@ const QUICK_SOCIALS: { icon: IconName; label: string; url: string }[] = [
   { icon: "tiktok", label: "tiktok", url: "https://tiktok.com/@" },
   { icon: "youtube", label: "youtube", url: "https://youtube.com/@" },
   { icon: "discord", label: "discord", url: "https://discord.gg/" },
-  { icon: "instagram", label: "instagram", url: "https://instagram.com/" },
   { icon: "x", label: "x", url: "https://x.com/" },
   { icon: "github", label: "github", url: "https://github.com/" },
   { icon: "steam", label: "steam", url: "https://steamcommunity.com/id/" },
 ];
 
-export function Editor() {
-  const [profile, setProfile] = useState<BiaProfile>(DEFAULT_PROFILE);
+/** Two payloads that only differ by address/views are the same design. */
+function sameDesign(a: BiaProfile, b: BiaProfile): boolean {
+  const normalize = (value: BiaProfile) =>
+    JSON.stringify({ ...value, handle: "", views: 0 });
+  return normalize(a) === normalize(b);
+}
+
+function mediaErrorMessage(error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : "";
+  // Size, extension and rate-limit messages from the upload route are already
+  // written for a person; anything else (network, 500) needs a friendly line.
+  if (
+    /^(file is|unsupported file|the file is empty|another file|too many uploads|sign in)/.test(
+      message,
+    )
+  ) {
+    return message;
+  }
+  return fallback;
+}
+
+type MediaField = "avatar" | "background" | "customFont" | "trackUrl";
+
+const MEDIA_FALLBACK_EXT: Record<MediaField, string> = {
+  avatar: "png",
+  background: "png",
+  customFont: "woff2",
+  trackUrl: "mp3",
+};
+
+/**
+ * Device-local files from the pre-server editor (or from a restored demo
+ * draft) are pushed to the account as soon as they are seen.
+ */
+const MEDIA_MIGRATIONS: ReadonlyArray<{
+  field: MediaField;
+  kind: (blob: Blob) => MediaKind;
+}> = [
+  { field: "avatar", kind: () => "image" },
+  {
+    field: "background",
+    kind: (blob) => (blob.type.startsWith("video/") ? "video" : "image"),
+  },
+  { field: "customFont", kind: () => "font" },
+  { field: "trackUrl", kind: () => "audio" },
+];
+
+export function Editor({
+  mode = "account",
+  initialProfile,
+  admin = false,
+}: {
+  /** "account" persists to Postgres; "demo" is legacy and no longer routed. */
+  mode?: "account" | "demo";
+  initialProfile?: BiaProfile | null;
+  /** Shows the moderation link in the header. */
+  admin?: boolean;
+} = {}) {
+  const router = useRouter();
+  const account = mode === "account";
+  // Server payloads are jsonb and may predate a field (or be partial in a
+  // seeded/test account); mergeProfile backfills everything the editor reads.
+  const startProfile = initialProfile
+    ? mergeProfile(initialProfile)
+    : account
+      ? { ...DEFAULT_PROFILE, handle: "" }
+      : DEFAULT_PROFILE;
+
+  const [profile, setProfile] = useState<BiaProfile>(startProfile);
   const [tab, setTab] = useState<Tab>("basics");
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -345,18 +422,29 @@ export function Editor() {
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [saveError, setSaveError] = useState("");
+  const [restorable, setRestorable] = useState<BiaProfile | null>(null);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   // The profile the next save would write. Kept in sync synchronously so media
-  // cleanup can never run against a value localStorage has not seen yet.
-  const profileRef = useRef<BiaProfile>(DEFAULT_PROFILE);
+  // cleanup can never run against a value the server has not seen yet.
+  const profileRef = useRef<BiaProfile>(startProfile);
   const dirtyRef = useRef(false);
+  // Refs already offered to the server, so a failure is retried on remount
+  // rather than in a loop.
+  const migratedMedia = useRef(new Set<string>());
+  // Guards against double-clicking upload: several 36 MB videos at once made
+  // the editor look frozen.
+  const uploadingRef = useRef(false);
 
   useEffect(() => {
+    // An account profile is owned by the server; localStorage is only the
+    // draft cache for /me. In demo mode it stays the source of truth.
+    if (account) return;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -367,7 +455,145 @@ export function Editor() {
     } catch {
       /* keep defaults */
     }
-  }, []);
+  }, [account]);
+
+  // The dashboard RSC payload can come back from the client router cache (the
+  // browser back button, for example). Re-read the profile so a stale copy can
+  // never be shown — or autosaved over the real design. A local draft from the
+  // demo editor is offered for import at the same time.
+  useEffect(() => {
+    if (!account) return;
+    let cancelled = false;
+
+    const load = async () => {
+      let server = initialProfile ? mergeProfile(initialProfile) : null;
+
+      try {
+        const response = await fetch("/api/profile", { cache: "no-store" });
+        if (response.ok) {
+          const data = (await response.json()) as {
+            profile: BiaProfile | null;
+          };
+          if (data.profile) server = mergeProfile(data.profile);
+        }
+      } catch {
+        /* keep the server-rendered copy */
+      }
+
+      if (cancelled) return;
+
+      if (server && !dirtyRef.current) {
+        profileRef.current = server;
+        setProfile(server);
+      }
+
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const draft = raw ? mergeProfile(JSON.parse(raw)) : null;
+        if (
+          draft &&
+          server &&
+          !dirtyRef.current &&
+          (draft.handle === server.handle || draft.handle === "you") &&
+          !sameDesign(draft, server)
+        ) {
+          setRestorable(draft);
+        }
+      } catch {
+        /* ignore broken drafts */
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+    // initialProfile is the mount-time fallback; later RSC re-renders must not
+    // retrigger this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account]);
+
+  // Files uploaded before the server stored them (or imported from a demo
+  // draft) only resolve on this device. Move them over the first time an
+  // account editor sees them, then drop the local copy once the save lands.
+  useEffect(() => {
+    if (!account) return;
+
+    const pending = MEDIA_MIGRATIONS.filter(({ field }) => {
+      const ref = profile[field];
+      return isDeviceMedia(ref) && !migratedMedia.current.has(ref);
+    });
+    if (!pending.length) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      for (const { field, kind } of pending) {
+        const ref = profile[field];
+        if (!isDeviceMedia(ref) || migratedMedia.current.has(ref)) continue;
+        migratedMedia.current.add(ref);
+
+        const blob = await getMediaBlob(ref).catch(() => null);
+        if (!blob || cancelled) continue;
+
+        const file =
+          blob instanceof File
+            ? blob
+            : new File(
+                [blob],
+                `${field}.${
+                  extFromMime(blob.type) ?? MEDIA_FALLBACK_EXT[field]
+                }`,
+                { type: blob.type || "application/octet-stream" },
+              );
+
+        try {
+          const url = await uploadMedia(file, kind(blob));
+          // The editor may have replaced the file while it was uploading.
+          if (cancelled || profileRef.current[field] !== ref) continue;
+
+          const next = { ...profileRef.current, [field]: url };
+          profileRef.current = next;
+          setProfile(next);
+
+          const error = await persist(next);
+          if (!error) void deleteMedia(ref);
+        } catch {
+          /* keep the device-local file; it still works in this browser */
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, profile]);
+
+  /**
+   * Writes the local draft, then the server copy for real accounts. Kept as a
+   * single function so the autosave, commit and save button cannot drift.
+   */
+  async function persist(next: BiaProfile): Promise<string> {
+    const localError = writeProfile(next);
+    if (!account) {
+      setSaveError(localError);
+      setSaved(!localError);
+      return localError;
+    }
+
+    try {
+      const result = await saveProfileAction(next);
+      const error = result.error || localError;
+      setSaveError(error);
+      setSaved(!error);
+      return error;
+    } catch {
+      setSaveError("couldn't save — try again.");
+      setSaved(false);
+      return "couldn't save — try again.";
+    }
+  }
 
   // Autosave: whatever you change in the editor lands on the public page
   // without needing the save button.
@@ -376,13 +602,12 @@ export function Editor() {
 
     const timer = window.setTimeout(() => {
       dirtyRef.current = false;
-      const error = writeProfile(profileRef.current);
-      setSaveError(error);
       setDirty(false);
-      setSaved(!error);
+      void persist(profileRef.current);
     }, 700);
 
     return () => window.clearTimeout(timer);
+    // persist closes over `account`, which never changes for a mounted editor.
   }, [dirty, profile]);
 
   // Don't leave a debounced edit behind when the tab closes or the editor
@@ -392,6 +617,7 @@ export function Editor() {
       if (!dirtyRef.current) return;
       dirtyRef.current = false;
       writeProfile(profileRef.current);
+      if (account) void persist(profileRef.current);
     };
     const onHide = () => {
       if (document.visibilityState === "hidden") flush();
@@ -404,7 +630,7 @@ export function Editor() {
       document.removeEventListener("visibilitychange", onHide);
       flush();
     };
-  }, []);
+  }, [account]);
 
   function update(updater: (current: BiaProfile) => BiaProfile) {
     const next = updater(profileRef.current);
@@ -421,13 +647,15 @@ export function Editor() {
     setProfile(next);
     dirtyRef.current = false;
     setDirty(false);
-    const error = writeProfile(next);
-    setSaveError(error);
-    setSaved(!error);
+    void persist(next);
   }
 
   function patch<K extends keyof BiaProfile>(key: K, value: BiaProfile[K]) {
     update((current) => ({ ...current, [key]: value }));
+  }
+
+  function applyLook(look: LookPreset) {
+    commit({ ...profileRef.current, ...look.patch });
   }
 
   function patchLink(id: string, changes: Partial<ProfileLink>) {
@@ -542,6 +770,29 @@ export function Editor() {
     window.addEventListener("pointercancel", end);
   }
 
+  /**
+   * Accounts upload to the server so the page looks the same on every device.
+   * A demo account has no user record to own a file, so it stays in IndexedDB.
+   */
+  async function storeFile(file: File, kind: MediaKind): Promise<string> {
+    if (uploadingRef.current) {
+      throw new Error("another file is still uploading");
+    }
+
+    uploadingRef.current = true;
+    setUploadProgress(0);
+    try {
+      return account
+        ? await uploadMedia(file, kind, (fraction) =>
+            setUploadProgress(Math.round(fraction * 100)),
+          )
+        : await putMedia(file);
+    } finally {
+      uploadingRef.current = false;
+      setUploadProgress(null);
+    }
+  }
+
   async function uploadBackground(file: File) {
     setMediaError("");
 
@@ -550,9 +801,10 @@ export function Editor() {
       return;
     }
 
+    const isVideo = file.type.startsWith("video/");
     const sizeError = checkFileSize(
       file,
-      file.type.startsWith("video/") ? MAX_VIDEO_MB : MAX_UPLOAD_MB,
+      isVideo ? MAX_VIDEO_MB : MAX_UPLOAD_MB,
     );
     if (sizeError) {
       setMediaError(sizeError);
@@ -562,15 +814,17 @@ export function Editor() {
     try {
       setUploading(true);
       const previous = profileRef.current.background;
-      const ref = await putMedia(file);
+      const ref = await storeFile(file, isVideo ? "video" : "image");
       commit({
         ...profileRef.current,
         background: ref,
         mediaType: guessMediaType(file),
       });
-      if (isUploaded(previous)) void deleteMedia(previous);
-    } catch {
-      setMediaError("couldn't save the file — try a smaller one");
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setMediaError(
+        mediaErrorMessage(error, "couldn't save the file — try a smaller one"),
+      );
     } finally {
       setUploading(false);
     }
@@ -593,11 +847,13 @@ export function Editor() {
     try {
       setUploading(true);
       const previous = profileRef.current.avatar;
-      const ref = await putMedia(file);
+      const ref = await storeFile(file, "image");
       commit({ ...profileRef.current, avatar: ref });
-      if (isUploaded(previous)) void deleteMedia(previous);
-    } catch {
-      setAvatarError("couldn't save the file — try a smaller one");
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setAvatarError(
+        mediaErrorMessage(error, "couldn't save the file — try a smaller one"),
+      );
     } finally {
       setUploading(false);
     }
@@ -606,13 +862,13 @@ export function Editor() {
   function clearBackground() {
     const previous = profileRef.current.background;
     commit({ ...profileRef.current, background: "", mediaType: "" });
-    if (isUploaded(previous)) void deleteMedia(previous);
+    void deleteStoredMedia(previous);
   }
 
   function clearAvatar() {
     const previous = profileRef.current.avatar;
     commit({ ...profileRef.current, avatar: "" });
-    if (isUploaded(previous)) void deleteMedia(previous);
+    void deleteStoredMedia(previous);
   }
 
   async function uploadFont(file: File) {
@@ -632,16 +888,18 @@ export function Editor() {
     try {
       setUploading(true);
       const previous = profileRef.current.customFont;
-      const ref = await putMedia(file);
+      const ref = await storeFile(file, "font");
       commit({
         ...profileRef.current,
         customFont: ref,
         customFontName: file.name,
         font: "custom",
       });
-      if (isUploaded(previous)) void deleteMedia(previous);
-    } catch {
-      setFontError("couldn't save the font — try a smaller file");
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setFontError(
+        mediaErrorMessage(error, "couldn't save the font — try a smaller file"),
+      );
     } finally {
       setUploading(false);
     }
@@ -655,7 +913,7 @@ export function Editor() {
       customFontName: "",
       font: "display",
     });
-    if (isUploaded(previous)) void deleteMedia(previous);
+    void deleteStoredMedia(previous);
   }
 
   async function uploadTrack(file: File) {
@@ -675,15 +933,17 @@ export function Editor() {
     try {
       setUploading(true);
       const previous = profileRef.current.trackUrl;
-      const ref = await putMedia(file);
+      const ref = await storeFile(file, "audio");
       commit({
         ...profileRef.current,
         trackUrl: ref,
         trackTitle: file.name.replace(/\.[^.]+$/, "").slice(0, 80),
       });
-      if (isUploaded(previous)) void deleteMedia(previous);
-    } catch {
-      setAudioError("couldn't save the track — try a smaller file");
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setAudioError(
+        mediaErrorMessage(error, "couldn't save the track — try a smaller file"),
+      );
     } finally {
       setUploading(false);
     }
@@ -692,7 +952,7 @@ export function Editor() {
   function clearTrack() {
     const previous = profileRef.current.trackUrl;
     commit({ ...profileRef.current, trackUrl: "", trackTitle: "" });
-    if (isUploaded(previous)) void deleteMedia(previous);
+    void deleteStoredMedia(previous);
   }
 
   function resetProfile() {
@@ -700,16 +960,37 @@ export function Editor() {
     commit(DEFAULT_PROFILE);
     [previous.background, previous.avatar, previous.customFont, previous.trackUrl]
       .forEach((ref) => {
-        if (isUploaded(ref)) void deleteMedia(ref);
+        void deleteStoredMedia(ref);
       });
   }
 
   function save() {
     dirtyRef.current = false;
     setDirty(false);
-    const error = writeProfile(profileRef.current);
-    setSaveError(error);
-    setSaved(!error);
+    void persist(profileRef.current);
+  }
+
+  /** Copy the old device-local design onto the account. */
+  function restoreDraft() {
+    if (!restorable) return;
+    commit({ ...restorable, handle: profileRef.current.handle });
+    setRestorable(null);
+  }
+
+  /** Save first, then navigate — otherwise the unload can cancel the request. */
+  async function openPage(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!handleOk) {
+      event.preventDefault();
+      return;
+    }
+    if (!account) {
+      save();
+      return;
+    }
+
+    event.preventDefault();
+    await persist(profileRef.current);
+    router.push(`/${profile.handle}`);
   }
 
   function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -752,6 +1033,28 @@ export function Editor() {
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
+      {restorable && (
+        <div className="glass mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[16px] px-4 py-3">
+          <p className="text-[12.5px] text-ink/80">
+            found a design saved in this browser — it isn&apos;t on the server
+            yet.
+          </p>
+          <button
+            type="button"
+            onClick={restoreDraft}
+            className="grad-brand rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+          >
+            restore it
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestorable(null)}
+            className="text-[12px] text-faint transition-colors hover:text-ink/80"
+          >
+            dismiss
+          </button>
+        </div>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
           <Link
@@ -764,6 +1067,14 @@ export function Editor() {
         </div>
 
         <div className="flex items-center gap-2">
+          {admin && (
+            <Link
+              href="/admin"
+              className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+            >
+              admin
+            </Link>
+          )}
           <Link
             href="/me"
             className="rounded-full px-3.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
@@ -772,13 +1083,7 @@ export function Editor() {
           </Link>
           <Link
             href={`/${profile.handle}`}
-            onClick={(event) => {
-              if (!handleOk) {
-                event.preventDefault();
-                return;
-              }
-              save();
-            }}
+            onClick={openPage}
             aria-disabled={!handleOk}
             className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] text-ink/75 transition-colors hover:text-ink ${
               handleOk ? "" : "pointer-events-none opacity-40"
@@ -1116,6 +1421,7 @@ export function Editor() {
                         </span>
                         <input
                           className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none"
+                          aria-label="handle"
                           value={profile.handle}
                           onChange={(event) =>
                             patch(
@@ -1559,11 +1865,11 @@ export function Editor() {
                         className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:bg-white/10"
                       >
                         <Upload className="size-3.5" strokeWidth={2} />
-                        {isUploaded(profile.trackUrl)
+                        {isStoredMedia(profile.trackUrl)
                           ? "replace track"
                           : "upload track"}
                       </button>
-                      {isUploaded(profile.trackUrl) && (
+                      {isStoredMedia(profile.trackUrl) && (
                         <button
                           type="button"
                           onClick={clearTrack}
@@ -1578,7 +1884,7 @@ export function Editor() {
                     </div>
 
                     <p className="mt-1.5 font-mono text-[10.5px] text-faint">
-                      {isUploaded(profile.trackUrl)
+                      {isStoredMedia(profile.trackUrl)
                         ? `uploaded audio · ${profile.trackTitle || "untitled"}`
                         : "or paste a direct audio url above"}
                     </p>
@@ -1609,7 +1915,7 @@ export function Editor() {
                           ...profileRef.current,
                           trackUrl: TRACK_PRESET,
                         });
-                        if (isUploaded(previous)) void deleteMedia(previous);
+                        void deleteStoredMedia(previous);
                       }}
                       className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[12px] text-ink/75 transition-colors hover:bg-white/10"
                     >
@@ -1880,7 +2186,46 @@ export function Editor() {
               {tab === "card" && (
                 <div className="space-y-6">
                   <div>
-                    <p className="text-[13px] text-muted">card preset</p>
+                    <p className="text-[13px] text-muted">quick looks</p>
+                    <p className="mt-0.5 text-[11.5px] text-faint">
+                      one click restyles everything — your name, links and media
+                      stay exactly as they are.
+                    </p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {LOOKS.map((look) => (
+                        <button
+                          key={look.id}
+                          type="button"
+                          onClick={() => applyLook(look)}
+                          className="group flex items-center gap-3 rounded-[14px] border border-line p-2.5 text-left transition-colors hover:border-accent/40 hover:bg-white/10"
+                        >
+                          <span
+                            className="size-8 shrink-0 rounded-full border border-white/15"
+                            style={{
+                              background: `linear-gradient(135deg, oklch(0.84 0.15 ${
+                                look.patch.hueA ?? 195
+                              }), oklch(0.68 0.17 ${look.patch.hueB ?? 255}))`,
+                            }}
+                          />
+                          <span className="min-w-0">
+                            <span className="block text-[13px] font-semibold">
+                              {look.name}
+                            </span>
+                            <span className="block truncate text-[10.5px] text-faint">
+                              {look.hint}
+                            </span>
+                          </span>
+                          <Sparkles
+                            className="ml-auto size-3.5 shrink-0 text-faint transition-colors group-hover:text-accent"
+                            strokeWidth={1.8}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] text-muted">layout</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {LAYOUTS.map((layout) => {
                         const active = profile.layout === layout.id;
@@ -2822,6 +3167,11 @@ export function Editor() {
             >
               reset
             </button>
+            {uploadProgress !== null && (
+              <span className="text-[12px] text-muted">
+                uploading {uploadProgress}%
+              </span>
+            )}
             {dirty && (
               <span className="text-[12px] text-muted">saving…</span>
             )}

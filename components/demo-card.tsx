@@ -29,6 +29,7 @@ export function DemoCard({ demo }: { demo: DemoProfile }) {
             hueA={demo.hueA}
             hueB={demo.hueB}
             size={38}
+            src={demo.avatar}
           />
           <p className="mt-3 text-[12px] text-muted">{demo.role}</p>
           <p className="font-display text-[clamp(1.6rem,3vw,2.2rem)] font-semibold leading-[0.95] tracking-[-0.02em]">

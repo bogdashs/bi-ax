@@ -6,6 +6,7 @@ One link for everything: music, videos and socials on a single page, at `bi.ax/<
 
 - Next.js (App Router) + TypeScript
 - Tailwind CSS v4
+- Postgres + Drizzle ORM, argon2id passwords, DB-backed sessions
 - Unbounded / Nunito / JetBrains Mono via `next/font`
 - Simple Icons for brand glyphs, Lucide for UI icons
 
@@ -13,8 +14,16 @@ One link for everything: music, videos and socials on a single page, at `bi.ax/<
 
 ```bash
 pnpm install
-pnpm dev
+cp .env.example .env.local   # DATABASE_URL
+pnpm db:dev                  # embedded Postgres, keep this running
+pnpm db:migrate              # first run only
+pnpm dev                     # second terminal
+pnpm mail:dev                # optional: SMTP sink + viewer on :8025
 ```
+
+`pnpm db:dev` runs a real PostgreSQL from `embedded-postgres` inside `.data/pg`
+(no Docker or system Postgres needed). Point `DATABASE_URL` at any Postgres for
+production.
 
 Production:
 
@@ -23,12 +32,24 @@ pnpm build
 pnpm start
 ```
 
+Uploads are written to `UPLOAD_DIR` (default `.data/uploads` in the working
+directory) and served from `/api/media/...`. With `output: "standalone"` the
+working directory is the build output, so on a server set `UPLOAD_DIR` to a
+stable path (for example `/srv/biax/uploads`) and include it in backups — a
+redeploy replaces `.next/standalone`.
+
+```bash
+UPLOAD_DIR=/srv/biax/uploads node .next/standalone/server.js
+```
+
 ## Layout
 
 ```
-app/            routes (landing, /demo/[slug], auth stubs)
+app/            routes (landing, profiles, auth, editor)
 components/     UI building blocks
-lib/            demo profiles, username rules
+lib/            profiles, username rules, auth, db schema/queries
+drizzle/        generated SQL migrations
+scripts/        dev database and local response workaround
 .tmp/           local scratch: screenshots, logs (gitignored)
 ```
 
@@ -37,17 +58,40 @@ lib/            demo profiles, username rules
 | Route | What |
 | --- | --- |
 | `/` | landing with live name check |
-| `/<name>` | public profile page (`mila`, `kai`, `nova`, `rio`, `juno` are seeded) |
+| `/<name>` | public profile from Postgres (`mila`, `kai`, `nova`, `rio`, `juno` are seeded) |
 | `/demo/<name>` | same as above, kept for links |
-| `/login` | demo sign-in, no password |
-| `/me` | local-only view of your saved profile (even for reserved handles) |
+| `/register` | create an account: name, email, password, code |
+| `/login` | email + password sign-in |
+| `/me` | local-only view of the saved draft (even for reserved handles) |
 | `/dashboard` | page editor with live preview |
 
-## Demo flow
+## Accounts
 
-`/login` → `enter demo account` → `/dashboard`. Edits are stored in
-`localStorage` under `biax:profile:v1`, so the page at `/<handle>` shows your
-version. No database yet; `isUsernameTaken` is still a stub.
+Registration stores a user and their starter profile in Postgres, then sets the
+`biax_session` HttpOnly cookie. The editor autosaves the profile to the server
+(debounced), and `/<handle>` renders it for every visitor.
+
+Email delivery is switchable with `EMAIL_MODE`:
+
+- `off` — registration needs one of the comma-separated `BETA_CODES`; nothing
+  is sent (development default). Empty `BETA_CODES` closes registration in this
+  mode;
+- `smtp` — a random six-digit code is hashed into `email_codes` and sent
+  through the `SMTP_*` settings; production defaults to this and fails closed
+  when SMTP is missing;
+- `guest` — no code step; the account is created immediately (email is still
+  the login name).
+
+For local testing run `pnpm mail:dev`: it starts an SMTP sink on
+`127.0.0.1:1025`, stores messages in `.data/mail` and serves a viewer at
+<http://127.0.0.1:8025>. Set `EMAIL_MODE=smtp`, `SMTP_HOST=127.0.0.1`,
+`SMTP_PORT=1025`. Passwords are hashed with argon2id; SMTP codes are argon2id
+hashes with a 10-minute expiry and five attempts; sessions are 30 days and
+revoked on logout.
+
+The anonymous demo account (`/api/demo-login`) has been removed; the editor
+now always requires a real account, and uploads go to the server.
+
 
 ## Editor
 
@@ -80,7 +124,7 @@ Tabs: `basics`, `colors`, `background`, `player`, `links`, `card`, `badges`,
 - **links** — label, URL and icon. The icon set includes NameMC, Modrinth,
   CurseForge, SpigotMC, Steam, Roblox, Itch.io, ArtStation, Reddit, Bluesky,
   Mastodon and more. A quick-add row puts Telegram, TikTok, YouTube, Discord,
-  Instagram, X, GitHub and Steam on the page in one click. Hover previews show
+  X, GitHub and Steam on the page in one click. Hover previews show
   a floating card with the site favicon or a custom image per link.
 - **badges** — achievements earned from views, links, media and styling. Pin up
   to 4 to show next to your name.
@@ -114,6 +158,10 @@ so any word that collides with an app route must stay blocked.
 
 ## Notes
 
-- Name availability is a stub in `lib/username.ts`; swap `isUsernameTaken` for a DB lookup.
+- Name availability is real now (`/api/username` + `profiles.handle` unique);
+  the client field is only a hint, signup and saves re-check.
 - Profile backgrounds are animated gradients for now. A real video/photo can be
   dropped into `components/profile-aura.tsx` once uploads exist.
+- Account media still lives in the browser (`idb:`), so a profile opened on
+  another device shows the layout but not its uploaded files. Moving uploads to
+  object storage is the next backend step.

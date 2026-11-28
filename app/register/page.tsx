@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { RegisterForm } from "@/components/auth/register-form";
+import { emailMode } from "@/lib/mail/config";
+import { inspectUsername, normalizeUsername } from "@/lib/username";
 
 export const metadata = { title: "claim your name" };
 
@@ -8,6 +11,10 @@ export default async function RegisterPage({
   searchParams: Promise<{ u?: string }>;
 }) {
   const { u } = await searchParams;
+  const preset = typeof u === "string" ? normalizeUsername(u) : "";
+  // Prefill only values that pass the local rules; the field re-checks anyway.
+  const defaultHandle =
+    inspectUsername(preset).status === "checking" ? preset : "";
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col justify-center px-6 py-16">
@@ -19,38 +26,28 @@ export default async function RegisterPage({
       </Link>
 
       <h1 className="mt-10 font-display text-[clamp(2.4rem,7vw,3.4rem)] font-semibold leading-[0.9] tracking-[-0.03em]">
-        you&apos;re almost in
+        claim your name
       </h1>
 
-      {u ? (
-        <p className="mt-4 text-[15px] text-muted">
-          <span className="font-mono text-white">bi.ax/{u}</span> is held for you.
-        </p>
-      ) : (
-        <p className="mt-4 text-[15px] text-muted">
-          pick a name on the home page first.
-        </p>
-      )}
+      <p className="mt-4 text-[15px] leading-relaxed text-muted">
+        one page, one link. email and password, then the editor.
+      </p>
 
       <div className="glass mt-8 rounded-[24px] p-6">
-        <p className="text-[15px] text-ink/85">
-          accounts open next — email, password, then your page.
-        </p>
+        <RegisterForm defaultHandle={defaultHandle} emailMode={emailMode()} />
       </div>
 
-      <a
-        href="/api/demo-login"
-        className="shine grad-brand mt-8 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
-      >
-        enter demo account
-      </a>
-
-      <Link
-        href="/"
-        className="mt-4 block text-center text-[12.5px] text-faint transition-colors hover:text-ink/80"
-      >
-        back home
-      </Link>
+      <p className="mt-6 text-center text-[11.5px] leading-relaxed text-faint">
+        by registering you accept the{" "}
+        <Link href="/terms" className="text-ink/70 hover:text-ink">
+          terms
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className="text-ink/70 hover:text-ink">
+          privacy policy
+        </Link>
+        .
+      </p>
     </main>
   );
 }

@@ -3,53 +3,36 @@
 import { useEffect, useState } from "react";
 import { FreeHandle } from "@/components/free-handle";
 import { ProfileStage } from "@/components/profile-stage";
-import { getDemo } from "@/lib/demos";
-import {
-  mergeProfile,
-  STORAGE_KEY,
-  toBiaProfile,
-  type BiaProfile,
-} from "@/lib/profile";
+import type { BiaProfile } from "@/lib/profile";
 import { recordView } from "@/lib/views";
 
-export function PublicProfile({ handle }: { handle: string }) {
-  const [saved, setSaved] = useState<BiaProfile | null>(null);
-  const [ready, setReady] = useState(false);
+/**
+ * The page is resolved on the server (demo or Postgres profile) and only the
+ * device-local view boost is applied here. There is intentionally no
+ * localStorage fallback: it would shadow every real profile.
+ */
+export function PublicProfile({
+  handle,
+  profile,
+  reportable = false,
+}: {
+  handle: string;
+  profile: BiaProfile | null;
+  /** False for demo pages: they are ours, not a user's. */
+  reportable?: boolean;
+}) {
+  const [viewBoost, setViewBoost] = useState(0);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = mergeProfile(JSON.parse(raw));
-        if (parsed.handle === handle && !getDemo(handle)) {
-          setSaved({ ...parsed, views: parsed.views + recordView(handle) });
-        } else {
-          setSaved(parsed);
-        }
-      }
-    } catch {
-      setSaved(null);
-    }
-    setReady(true);
-  }, [handle]);
+    if (profile) setViewBoost(recordView(handle));
+  }, [handle, profile]);
 
-  if (!ready) {
-    return (
-      <main className="grid min-h-dvh place-items-center">
-        <span className="size-8 animate-spin rounded-full border-2 border-line-strong border-t-white/70" />
-      </main>
-    );
-  }
+  if (!profile) return <FreeHandle handle={handle} />;
 
-  // Demo names are owned by the platform and always show the seeded page.
-  const demo = getDemo(handle);
-  if (demo) {
-    return <ProfileStage profile={toBiaProfile(demo)} />;
-  }
-
-  if (saved && saved.handle === handle) {
-    return <ProfileStage profile={saved} />;
-  }
-
-  return <FreeHandle handle={handle} />;
+  return (
+    <ProfileStage
+      reportable={reportable}
+      profile={{ ...profile, views: profile.views + viewBoost }}
+    />
+  );
 }

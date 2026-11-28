@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const NAV = [
-  { href: "/#profiles", label: "profiles" },
-  { href: "/#features", label: "features" },
+  { href: "/#playground", label: "playground" },
+  { href: "/#layouts", label: "layouts" },
   { href: "/#faq", label: "faq" },
 ];
 

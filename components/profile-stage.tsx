@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Flag } from "lucide-react";
 import { ClickFxLayer } from "@/components/click-fx";
 import { CopyLink } from "@/components/copy-link";
 import { CursorFx } from "@/components/cursor-fx";
@@ -13,7 +14,9 @@ import { ProfileIntro } from "@/components/profile-intro";
 import { PlayerDock } from "@/components/player-dock";
 import { PlayerGate } from "@/components/player-gate";
 import { PlayerGateContext } from "@/components/player-gate-context";
+import { LEGAL } from "@/lib/legal";
 import type { BiaProfile, EnterEffect, PlayerCorner } from "@/lib/profile";
+import { ABUSE_EMAIL } from "@/lib/reports";
 
 const ENTER_CLASS: Record<EnterEffect, string> = {
   none: "",
@@ -37,7 +40,14 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function ProfileStage({ profile }: { profile: BiaProfile }) {
+export function ProfileStage({
+  profile,
+  reportable = false,
+}: {
+  profile: BiaProfile;
+  /** Public pages of real accounts can be reported; demos and previews can't. */
+  reportable?: boolean;
+}) {
   const [entered, setEntered] = useState(false);
   const cardWidth = clamp(profile.cardWidth ?? 600, 380, 860);
   const enterDuration = clamp(profile.enterDuration ?? 700, 120, 2000);
@@ -97,7 +107,19 @@ export function ProfileStage({ profile }: { profile: BiaProfile }) {
             >
               bi.ax
             </Link>
-            <CopyLink handle={profile.handle} />
+            <div className="flex items-center gap-1">
+              {reportable && (
+                <Link
+                  href={`/report/${profile.handle}`}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] text-faint transition-colors duration-200 hover:bg-white/5 hover:text-ink"
+                  title="report this page"
+                >
+                  <Flag className="size-3.5" strokeWidth={2} />
+                  report
+                </Link>
+              )}
+              <CopyLink handle={profile.handle} />
+            </div>
           </header>
 
           <div className="flex flex-1 flex-col items-center justify-center gap-5 py-10">
@@ -112,13 +134,42 @@ export function ProfileStage({ profile }: { profile: BiaProfile }) {
               <ProfileCard profile={profile} />
             </div>
 
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
-            >
-              <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
-              made with bi.ax
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+              <Link
+                href="/"
+                className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
+              >
+                <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
+                made with bi.ax
+              </Link>
+              <span aria-hidden="true" className="text-faint/50">
+                ·
+              </span>
+              <Link
+                href="/privacy"
+                className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
+              >
+                privacy
+              </Link>
+              <Link
+                href="/terms"
+                className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
+              >
+                terms
+              </Link>
+              <span
+                className="rounded border border-line px-1.5 py-0.5 font-mono text-[9.5px] text-faint/80"
+                title="возрастная маркировка по 436-ФЗ"
+              >
+                {LEGAL.contentRating}
+              </span>
+              <a
+                href={`mailto:${ABUSE_EMAIL}`}
+                className="font-mono text-[10.5px] text-faint/80 transition-colors duration-200 hover:text-ink"
+              >
+                {ABUSE_EMAIL}
+              </a>
+            </div>
           </div>
         </div>
 

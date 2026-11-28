@@ -15,7 +15,6 @@ import {
   siFacebook,
   siFlickr,
   siGithub,
-  siInstagram,
   siItchdotio,
   siKick,
   siKofi,
@@ -46,7 +45,7 @@ import {
   siYoutubemusic,
   type SimpleIcon,
 } from "simple-icons";
-import { Camera, Code2, Globe, Mail, Palette, type LucideIcon } from "lucide-react";
+import { Camera, Code2, Globe, HandCoins, Mail, Palette, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/lib/demos";
 
 const BRANDS: Partial<Record<IconName, SimpleIcon>> = {
@@ -78,7 +77,6 @@ const BRANDS: Partial<Record<IconName, SimpleIcon>> = {
   deviantart: siDeviantart,
   dribbble: siDribbble,
   unsplash: siUnsplash,
-  instagram: siInstagram,
   facebook: siFacebook,
   reddit: siReddit,
   bluesky: siBluesky,
@@ -103,6 +101,8 @@ const LINE: Partial<Record<IconName, LucideIcon>> = {
   code: Code2,
   globe: Globe,
   mail: Mail,
+  // DonationAlerts is not in Simple Icons; a hand-with-coins reads clearly.
+  donationalerts: HandCoins,
 };
 
 export function LinkIcon({

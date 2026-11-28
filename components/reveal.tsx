@@ -12,16 +12,21 @@ export function Reveal({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
+  // Start visible. Hiding only happens after mount, and only for blocks that
+  // are still below the fold — a slow or failed hydration must never leave the
+  // page looking empty.
+  const [shown, setShown] = useState(true);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(true);
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const top = el.getBoundingClientRect().top;
+    if (top < window.innerHeight * 0.94) return;
+
+    setShown(false);
 
     const observer = new IntersectionObserver(
       (entries) => {

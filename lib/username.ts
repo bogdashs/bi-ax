@@ -12,9 +12,11 @@ export const RESERVED_USERNAMES = new Set([
   "dashboard", "settings", "account", "admin", "app", "api", "u", "s",
   "me",
   "new", "edit", "create", "delete", "verify", "reset", "search", "explore",
+  "report", "abuse",
   // content & legal
   "about", "blog", "docs", "help", "support", "pricing", "terms", "privacy",
   "legal", "press", "careers", "status", "team", "official",
+  "cookies", "cookie",
   // infra & assets
   "www", "mail", "static", "assets", "uploads", "media", "img", "cdn",
   "health", "metrics", "_next", "favicon", "robots", "sitemap", "manifest",
@@ -26,12 +28,9 @@ export const RESERVED_USERNAMES = new Set([
 ]);
 
 /**
- * Заглушка до появления базы. Позже заменится запросом в Postgres.
+ * Синхронные проверки формата. Занятость проверяется отдельно: в БД её ищет
+ * /api/username, а окончательно — регистрация и сохранение профиля.
  */
-const DEMO_TAKEN = new Set([
-  "mila", "kai", "nova", "rio", "juno", "you", "hello", "me",
-]);
-
 export type UsernameStatus =
   | "empty"
   | "short"
@@ -94,18 +93,27 @@ export function inspectUsername(raw: string): UsernameVerdict {
   return { status: "checking", message: "checking…" };
 }
 
-/** Асинхронная проверка занятости. Пока — заглушка, позже — запрос в БД. */
-export async function isUsernameTaken(username: string): Promise<boolean> {
-  await new Promise((resolve) => setTimeout(resolve, 420));
-  return DEMO_TAKEN.has(username);
-}
-
+/**
+ * Асинхронная проверка занятости. Ходит в /api/username, потому что этот
+ * модуль импортируется клиентскими компонентами и не может читать БД напрямую.
+ * Окончательная проверка всё равно происходит на сервере при создании аккаунта.
+ */
 export async function checkUsername(raw: string): Promise<UsernameVerdict> {
   const local = inspectUsername(raw);
   if (local.status !== "checking") return local;
 
-  const taken = await isUsernameTaken(normalizeUsername(raw));
-  return taken
-    ? { status: "taken", message: "already taken." }
-    : { status: "available", message: "it's yours." };
+  try {
+    const response = await fetch(
+      `/api/username?u=${encodeURIComponent(normalizeUsername(raw))}`,
+      { cache: "no-store" },
+    );
+    const verdict = (await response.json()) as UsernameVerdict;
+    if (!verdict?.status) throw new Error("bad response");
+    return verdict;
+  } catch {
+    return {
+      status: "checking",
+      message: "couldn't check right now — signup will verify it.",
+    };
+  }
 }
