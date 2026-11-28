@@ -163,6 +163,7 @@ export async function registerAction(
   const locale = await getLocale();
   const t = await getTr();
   const { handle, email, password, code, consent } = signupFields(formData);
+  const remember = formData.get("remember") === "on";
 
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
@@ -253,7 +254,7 @@ export async function registerAction(
   if (codeId) await consumeRegistrationCode(codeId);
 
   try {
-    await createSession(userId, true);
+    await createSession(userId, remember);
   } catch (error) {
     console.error("[auth] session failed", error);
     return {

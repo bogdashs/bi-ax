@@ -77,6 +77,21 @@ export function RegisterForm({
     </label>
   );
 
+  const rememberField = (
+    <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-[12px] text-muted">
+      <input
+        type="checkbox"
+        name="remember"
+        defaultChecked
+        className="size-4 shrink-0 accent-[#87fbea]"
+      />
+      <span>
+        {t("remember me")}{" "}
+        <span className="text-faint">{t("stay signed in for 180 days")}</span>
+      </span>
+    </label>
+  );
+
   function requestCode(resend: boolean) {
     setRequestError("");
     setNotice("");
@@ -163,6 +178,7 @@ export function RegisterForm({
         {guest ? (
           <>
             {consentField}
+            {rememberField}
 
             <SmartCaptcha />
 
@@ -281,6 +297,7 @@ export function RegisterForm({
           )}
 
           {consentField}
+          {rememberField}
 
           <button
             type="submit"

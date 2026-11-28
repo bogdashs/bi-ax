@@ -144,6 +144,8 @@ const RU: Record<string, string> = {
   /* ── auth ───────────────────────────────────────────────────────────── */
   "your page is where you left it.": "твоя страница там, где ты её оставил.",
   "stay signed in": "оставаться в аккаунте",
+  "remember me": "запомнить меня",
+  "stay signed in for 180 days": "— оставаться в аккаунте 180 дней",
   "logging in…": "входим…",
   "no account yet?": "ещё нет аккаунта?",
   "one page, one link. email and password, then the editor.":
