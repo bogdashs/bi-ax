@@ -513,6 +513,7 @@ const RU: Record<string, string> = {
   "width": "ширина",
   "zoom": "зум",
   "granted": "выдан",
+  "only the bi.ax team can grant this.": "выдаёт только команда bi.ax.",
   "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.":
     "бейджи выдаются автоматически за твою страницу. нажми на полученный, чтобы закрепить — до {max}. если ничего не закреплено, показываются первые четыре.",
   "shown before the page — the click is what lets the browser start your track.":

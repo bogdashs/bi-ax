@@ -7,6 +7,7 @@ const TIER_CLASS: Record<BadgeTier, string> = {
   rare: "border-cyan/35 bg-cyan/10 text-cyan",
   epic: "border-accent/40 bg-accent/10 text-accent",
   legendary: "border-amber-300/40 bg-amber-300/10 text-amber-200",
+  special: "border-violet-300/40 bg-violet-300/10 text-violet-200",
 };
 
 export function BadgeRow({

@@ -4,7 +4,7 @@ import {
   type BiaProfile,
 } from "@/lib/profile";
 
-export type BadgeTier = "common" | "rare" | "epic" | "legendary";
+export type BadgeTier = "common" | "rare" | "epic" | "legendary" | "special";
 
 export type BadgeIconName =
   | "award"
@@ -21,6 +21,7 @@ export type BadgeIconName =
   | "quote"
   | "radar"
   | "rocket"
+  | "shield"
   | "sparkles"
   | "type"
   | "wand";
@@ -31,6 +32,8 @@ export type BadgeDef = {
   description: string;
   icon: BadgeIconName;
   tier: BadgeTier;
+  /** Never earned automatically; an admin has to grant it. */
+  manual?: boolean;
   earned: (profile: BiaProfile) => boolean;
   progress?: (profile: BiaProfile) => { current: number; target: number };
 };
@@ -56,7 +59,26 @@ const viewBadge = (
   }),
 });
 
+const manualBadge = (
+  id: string,
+  label: string,
+  description: string,
+  icon: BadgeIconName,
+): BadgeDef => ({
+  id,
+  label,
+  description,
+  icon,
+  tier: "special",
+  manual: true,
+  earned: () => false,
+});
+
 export const BADGES: BadgeDef[] = [
+  manualBadge("creator", "creator", "made bi.ax", "crown"),
+  manualBadge("admin", "admin", "runs the moderation desk", "shield"),
+  manualBadge("team", "team", "part of the bi.ax team", "sparkles"),
+  manualBadge("beta", "beta", "helped test the closed beta", "rocket"),
   {
     id: "connected",
     label: "connected",
@@ -202,7 +224,8 @@ export function isBadgeGranted(profile: BiaProfile, id: string): boolean {
 }
 
 /**
- * Pinned badges win; otherwise the first four earned badges are shown.
+ * Pinned badges win; otherwise granted badges come first so an admin-granted
+ * badge is visible without the owner having to pin it, then the earned ones.
  * Locked/invalid pins are ignored so saved profiles stay safe.
  */
 export function displayBadges(profile: BiaProfile): BadgeDef[] {
@@ -213,5 +236,10 @@ export function displayBadges(profile: BiaProfile): BadgeDef[] {
     .slice(0, MAX_PINNED_BADGES);
 
   if (pinned.length > 0) return pinned;
-  return earned.slice(0, MAX_PINNED_BADGES);
+
+  const granted = new Set(profile.grantedBadges ?? []);
+  const ordered = [...earned].sort(
+    (a, b) => Number(granted.has(b.id)) - Number(granted.has(a.id)),
+  );
+  return ordered.slice(0, MAX_PINNED_BADGES);
 }

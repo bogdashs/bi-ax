@@ -2886,6 +2886,11 @@ export function Editor({
                               <span className="mt-0.5 block text-[12.5px] leading-relaxed text-faint">
                                 {badge.description}
                               </span>
+                              {!isEarned && badge.manual && (
+                                <span className="mt-1 block text-[11.5px] text-faint/80">
+                                  {t("only the bi.ax team can grant this.")}
+                                </span>
+                              )}
 
                               {progress && !isEarned && (
                                 <span className="mt-2 block">
