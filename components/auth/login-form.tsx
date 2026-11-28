@@ -61,10 +61,7 @@ export function LoginForm() {
           defaultChecked
           className="size-4 shrink-0 accent-[#87fbea]"
         />
-        <span>
-          {t("remember me")}{" "}
-          <span className="text-faint">{t("stay signed in for 180 days")}</span>
-        </span>
+        <span>{t("remember me")}</span>
       </label>
 
       <SmartCaptcha />

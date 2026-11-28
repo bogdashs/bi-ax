@@ -9,6 +9,7 @@ import {
   type ReportReason,
 } from "@/lib/reports";
 import { normalizeUsername, RESERVED_USERNAMES } from "@/lib/username";
+import { requestOrigin } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
 
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const form = isFormPost(request);
 
   const redirect = (path: string) =>
-    NextResponse.redirect(new URL(path, request.url), 303);
+    NextResponse.redirect(new URL(path, requestOrigin(request)), 303);
 
   const limit = rateLimit(
     clientKey(request.headers, "report"),
