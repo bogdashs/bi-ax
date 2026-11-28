@@ -3195,7 +3195,7 @@ export function Editor({
               hueA={profile.hueA}
               containerRef={previewRef}
             />
-            {previewCorner && profile.showPlayer && profile.trackUrl && (
+            {previewCorner && profile.showPlayer && (
               <>
                 {previewCorner === "free" ? (
                   <div

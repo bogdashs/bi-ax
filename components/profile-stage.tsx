@@ -62,9 +62,7 @@ export function ProfileStage({
     profile.playerCorner && profile.playerCorner !== "none"
       ? (profile.playerCorner as Exclude<PlayerCorner, "none">)
       : null;
-  const floatPlayer = Boolean(
-    corner && profile.showPlayer && profile.trackUrl,
-  );
+  const floatPlayer = Boolean(corner && profile.showPlayer);
 
   return (
     <PlayerGateContext.Provider value={gated}>
