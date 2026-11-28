@@ -1,4 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
+import { getProfileModerationByUser } from "@/lib/db/queries";
 import { deleteUpload, openUpload, uploadStream } from "@/lib/uploads";
 
 export const runtime = "nodejs";
@@ -47,7 +48,24 @@ export async function GET(request: Request, context: Context) {
     return new Response("not found", { status: 404 });
   }
 
-  const upload = await openUpload(segments[0], segments[1]);
+  const ownerId = segments[0];
+
+  // A hidden page must not leak its uploads through direct media URLs. The
+  // owner keeps access so the editor can still preview and clear files.
+  try {
+    const moderation = await getProfileModerationByUser(ownerId);
+    if (moderation?.bannedAt || moderation?.suspendedAt) {
+      const user = await getSessionUser();
+      if (user?.id !== ownerId) {
+        return new Response("not found", { status: 404 });
+      }
+    }
+  } catch (error) {
+    // A database hiccup must not break media for every live page.
+    console.error("[media] moderation lookup failed", error);
+  }
+
+  const upload = await openUpload(ownerId, segments[1]);
   if (!upload) {
     return new Response("not found", { status: 404 });
   }

@@ -61,6 +61,7 @@ export default async function HandlePage({ params }: { params: Params }) {
 
   let profile: BiaProfile | null = null;
   let banned = false;
+  let suspended = false;
 
   try {
     // jsonb from an older editor (or a hand-seeded row) may miss newer fields;
@@ -70,14 +71,16 @@ export default async function HandlePage({ params }: { params: Params }) {
       ? mergeProfile({ ...stored.profile, views: stored.views })
       : null;
     banned = Boolean(stored?.bannedAt);
+    suspended = Boolean(stored?.suspendedAt);
   } catch (error) {
     // A database outage should render "still free", not a stack trace.
     console.error("[profile] lookup failed", error);
   }
 
-  // Do not render the payload of a banned page at all — hiding it in CSS would
+  // Do not render the payload of a hidden page at all — hiding it in CSS would
   // still ship the links and media to the visitor.
-  if (banned) return <SuspendedProfile handle={clean} />;
+  if (banned) return <SuspendedProfile handle={clean} state="blocked" />;
+  if (suspended) return <SuspendedProfile handle={clean} state="paused" />;
 
   return (
     <PublicProfile

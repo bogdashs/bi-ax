@@ -69,6 +69,9 @@ export const profiles = pgTable(
     /** Set by an admin; a banned profile renders the suspension page. */
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     banReason: text("ban_reason"),
+    /** Temporarily hidden: the public page pauses, but the account stays live. */
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendReason: text("suspend_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

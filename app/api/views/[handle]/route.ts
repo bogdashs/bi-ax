@@ -86,7 +86,7 @@ export async function POST(
     return NextResponse.json({ views: 0 }, { status: 503 });
   }
 
-  if (!owner || owner.bannedAt) {
+  if (!owner || owner.bannedAt || owner.suspendedAt) {
     return NextResponse.json({ views: 0 }, { status: 404 });
   }
 

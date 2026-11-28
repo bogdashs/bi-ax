@@ -253,6 +253,9 @@ const RU: Record<string, string> = {
   "nobody has taken this name yet.": "это имя пока никто не занял.",
   "this page was suspended for breaking the rules.":
     "эта страница заблокирована за нарушение правил.",
+  "paused": "приостановлена",
+  "this page is temporarily paused. check back later.":
+    "эта страница временно приостановлена. загляни позже.",
   "appeal by email": "обжаловать по почте",
   "report sent": "жалоба отправлена",
   "can't report this": "нельзя пожаловаться",
@@ -304,6 +307,11 @@ const RU: Record<string, string> = {
   "restore it": "восстановить",
   "dismiss": "скрыть",
   "your public page is suspended.": "твоя публичная страница заблокирована.",
+  "your public page is paused.": "твоя публичная страница приостановлена.",
+  "it is hidden from visitors for now.":
+    "сейчас она скрыта от посетителей.",
+  "everything you saved is still here.":
+    "всё, что ты сохранил, на месте.",
   "reason:": "причина:",
   "it broke the rules.": "она нарушила правила.",
   "your data is safe. to appeal, write to":
@@ -504,6 +512,7 @@ const RU: Record<string, string> = {
   "waveform bars": "полосы волны",
   "width": "ширина",
   "zoom": "зум",
+  "granted": "выдан",
   "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.":
     "бейджи выдаются автоматически за твою страницу. нажми на полученный, чтобы закрепить — до {max}. если ничего не закреплено, показываются первые четыре.",
   "shown before the page — the click is what lets the browser start your track.":

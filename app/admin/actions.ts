@@ -13,9 +13,14 @@ import {
 } from "@/lib/auth/admin";
 import {
   banProfileByHandle,
+  grantBadgeByHandle,
+  revokeBadgeByHandle,
   setReportStatus,
+  suspendProfileByHandle,
   unbanProfileByHandle,
+  unsuspendProfileByHandle,
 } from "@/lib/db/queries";
+import { BADGES } from "@/lib/badges";
 
 const HANDLE_RE = /^[a-z0-9-]{3,20}$/;
 const UUID_RE =
@@ -97,6 +102,54 @@ export async function unbanAction(formData: FormData): Promise<void> {
   if (!HANDLE_RE.test(handle)) return;
 
   await unbanProfileByHandle(handle);
+  refresh(handle);
+}
+
+export async function suspendAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  if (!HANDLE_RE.test(handle)) return;
+
+  const reason = String(formData.get("reason") ?? "")
+    .trim()
+    .slice(0, 200);
+
+  await suspendProfileByHandle(handle, reason);
+  refresh(handle);
+}
+
+export async function unsuspendAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  if (!HANDLE_RE.test(handle)) return;
+
+  await unsuspendProfileByHandle(handle);
+  refresh(handle);
+}
+
+export async function grantBadgeAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  const badgeId = String(formData.get("badge") ?? "");
+  if (!HANDLE_RE.test(handle)) return;
+  if (!BADGES.some((badge) => badge.id === badgeId)) return;
+
+  await grantBadgeByHandle(handle, badgeId);
+  refresh(handle);
+}
+
+export async function revokeBadgeAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  const badgeId = String(formData.get("badge") ?? "");
+  if (!HANDLE_RE.test(handle)) return;
+  if (!BADGES.some((badge) => badge.id === badgeId)) return;
+
+  await revokeBadgeByHandle(handle, badgeId);
   refresh(handle);
 }
 

@@ -92,14 +92,14 @@ export default async function ReportPage({
 
   const owner = await getProfileOwner(clean).catch(() => null);
 
-  if (!owner || owner.bannedAt) {
+  if (!owner || owner.bannedAt || owner.suspendedAt) {
     return (
       <Shell>
         <h1 className="mt-10 font-display text-[34px] font-semibold leading-[0.95] tracking-[-0.03em]">
           {t("can't report this")}
         </h1>
         <p className="mt-4 text-[14px] leading-relaxed text-muted">
-          {owner?.bannedAt
+          {owner?.bannedAt || owner?.suspendedAt
             ? t("this page is already unavailable.")
             : t("this page doesn't exist (anymore).")}
         </p>

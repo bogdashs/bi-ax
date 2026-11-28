@@ -105,7 +105,7 @@ export async function POST(request: Request) {
   }
 
   if (!owner) return fail(404, "missing", "unknown page.");
-  if (owner.bannedAt) {
+  if (owner.bannedAt || owner.suspendedAt) {
     return fail(409, "banned", "this page is already unavailable.");
   }
 

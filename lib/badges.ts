@@ -193,7 +193,12 @@ export const BADGES: BadgeDef[] = [
 ];
 
 export function earnedBadges(profile: BiaProfile): BadgeDef[] {
-  return BADGES.filter((badge) => badge.earned(profile));
+  const granted = new Set(profile.grantedBadges ?? []);
+  return BADGES.filter((badge) => badge.earned(profile) || granted.has(badge.id));
+}
+
+export function isBadgeGranted(profile: BiaProfile, id: string): boolean {
+  return (profile.grantedBadges ?? []).includes(id);
 }
 
 /**

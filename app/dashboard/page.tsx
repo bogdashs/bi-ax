@@ -19,7 +19,12 @@ export default async function DashboardPage() {
 
   const t = await getTr();
   let profile = null;
-  let ban = { bannedAt: null as Date | null, banReason: null as string | null };
+  let ban = {
+    bannedAt: null as Date | null,
+    banReason: null as string | null,
+    suspendedAt: null as Date | null,
+    suspendReason: null as string | null,
+  };
 
   try {
     profile = await getProfileForUser(user.id);
@@ -50,6 +55,20 @@ export default async function DashboardPage() {
                 {ABUSE_EMAIL}
               </a>
               .
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!ban.bannedAt && ban.suspendedAt && (
+        <div className="mx-auto w-full max-w-[1280px] px-5 pt-4">
+          <div className="rounded-[16px] border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-[12.5px] leading-relaxed text-ink/85">
+            <p className="font-semibold">{t("your public page is paused.")}</p>
+            <p className="mt-0.5 text-muted">
+              {ban.suspendReason
+                ? `${t("reason:")} ${ban.suspendReason}`
+                : t("it is hidden from visitors for now.")}{" "}
+              {t("everything you saved is still here.")}
             </p>
           </div>
         </div>

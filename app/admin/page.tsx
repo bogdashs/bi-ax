@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { AdminUnlock } from "@/components/admin-unlock";
 import {
   banAction,
+  grantBadgeAction,
   lockAdminAction,
   reportStatusAction,
+  revokeBadgeAction,
+  suspendAction,
   unbanAction,
+  unsuspendAction,
 } from "./actions";
+import { BADGES } from "@/lib/badges";
 import { getAdminUser, isAdminUnlocked } from "@/lib/auth/admin";
 import {
   listOpenReports,
@@ -30,6 +35,12 @@ const BTN =
 
 const BTN_DANGER =
   "rounded-full border border-err/40 bg-err/10 px-3.5 py-2 text-[12px] font-medium text-err transition-colors hover:bg-err/20";
+
+const BTN_WARN =
+  "rounded-full border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-[12px] font-medium text-amber-300 transition-colors hover:bg-amber-400/20";
+
+const FIELD =
+  "min-w-0 flex-1 rounded-full border border-line bg-[#0b1220]/70 px-3.5 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-faint/70 focus:border-accent/50 sm:w-[190px]";
 
 export default async function AdminPage() {
   const admin = await getAdminUser();
@@ -61,6 +72,10 @@ export default async function AdminPage() {
   }
 
   const banned = profiles.filter((profile) => profile.bannedAt).length;
+  const suspended = profiles.filter(
+    (profile) => !profile.bannedAt && profile.suspendedAt,
+  ).length;
+  const live = profiles.length - banned - suspended;
 
   return (
     <main className="mx-auto w-full max-w-[980px] px-5 py-10">
@@ -93,14 +108,15 @@ export default async function AdminPage() {
       <h1 className="mt-10 font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.03em]">
         moderation
       </h1>
-      <p className="mt-3 max-w-[560px] text-[13.5px] leading-relaxed text-muted">
-        ban a page to replace it with &quot;unavailable&quot;; the account and
-        its files stay in the database, so unbanning restores everything.
-        reports land here the moment someone hits &quot;report&quot;.
+      <p className="mt-3 max-w-[620px] text-[13.5px] leading-relaxed text-muted">
+        pause hides a page temporarily but keeps its files reachable; block
+        replaces the page and stops its uploads from being served as well.
+        unpause and unblock restore everything, and badge grants are separate
+        from the ones a page earns itself.
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
-        {profiles.length} pages · {banned} banned · {reports.length} open
-        reports
+        {profiles.length} pages · {live} live · {suspended} paused · {banned}{" "}
+        blocked · {reports.length} open reports
       </p>
 
       {failed && (
@@ -206,7 +222,15 @@ export default async function AdminPage() {
           </p>
         ) : (
           <div className="mt-3 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white/5">
-            {profiles.map((profile) => (
+            {profiles.map((profile) => {
+              const grantedIds = (profile.data.grantedBadges ?? []).filter(
+                (id) => BADGES.some((badge) => badge.id === id),
+              );
+              const availableBadges = BADGES.filter(
+                (badge) => !grantedIds.includes(badge.id),
+              );
+
+              return (
               <div key={profile.userId} className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
                   <div className="min-w-0">
@@ -220,7 +244,11 @@ export default async function AdminPage() {
                       </Link>
                       {profile.bannedAt ? (
                         <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
-                          banned
+                          blocked
+                        </span>
+                      ) : profile.suspendedAt ? (
+                        <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
+                          paused
                         </span>
                       ) : (
                         <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ok">
@@ -244,47 +272,157 @@ export default async function AdminPage() {
 
                     {profile.bannedAt && (
                       <p className="mt-1 text-[12px] text-err/90">
-                        banned {WHEN.format(profile.bannedAt)}
+                        blocked {WHEN.format(profile.bannedAt)}
                         {profile.banReason ? ` — ${profile.banReason}` : ""}
+                      </p>
+                    )}
+                    {!profile.bannedAt && profile.suspendedAt && (
+                      <p className="mt-1 text-[12px] text-amber-300/90">
+                        paused {WHEN.format(profile.suspendedAt)}
+                        {profile.suspendReason
+                          ? ` — ${profile.suspendReason}`
+                          : ""}
                       </p>
                     )}
                   </div>
 
-                  {profile.bannedAt ? (
-                    <form action={unbanAction}>
-                      <input
-                        type="hidden"
-                        name="handle"
-                        value={profile.handle}
-                      />
-                      <button type="submit" className={BTN}>
-                        unban
-                      </button>
-                    </form>
-                  ) : (
-                    <form
-                      action={banAction}
-                      className="flex w-full items-center gap-2 sm:w-auto"
-                    >
-                      <input
-                        type="hidden"
-                        name="handle"
-                        value={profile.handle}
-                      />
-                      <input
-                        name="reason"
-                        maxLength={200}
-                        placeholder="reason (optional)"
-                        className="min-w-0 flex-1 rounded-full border border-line bg-[#0b1220]/70 px-3.5 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-faint/70 focus:border-accent/50 sm:w-[200px]"
-                      />
-                      <button type="submit" className={BTN_DANGER}>
-                        ban
-                      </button>
-                    </form>
-                  )}
+                  <div className="w-full space-y-2 sm:w-auto sm:min-w-[260px]">
+                    {profile.bannedAt ? (
+                      <form action={unbanAction}>
+                        <input
+                          type="hidden"
+                          name="handle"
+                          value={profile.handle}
+                        />
+                        <button type="submit" className={BTN}>
+                          unblock
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        {profile.suspendedAt ? (
+                          <form action={unsuspendAction}>
+                            <input
+                              type="hidden"
+                              name="handle"
+                              value={profile.handle}
+                            />
+                            <button type="submit" className={BTN_WARN}>
+                              restore page
+                            </button>
+                          </form>
+                        ) : (
+                          <form
+                            action={suspendAction}
+                            className="flex items-center gap-2"
+                          >
+                            <input
+                              type="hidden"
+                              name="handle"
+                              value={profile.handle}
+                            />
+                            <input
+                              name="reason"
+                              maxLength={200}
+                              placeholder="pause reason (optional)"
+                              className={FIELD}
+                            />
+                            <button type="submit" className={BTN_WARN}>
+                              pause
+                            </button>
+                          </form>
+                        )}
+
+                        <form
+                          action={banAction}
+                          className="flex items-center gap-2"
+                        >
+                          <input
+                            type="hidden"
+                            name="handle"
+                            value={profile.handle}
+                          />
+                          <input
+                            name="reason"
+                            maxLength={200}
+                            placeholder="block reason (optional)"
+                            className={FIELD}
+                          />
+                          <button type="submit" className={BTN_DANGER}>
+                            block
+                          </button>
+                        </form>
+                      </>
+                    )}
+
+                    <details className="rounded-[14px] border border-line bg-[#0b1220]/40 px-3 py-2">
+                      <summary className="cursor-pointer text-[12px] text-muted">
+                        badges · {grantedIds.length} granted by admin
+                      </summary>
+
+                      {grantedIds.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {grantedIds.map((id) => {
+                            const badge = BADGES.find((item) => item.id === id);
+                            if (!badge) return null;
+                            return (
+                              <form key={id} action={revokeBadgeAction}>
+                                <input
+                                  type="hidden"
+                                  name="handle"
+                                  value={profile.handle}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="badge"
+                                  value={id}
+                                />
+                                <button
+                                  type="submit"
+                                  title="revoke"
+                                  className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent transition-colors hover:bg-accent/20"
+                                >
+                                  {badge.label}
+                                  <span aria-hidden="true">×</span>
+                                </button>
+                              </form>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {availableBadges.length > 0 ? (
+                        <form
+                          action={grantBadgeAction}
+                          className="mt-2 flex items-center gap-2"
+                        >
+                          <input
+                            type="hidden"
+                            name="handle"
+                            value={profile.handle}
+                          />
+                          <select name="badge" className={FIELD}>
+                            {availableBadges.map((badge) => (
+                              <option key={badge.id} value={badge.id}>
+                                {badge.label} · {badge.tier}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="submit" className={BTN}>
+                            grant
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="mt-2 text-[11.5px] text-faint">
+                          every badge is already granted.
+                        </p>
+                      )}
+                    </details>
+                  </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

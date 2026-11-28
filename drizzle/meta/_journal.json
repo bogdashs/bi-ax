@@ -50,6 +50,13 @@
       "when": 1795884980363,
       "tag": "0006_mute_mordo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795888717071,
+      "tag": "0007_colossal_celestials",
+      "breakpoints": true
     }
   ]
 }

@@ -2808,7 +2808,10 @@ export function Editor({
 
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {BADGES.map((badge) => {
-                      const isEarned = badge.earned(profile);
+                      const isGranted = (profile.grantedBadges ?? []).includes(
+                        badge.id,
+                      );
+                      const isEarned = isGranted || badge.earned(profile);
                       const isPinned =
                         profile.pinnedBadges?.includes(badge.id) ?? false;
                       const progress = badge.progress?.(profile);
@@ -2867,6 +2870,11 @@ export function Editor({
                                     className="size-3.5 text-accent"
                                     strokeWidth={2.6}
                                   />
+                                )}
+                                {isGranted && (
+                                  <span className="rounded-full border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-accent">
+                                    {t("granted")}
+                                  </span>
                                 )}
                                 {!isEarned && (
                                   <Lock

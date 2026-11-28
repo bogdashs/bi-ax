@@ -156,6 +156,9 @@ export type ProfileLookup = {
   /** Set by an admin; the public page must not render the profile then. */
   bannedAt: Date | null;
   banReason: string | null;
+  /** Lighter than a ban: hidden temporarily, still counted as an account. */
+  suspendedAt: Date | null;
+  suspendReason: string | null;
   /** Owner and the authoritative server-side view counter. */
   userId: string;
   views: number;
@@ -171,6 +174,8 @@ export async function getProfileByHandle(
       views: profiles.views,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
+      suspendedAt: profiles.suspendedAt,
+      suspendReason: profiles.suspendReason,
     })
     .from(profiles)
     .where(eq(profiles.handle, handle))
@@ -183,6 +188,8 @@ export async function getProfileByHandle(
     profile: row.data,
     bannedAt: row.bannedAt,
     banReason: row.banReason,
+    suspendedAt: row.suspendedAt,
+    suspendReason: row.suspendReason,
     userId: row.userId,
     views: row.views,
   };
@@ -304,12 +311,19 @@ export async function saveProfileForUser(
   handle: string,
   data: BiaProfile,
 ): Promise<void> {
+  const payload = JSON.stringify({ ...data, handle });
   await db()
     .insert(profiles)
     .values({ userId, handle, data: { ...data, handle } })
     .onConflictDoUpdate({
       target: profiles.userId,
-      set: { handle, data: { ...data, handle }, updatedAt: new Date() },
+      set: {
+        handle,
+        // Badge grants are admin-owned. Keep the stored array instead of the
+        // editor's copy (which may be stale) without clobbering the design.
+        data: sql`jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb))`,
+        updatedAt: new Date(),
+      },
     });
 }
 
@@ -390,28 +404,66 @@ export async function deleteExpiredSessions(now: Date): Promise<void> {
 export type ProfileBan = {
   bannedAt: Date | null;
   banReason: string | null;
+  suspendedAt: Date | null;
+  suspendReason: string | null;
 };
 
 export async function getProfileBanForUser(
   userId: string,
 ): Promise<ProfileBan> {
   const rows = await db()
-    .select({ bannedAt: profiles.bannedAt, banReason: profiles.banReason })
+    .select({
+      bannedAt: profiles.bannedAt,
+      banReason: profiles.banReason,
+      suspendedAt: profiles.suspendedAt,
+      suspendReason: profiles.suspendReason,
+    })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
-  return rows[0] ?? { bannedAt: null, banReason: null };
+  return (
+    rows[0] ?? {
+      bannedAt: null,
+      banReason: null,
+      suspendedAt: null,
+      suspendReason: null,
+    }
+  );
 }
 
 /** Used by the report endpoint: reports only apply to a real, live page. */
 export async function getProfileOwner(
   handle: string,
-): Promise<{ userId: string; bannedAt: Date | null } | null> {
+): Promise<{
+  userId: string;
+  bannedAt: Date | null;
+  suspendedAt: Date | null;
+} | null> {
   const rows = await db()
-    .select({ userId: profiles.userId, bannedAt: profiles.bannedAt })
+    .select({
+      userId: profiles.userId,
+      bannedAt: profiles.bannedAt,
+      suspendedAt: profiles.suspendedAt,
+    })
     .from(profiles)
     .where(eq(profiles.handle, handle))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+
+/** Media route guard: hidden pages must not serve their uploads publicly. */
+export async function getProfileModerationByUser(
+  userId: string,
+): Promise<{ bannedAt: Date | null; suspendedAt: Date | null } | null> {
+  const rows = await db()
+    .select({
+      bannedAt: profiles.bannedAt,
+      suspendedAt: profiles.suspendedAt,
+    })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
     .limit(1);
 
   return rows[0] ?? null;
@@ -433,6 +485,10 @@ export type AdminProfile = {
   email: string;
   bannedAt: Date | null;
   banReason: string | null;
+  suspendedAt: Date | null;
+  suspendReason: string | null;
+  /** JSON payload, needed for the admin-granted badges. */
+  data: BiaProfile;
   updatedAt: Date;
 };
 
@@ -444,6 +500,9 @@ export async function listProfilesForAdmin(): Promise<AdminProfile[]> {
       email: users.email,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
+      suspendedAt: profiles.suspendedAt,
+      suspendReason: profiles.suspendReason,
+      data: profiles.data,
       updatedAt: profiles.updatedAt,
     })
     .from(profiles)
@@ -477,7 +536,8 @@ export async function listOpenReports(): Promise<AdminReport[]> {
 
 /**
  * Bans a page by handle and closes its open reports in the same transaction.
- * The account keeps working, the public page stops rendering.
+ * The account keeps working, the public page stops rendering and its uploads
+ * stop being served to visitors.
  */
 export async function banProfileByHandle(
   handle: string,
@@ -486,7 +546,13 @@ export async function banProfileByHandle(
   return db().transaction(async (tx) => {
     const rows = await tx
       .update(profiles)
-      .set({ bannedAt: new Date(), banReason: reason || null })
+      .set({
+        bannedAt: new Date(),
+        banReason: reason || null,
+        // A ban supersedes a pause; keeping both would make the UI ambiguous.
+        suspendedAt: null,
+        suspendReason: null,
+      })
       .where(eq(profiles.handle, handle))
       .returning({ userId: profiles.userId });
 
@@ -505,6 +571,86 @@ export async function unbanProfileByHandle(handle: string): Promise<boolean> {
   const rows = await db()
     .update(profiles)
     .set({ bannedAt: null, banReason: null })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+export async function suspendProfileByHandle(
+  handle: string,
+  reason: string,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({ suspendedAt: new Date(), suspendReason: reason || null })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+export async function unsuspendProfileByHandle(
+  handle: string,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({ suspendedAt: null, suspendReason: null })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+/** Admin badge grants live in the profile payload; they are server-owned. */
+export async function grantBadgeByHandle(
+  handle: string,
+  badgeId: string,
+): Promise<boolean> {
+  // Do the merge in SQL: a read-modify-write here could overwrite a design
+  // change the owner saved at the same moment.
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(
+        ${profiles.data},
+        '{grantedBadges}',
+        (
+          select coalesce(jsonb_agg(distinct v), '[]'::jsonb)
+          from jsonb_array_elements_text(
+            coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb)
+              || to_jsonb(${badgeId}::text)
+          ) as t(v)
+        )
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+export async function revokeBadgeByHandle(
+  handle: string,
+  badgeId: string,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(
+        ${profiles.data},
+        '{grantedBadges}',
+        (
+          select coalesce(jsonb_agg(v), '[]'::jsonb)
+          from jsonb_array_elements_text(
+            coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb)
+          ) as t(v)
+          where v <> ${badgeId}
+        )
+      )`,
+      updatedAt: new Date(),
+    })
     .where(eq(profiles.handle, handle))
     .returning({ userId: profiles.userId });
 

@@ -74,6 +74,8 @@ export type BiaProfile = {
   showViews: boolean;
   /** Badge ids pinned to the card. Empty = show the top earned badges. */
   pinnedBadges: string[];
+  /** Badge ids granted by an admin. Server-owned: the editor never edits it. */
+  grantedBadges: string[];
 
   // — card composition —
   linkStyle: LinkStyle;
@@ -394,6 +396,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   bgEffect: "none",
   showViews: true,
   pinnedBadges: [],
+  grantedBadges: [],
 
   linkStyle: "auto",
   cursorHue: -1,
@@ -498,6 +501,11 @@ export function mergeProfile(raw: unknown): BiaProfile {
     pinnedBadges: Array.isArray(value.pinnedBadges)
       ? value.pinnedBadges
       : DEFAULT_PROFILE.pinnedBadges,
+    grantedBadges: Array.isArray(value.grantedBadges)
+      ? value.grantedBadges.filter(
+          (id): id is string => typeof id === "string",
+        )
+      : DEFAULT_PROFILE.grantedBadges,
     customFont:
       typeof value.customFont === "string"
         ? value.customFont
