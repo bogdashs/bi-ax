@@ -245,12 +245,6 @@ export default function PrivacyPage() {
         Электронная почта:{" "}
         <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>
       </p>
-
-      <p className="legal-note">
-        Это рабочий шаблон, подготовленный по фактическому устройству сервиса.
-        Перед публикацией его должен проверить юрист, а реквизиты оператора и
-        место размещения серверов — заполнить владелец.
-      </p>
     </LegalPage>
   );
 }

@@ -199,11 +199,6 @@ export default function TermsPage() {
         Электронная почта:{" "}
         <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>
       </p>
-
-      <p className="legal-note">
-        Это рабочий шаблон, а не юридическая консультация. Перед публикацией
-        проверьте текст у юриста и заполните реквизиты оператора.
-      </p>
     </LegalPage>
   );
 }
