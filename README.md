@@ -141,8 +141,8 @@ this with object storage later.
 
 Badges are derived from the current profile in `lib/badges.ts` — there is no
 badge database. View milestones (50, 500, 5k, 50k) use `views`, which is the
-real server-side counter (`profiles.views`), incremented once per visitor per
-day through `/api/views/<handle>`.
+real server-side counter (`profiles.views` for accounts, `demo_views` for the
+seeded demo pages), incremented once per visitor per day.
 
 ## Media
 

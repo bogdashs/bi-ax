@@ -2,6 +2,7 @@ import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { BiaProfile } from "@/lib/profile";
 import { db } from "./client";
 import {
+  demoViews,
   emailCodes,
   profiles,
   profileViews,
@@ -299,6 +300,45 @@ export async function saveProfileForUser(
       target: profiles.userId,
       set: { handle, data: { ...data, handle }, updatedAt: new Date() },
     });
+}
+
+export async function getDemoViewCount(slug: string): Promise<number> {
+  const rows = await db()
+    .select({ views: sql<number>`count(*)::int` })
+    .from(demoViews)
+    .where(eq(demoViews.slug, slug));
+  return rows[0]?.views ?? 0;
+}
+
+/** One grouped query for the landing page's five demo cards. */
+export async function getDemoViewCounts(): Promise<Record<string, number>> {
+  const rows = await db()
+    .select({
+      slug: demoViews.slug,
+      views: sql<number>`count(*)::int`,
+    })
+    .from(demoViews)
+    .groupBy(demoViews.slug);
+
+  return Object.fromEntries(rows.map((row) => [row.slug, row.views]));
+}
+
+/** Same daily dedupe as profiles; demo pages have no account row. */
+export async function recordDemoView(input: {
+  slug: string;
+  visitorKey: string;
+  day: string;
+}): Promise<number> {
+  await db()
+    .insert(demoViews)
+    .values({
+      slug: input.slug,
+      visitorKey: input.visitorKey,
+      viewedOn: input.day,
+    })
+    .onConflictDoNothing();
+
+  return getDemoViewCount(input.slug);
 }
 
 /** True when a unique constraint was violated (email or handle). */

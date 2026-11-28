@@ -235,7 +235,7 @@ export function LandingPlayground() {
 
             <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[10.5px] text-faint">
               <span className="inline-flex items-center gap-1.5">
-                <Eye className="size-3" strokeWidth={2} /> 1.2K {t("views")}
+                <Eye className="size-3" strokeWidth={2} /> 0 {t("views")}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Link2 className="size-3" strokeWidth={2} /> 2 {t("links")}

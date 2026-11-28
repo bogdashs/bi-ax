@@ -12,7 +12,7 @@ import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
 import { DEMOS } from "@/lib/demos";
-import { getPublicStats } from "@/lib/db/queries";
+import { getDemoViewCounts, getPublicStats } from "@/lib/db/queries";
 import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
@@ -31,11 +31,18 @@ export default async function HomePage() {
     console.error("[landing] stats lookup failed", error);
   }
 
+  let demoViews: Record<string, number> = {};
+  try {
+    demoViews = await getDemoViewCounts();
+  } catch (error) {
+    console.error("[landing] demo views lookup failed", error);
+  }
+
   const STATS = [
     { value: stats.pages, label: t("pages made") },
     { value: stats.links, label: t("links added") },
     { value: stats.views, label: t("profile views") },
-    { value: 10, label: tr(locale, "layouts (stat)") },
+    { value: 10, label: t("layouts") },
   ];
 
   const STEPS = [
@@ -167,7 +174,7 @@ export default async function HomePage() {
               className="pointer-events-none absolute size-[360px] rounded-full bg-accent/20 blur-[120px]"
             />
 
-            <HeroShowcase />
+            <HeroShowcase demoViews={demoViews} />
           </div>
         </section>
 

@@ -86,7 +86,7 @@ const TABS = [
   { id: "colors", label: "colors" },
   { id: "background", label: "background" },
   { id: "player", label: "player" },
-  { id: "links", label: "links tab" },
+  { id: "links", label: "links" },
   { id: "card", label: "card" },
   { id: "badges", label: "badges" },
   { id: "page", label: "page" },
@@ -1139,7 +1139,11 @@ export function Editor({
                         : "text-muted hover:bg-white/10 hover:text-ink"
                     }`}
                   >
-                    {t(item.label)}
+                    {item.id === "links"
+                      ? locale === "ru"
+                        ? "ссылки"
+                        : "links"
+                      : t(item.label)}
                   </button>
                 );
               })}

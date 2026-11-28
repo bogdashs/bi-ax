@@ -43,6 +43,13 @@
       "when": 1795884248385,
       "tag": "0005_minor_siren",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795884980363,
+      "tag": "0006_mute_mordo",
+      "breakpoints": true
     }
   ]
 }

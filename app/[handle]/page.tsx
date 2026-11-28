@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ProfileStage } from "@/components/profile-stage";
 import { PublicProfile } from "@/components/public-profile";
 import { SuspendedProfile } from "@/components/suspended-profile";
+import { getDemoViewCount, getProfileByHandle } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
-import { getProfileByHandle } from "@/lib/db/queries";
 import {
   mergeProfile,
   toBiaProfile,
@@ -42,7 +41,18 @@ export default async function HandlePage({ params }: { params: Params }) {
   // Demo names are owned by the platform and always win.
   const demo = getDemo(clean);
   if (demo) {
-    return <ProfileStage profile={toBiaProfile(demo)} />;
+    let views = 0;
+    try {
+      views = await getDemoViewCount(demo.slug);
+    } catch (error) {
+      console.error("[profile] demo view count failed", error);
+    }
+    return (
+      <PublicProfile
+        handle={clean}
+        profile={{ ...toBiaProfile(demo), views }}
+      />
+    );
   }
 
   if (!/^[a-z0-9-]{3,20}$/.test(clean) || RESERVED_USERNAMES.has(clean)) {

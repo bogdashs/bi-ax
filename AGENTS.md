@@ -79,7 +79,9 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - `profile.views` is real: the public page POSTs to `/api/views/<handle>`, the
   server stores one `profile_views` row per salted IP+UA hash per day and
   increments `profiles.views` only for new rows. The owner does not increment.
-  There is no local boost any more (`lib/views.ts` was removed).
+  Seeded demos are counted the same way in `demo_views`; `lib/demos.ts` stores
+  no view numbers any more. There is no local boost (`lib/views.ts` was
+  removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
 - UI language lives in the `biax_locale` cookie (`lib/i18n.ts`): English is the

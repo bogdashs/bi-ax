@@ -68,7 +68,6 @@ const RU: Record<string, string> = {
   "pages made": "страниц создано",
   "links added": "ссылок добавлено",
   "profile views": "просмотров профиля",
-  "layouts (stat)": "макетов",
   "pick a name": "выбери имя",
   "type it, we check it live.": "введи — проверим на лету.",
   "make it yours": "сделай своим",
@@ -509,7 +508,6 @@ const RU: Record<string, string> = {
   "black": "чёрная",
   "this is an official demo page — email us instead.":
     "это официальная демо-страница — напиши нам на почту.",
-  "links tab": "ссылки",
   "avatar on": "аватар вкл",
   "avatar hidden": "аватар скрыт",
   "looks good": "выглядит хорошо",

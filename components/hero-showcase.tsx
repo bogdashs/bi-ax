@@ -6,7 +6,11 @@ import { useTr } from "@/components/locale-provider";
 import { DEMOS } from "@/lib/demos";
 import { toBiaProfile, TRACK_PRESET } from "@/lib/profile";
 
-export function HeroShowcase() {
+export function HeroShowcase({
+  demoViews = {},
+}: {
+  demoViews?: Record<string, number>;
+}) {
   const t = useTr();
   const [index, setIndex] = useState(0);
   const demo = DEMOS[index] ?? DEMOS[0];
@@ -15,8 +19,9 @@ export function HeroShowcase() {
       ...toBiaProfile(demo),
       trackUrl: TRACK_PRESET,
       trackTitle: t("night drive — demo loop"),
+      views: demoViews[demo.slug] ?? 0,
     }),
-    [demo, t],
+    [demo, demoViews, t],
   );
 
   return (

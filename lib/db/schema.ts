@@ -107,6 +107,31 @@ export const profileViews = pgTable(
 );
 
 /**
+ * Same daily-dedupe idea as `profileViews`, but for the seeded demo pages,
+ * which have no account row. One row per visitor per demo per day.
+ */
+export const demoViews = pgTable(
+  "demo_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    visitorKey: text("visitor_key").notNull(),
+    viewedOn: date("viewed_on").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("demo_views_unique_idx").on(
+      table.slug,
+      table.visitorKey,
+      table.viewedOn,
+    ),
+    index("demo_views_slug_idx").on(table.slug),
+  ],
+);
+
+/**
  * Short-lived email codes. The code itself is never stored: `code_hash` is an
  * argon2id hash of the six digits, and `attempts` caps guessing.
  */
@@ -169,3 +194,4 @@ export type ProfileRow = typeof profiles.$inferSelect;
 export type ReportRow = typeof reports.$inferSelect;
 export type EmailCodeRow = typeof emailCodes.$inferSelect;
 export type ProfileViewRow = typeof profileViews.$inferSelect;
+export type DemoViewRow = typeof demoViews.$inferSelect;

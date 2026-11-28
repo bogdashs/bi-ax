@@ -3,10 +3,13 @@ import { NextResponse } from "next/server";
 import { clientIp, clientKey, rateLimit } from "@/lib/auth/rate-limit";
 import { getSessionUser } from "@/lib/auth/session";
 import {
+  getDemoViewCount,
   getProfileOwner,
   getProfileViewCount,
+  recordDemoView,
   recordProfileView,
 } from "@/lib/db/queries";
+import { getDemo } from "@/lib/demos";
 import { normalizeUsername } from "@/lib/username";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +17,10 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ handle: string }>;
 
 /**
- * Real view counter. One row per visitor per profile per day; the visitor key
- * is a salted hash, so neither IP nor user agent is ever written to the DB.
- * The owner and banned pages do not increment anything.
+ * Real view counter. One row per visitor per page per day; the visitor key is
+ * a salted hash, so neither IP nor user agent is ever written to the DB. The
+ * owner of a profile does not increment it, and banned pages do not either.
+ * The same endpoint also counts the seeded demo pages.
  */
 export async function POST(
   request: Request,
@@ -44,6 +48,36 @@ export async function POST(
     );
   }
 
+  const day = new Date().toISOString().slice(0, 10);
+  const salt =
+    process.env.VIEW_HASH_SALT ??
+    process.env.SMARTCAPTCHA_SERVER_KEY ??
+    "biax-view-v1";
+  const visitorKey = createHash("sha256")
+    .update(
+      `${day}|${clientIp(request.headers)}|${request.headers.get("user-agent") ?? ""}|${salt}`,
+    )
+    .digest("hex");
+
+  // Seeded demo pages have no profile row; count them in demo_views.
+  const demo = getDemo(handle);
+  if (demo) {
+    try {
+      const views = await recordDemoView({
+        slug: demo.slug,
+        visitorKey,
+        day,
+      });
+      return NextResponse.json(
+        { views },
+        { headers: { "cache-control": "no-store" } },
+      );
+    } catch (error) {
+      console.error("[views] could not record a demo view", error);
+      return NextResponse.json({ views: 0 }, { status: 503 });
+    }
+  }
+
   let owner: Awaited<ReturnType<typeof getProfileOwner>> = null;
   try {
     owner = await getProfileOwner(handle);
@@ -66,17 +100,6 @@ export async function POST(
       return NextResponse.json({ views: 0 });
     }
   }
-
-  const day = new Date().toISOString().slice(0, 10);
-  const salt =
-    process.env.VIEW_HASH_SALT ??
-    process.env.SMARTCAPTCHA_SERVER_KEY ??
-    "biax-view-v1";
-  const visitorKey = createHash("sha256")
-    .update(
-      `${day}|${clientIp(request.headers)}|${request.headers.get("user-agent") ?? ""}|${salt}`,
-    )
-    .digest("hex");
 
   try {
     const views = await recordProfileView({
