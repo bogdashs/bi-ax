@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Preferences } from "@/components/preferences";
+import { getSessionUser } from "@/lib/auth/session";
+import { getHandleForUser } from "@/lib/db/queries";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
 
@@ -12,6 +14,16 @@ const NAV = [
 export async function SiteHeader() {
   const locale = await getLocale();
   const t = (text: string) => tr(locale, text);
+
+  const user = await getSessionUser();
+  let handle: string | null = null;
+  if (user) {
+    try {
+      handle = await getHandleForUser(user.id);
+    } catch {
+      /* a header must not break because of a database hiccup */
+    }
+  }
 
   return (
     <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">
@@ -37,18 +49,43 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1.5">
           <Preferences locale={locale} className="mr-1" />
-          <Link
-            href="/login"
-            className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
-          >
-            {t("log in")}
-          </Link>
-          <Link
-            href="/login"
-            className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
-          >
-            {t("claim yours")}
-          </Link>
+          {user ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
+              >
+                {handle ? `@${handle}` : t("my page")}
+              </Link>
+              <a
+                href="/api/logout"
+                className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
+              >
+                {t("log out")}
+              </a>
+              <Link
+                href="/dashboard"
+                className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                {t("my page")}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
+              >
+                {t("log in")}
+              </Link>
+              <Link
+                href="/login"
+                className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                {t("claim yours")}
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

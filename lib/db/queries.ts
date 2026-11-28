@@ -201,6 +201,17 @@ export async function getProfileForUser(
   return row ? { ...row.data, views: row.views } : null;
 }
 
+/** Cheap header lookup: just the public handle for a signed-in account. */
+export async function getHandleForUser(userId: string): Promise<string | null> {
+  const rows = await db()
+    .select({ handle: profiles.handle })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+
+  return rows[0]?.handle ?? null;
+}
+
 /** Authoritative public counter (the jsonb `views` field is legacy). */
 export async function getProfileViewCount(userId: string): Promise<number> {
   const rows = await db()

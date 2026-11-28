@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { RegisterForm } from "@/components/auth/register-form";
 import { Preferences } from "@/components/preferences";
+import { getSessionUser } from "@/lib/auth/session";
 import { tr } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { emailMode } from "@/lib/mail/config";
@@ -14,6 +16,9 @@ export default async function RegisterPage({
   searchParams: Promise<{ u?: string }>;
 }) {
   const { u } = await searchParams;
+  // Registering again while signed in would only create a second account.
+  if (await getSessionUser()) redirect("/dashboard");
+
   const preset = typeof u === "string" ? normalizeUsername(u) : "";
   // Prefill only values that pass the local rules; the field re-checks anyway.
   const defaultHandle =

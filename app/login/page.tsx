@@ -1,12 +1,17 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { Preferences } from "@/components/preferences";
+import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
 
 export const metadata = { title: "log in" };
 
 export default async function LoginPage() {
+  // Already signed in? No reason to show the form again.
+  if (await getSessionUser()) redirect("/dashboard");
+
   const locale = await getLocale();
   const t = (text: string) => tr(locale, text);
 
