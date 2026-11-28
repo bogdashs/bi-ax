@@ -12,6 +12,7 @@ import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
 import { DEMOS } from "@/lib/demos";
+import { getPublicStats } from "@/lib/db/queries";
 import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
@@ -22,10 +23,18 @@ export default async function HomePage() {
   const locale = await getLocale();
   const t = (text: string) => tr(locale, text);
 
+  // Real counters from Postgres. The landing must never invent numbers.
+  let stats = { pages: 0, links: 0, views: 0 };
+  try {
+    stats = await getPublicStats();
+  } catch (error) {
+    console.error("[landing] stats lookup failed", error);
+  }
+
   const STATS = [
-    { value: 1240, label: t("pages made") },
-    { value: 8900, label: t("links added") },
-    { value: 46000, label: t("profile views") },
+    { value: stats.pages, label: t("pages made") },
+    { value: stats.links, label: t("links added") },
+    { value: stats.views, label: t("profile views") },
     { value: 10, label: tr(locale, "layouts (stat)") },
   ];
 
@@ -132,7 +141,7 @@ export default async function HomePage() {
                 ))}
               </div>
               <p className="text-[13px] text-muted">
-                <CountUp to={1240} /> {t("pages already made")}
+                <CountUp to={stats.pages} /> {t("pages already made")}
               </p>
             </div>
           </div>

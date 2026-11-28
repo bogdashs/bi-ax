@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { BiaProfile } from "@/lib/profile";
 import { db } from "./client";
 import {
@@ -209,6 +209,29 @@ export async function getProfileViewCount(userId: string): Promise<number> {
     .limit(1);
 
   return rows[0]?.views ?? 0;
+}
+
+export type PublicStats = {
+  /** Live (non-banned) profile pages. */
+  pages: number;
+  /** Links across those pages. */
+  links: number;
+  /** Sum of the real server-side view counters. */
+  views: number;
+};
+
+/** Landing-page numbers. Never fabricated: they come from the same rows. */
+export async function getPublicStats(): Promise<PublicStats> {
+  const rows = await db()
+    .select({
+      pages: sql<number>`count(*)::int`,
+      links: sql<number>`coalesce(sum(jsonb_array_length(${profiles.data} -> 'links')), 0)::int`,
+      views: sql<number>`coalesce(sum(${profiles.views}), 0)::int`,
+    })
+    .from(profiles)
+    .where(isNull(profiles.bannedAt));
+
+  return rows[0] ?? { pages: 0, links: 0, views: 0 };
 }
 
 /**
