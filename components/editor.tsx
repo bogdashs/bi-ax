@@ -664,7 +664,15 @@ export function Editor({
   }
 
   function applyLook(look: LookPreset) {
-    commit({ ...profileRef.current, ...look.patch });
+    const current = profileRef.current;
+    // A look restyles the card, but it must not silently drop the font the
+    // owner uploaded — that is content, not part of the preset.
+    const keepCustomFont = current.font === "custom" && Boolean(current.customFont);
+    commit({
+      ...current,
+      ...look.patch,
+      ...(keepCustomFont ? { font: "custom" as const } : {}),
+    });
   }
 
   function patchLink(id: string, changes: Partial<ProfileLink>) {
