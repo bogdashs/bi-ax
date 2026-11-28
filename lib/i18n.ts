@@ -153,6 +153,10 @@ const RU: Record<string, string> = {
   "and the": "и",
   "and i consent to the processing of my personal data.":
     "и согласен на обработку персональных данных.",
+  "i accept the": "я принимаю",
+  "privacy policy": "политику конфиденциальности",
+  "please accept the terms and the privacy policy to log in.":
+    "чтобы войти, прими условия и политику конфиденциальности.",
   "i'm {age}+ and i accept the": "мне {age}+, я принимаю",
   "at least 8 characters": "минимум 8 символов",
   "at least 8 characters.": "минимум 8 символов.",

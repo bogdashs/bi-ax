@@ -276,6 +276,7 @@ export async function loginAction(
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
   const remember = formData.get("remember") === "on";
+  const consent = formData.get("consent") === "on";
   const captchaToken = String(formData.get("smart-token") ?? "");
 
   const requestHeaders = await headers();
@@ -299,6 +300,10 @@ export async function loginAction(
 
   if (!EMAIL_RE.test(email) || !password) {
     return { error: t("wrong email or password.") };
+  }
+
+  if (!consent) {
+    return { error: t("please accept the terms and the privacy policy to log in.") };
   }
 
   if (!(await verifyCaptcha(captchaToken, ip))) {

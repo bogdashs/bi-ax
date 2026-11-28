@@ -54,7 +54,35 @@ export function LoginForm() {
         </div>
       </div>
 
-      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-[12.5px] text-muted">
+      <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-[14px] border border-line bg-white/5 p-3 text-[11.5px] leading-relaxed text-muted">
+        <input
+          type="checkbox"
+          name="consent"
+          required
+          className="mt-0.5 size-4 shrink-0 accent-[#87fbea]"
+        />
+        <span>
+          {t("i accept the")}{" "}
+          <Link
+            href="/terms"
+            target="_blank"
+            className="text-accent underline-offset-2 hover:underline"
+          >
+            {t("terms")}
+          </Link>{" "}
+          {t("and the")}{" "}
+          <Link
+            href="/privacy"
+            target="_blank"
+            className="text-accent underline-offset-2 hover:underline"
+          >
+            {t("privacy policy")}
+          </Link>
+          .
+        </span>
+      </label>
+
+      <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-[12.5px] text-muted">
         <input
           type="checkbox"
           name="remember"
