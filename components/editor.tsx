@@ -86,7 +86,7 @@ const TABS = [
   { id: "colors", label: "colors" },
   { id: "background", label: "background" },
   { id: "player", label: "player" },
-  { id: "links", label: "links" },
+  { id: "links", label: "links tab" },
   { id: "card", label: "card" },
   { id: "badges", label: "badges" },
   { id: "page", label: "page" },
@@ -1174,7 +1174,8 @@ export function Editor({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13.5px] text-muted">
-                        avatar {uploading ? "· uploading…" : "· up to 15 mb"}
+                        {t("avatar")}{" "}
+                        {uploading ? `· ${t("uploading…")}` : `· ${t("up to 15 mb")}`}
                       </p>
                       <div className="mt-1.5 flex flex-wrap gap-2">
                         <button
@@ -1189,7 +1190,7 @@ export function Editor({
                             onClick={clearAvatar}
                             className="rounded-full px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:text-ink"
                           >
-                            reset
+                            {t("reset")}
                           </button>
                         )}
                       </div>
@@ -1218,7 +1219,9 @@ export function Editor({
                             : "border-line bg-white/5 text-muted hover:text-ink"
                         }`}
                       >
-                        {profile.showAvatar ? "avatar on" : "avatar hidden"}
+                        {profile.showAvatar
+                          ? t("avatar on")
+                          : t("avatar hidden")}
                       </button>
                       <span className="text-[12.5px] text-faint">{t("shape")}</span>
                       <div className="flex gap-1">
@@ -1304,8 +1307,8 @@ export function Editor({
                         <Range
                           label={
                             profile.avatarRingHue >= 0
-                              ? "ring color"
-                              : "ring color (palette)"
+                              ? t("ring color")
+                              : t("ring color (palette)")
                           }
                           value={
                             profile.avatarRingHue >= 0
@@ -1370,7 +1373,7 @@ export function Editor({
                                 }}
                                 className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
                               >
-                                reset
+                                {t("reset")}
                               </button>
                             </div>
 
@@ -1445,14 +1448,14 @@ export function Editor({
                           handleOk ? "text-faint" : "text-err"
                         }`}
                       >
-                        {handleError || "looks good"}
+                        {handleError || t("looks good")}
                         {!handleOk && (
                           <button
                             type="button"
                             onClick={() => patch("handle", suggestedHandle)}
                             className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-ink/70 transition-colors hover:bg-white/10 hover:text-ink"
                           >
-                            use {suggestedHandle}
+                            {t("use {handle}", { handle: suggestedHandle })}
                           </button>
                         )}
                       </p>
@@ -2049,8 +2052,9 @@ export function Editor({
                   <div>
                     <p className="text-[14px] text-muted">{t("link style")}</p>
                     <p className="mt-0.5 text-[12.5px] text-faint">
-                      auto keeps each preset&apos;s own look — any other style
-                      applies to the whole card
+                      {t(
+                        "auto keeps each preset's own look — any other style applies to the whole card",
+                      )}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {LINK_STYLES.map((style) => {

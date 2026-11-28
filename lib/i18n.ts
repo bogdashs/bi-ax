@@ -509,6 +509,18 @@ const RU: Record<string, string> = {
   "black": "чёрная",
   "this is an official demo page — email us instead.":
     "это официальная демо-страница — напиши нам на почту.",
+  "links tab": "ссылки",
+  "avatar on": "аватар вкл",
+  "avatar hidden": "аватар скрыт",
+  "looks good": "выглядит хорошо",
+  "use {handle}": "взять {handle}",
+  "ring color": "цвет кольца",
+  "ring color (palette)": "цвет кольца (палитра)",
+  "upload": "загрузить",
+  "auto keeps each preset's own look — any other style applies to the whole card":
+    "auto сохраняет стиль пресета — любой другой стиль применяется ко всей карточке",
+  "uploading…": "загружаем…",
+  "up to 15 mb": "до 15 МБ",
   "Editor sections": "Разделы редактора",
 };
 
