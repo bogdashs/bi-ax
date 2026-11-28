@@ -314,7 +314,11 @@ export async function saveProfileForUser(
   const payload = JSON.stringify({ ...data, handle });
   await db()
     .insert(profiles)
-    .values({ userId, handle, data: { ...data, handle } })
+    .values({
+      userId,
+      handle,
+      data: { ...data, handle, grantedBadges: [] },
+    })
     .onConflictDoUpdate({
       target: profiles.userId,
       set: {

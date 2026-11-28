@@ -180,7 +180,7 @@ export default async function AdminPage() {
                       value={reportReasonLabel(report.reason)}
                     />
                     <button type="submit" className={BTN_DANGER}>
-                      ban page
+                      block page
                     </button>
                   </form>
 
