@@ -86,8 +86,8 @@ For local testing run `pnpm mail:dev`: it starts an SMTP sink on
 `127.0.0.1:1025`, stores messages in `.data/mail` and serves a viewer at
 <http://127.0.0.1:8025>. Set `EMAIL_MODE=smtp`, `SMTP_HOST=127.0.0.1`,
 `SMTP_PORT=1025`. Passwords are hashed with argon2id; SMTP codes are argon2id
-hashes with a 10-minute expiry and five attempts; sessions are 30 days and
-revoked on logout.
+hashes with a 10-minute expiry and five attempts; sessions last 180 days with
+"stay signed in" (one day without) and are revoked on logout.
 
 The anonymous demo account (`/api/demo-login`) has been removed; the editor
 now always requires a real account, and uploads go to the server.
@@ -140,9 +140,9 @@ this with object storage later.
 ## Achievements
 
 Badges are derived from the current profile in `lib/badges.ts` — there is no
-badge database. View milestones (50, 500, 5k, 50k) use `views`, which is a base
-count plus a device-local boost that increments once per browser session
-(`lib/views.ts`). A real backend would own the global counter.
+badge database. View milestones (50, 500, 5k, 50k) use `views`, which is the
+real server-side counter (`profiles.views`), incremented once per visitor per
+day through `/api/views/<handle>`.
 
 ## Media
 

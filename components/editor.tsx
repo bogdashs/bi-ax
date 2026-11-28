@@ -24,7 +24,9 @@ import { CursorDot, CursorTrailLayer } from "@/components/cursor-trail";
 import { ProfileBackground } from "@/components/profile-background";
 import { ProfileCard } from "@/components/profile-card";
 import { LinkIcon } from "@/components/link-icon";
+import { useLocale, useTr } from "@/components/locale-provider";
 import { PlayerDock } from "@/components/player-dock";
+import { Preferences } from "@/components/preferences";
 import { BADGES, earnedBadges, MAX_PINNED_BADGES } from "@/lib/badges";
 import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
 import { LOOKS, type LookPreset } from "@/lib/looks";
@@ -93,7 +95,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 const inputClass =
-  "w-full rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors duration-200 placeholder:text-faint focus:border-accent/50 focus:bg-white/10";
+  "w-full rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors duration-200 placeholder:text-faint focus:border-accent/50 focus:bg-white/10";
 
 function Field({
   label,
@@ -104,9 +106,10 @@ function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  const t = useTr();
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[12px] text-muted">{label}</span>
+      <span className="mb-1.5 block text-[13px] text-muted">{t(label)}</span>
       {children}
     </label>
   );
@@ -125,6 +128,7 @@ function Switch({
   disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const t = useTr();
   return (
     <label
       className={`flex items-center justify-between gap-4 rounded-[16px] border border-line bg-white/5 p-4 ${
@@ -132,8 +136,10 @@ function Switch({
       }`}
     >
       <span>
-        <span className="block text-[13px] font-medium">{label}</span>
-        {hint && <span className="block text-[11.5px] text-faint">{hint}</span>}
+        <span className="block text-[14px] font-medium">{t(label)}</span>
+        {hint && (
+          <span className="block text-[12.5px] text-faint">{t(hint)}</span>
+        )}
       </span>
       <input
         type="checkbox"
@@ -165,10 +171,11 @@ function Range({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
+  const t = useTr();
   return (
     <div className={disabled ? "pointer-events-none opacity-40" : ""}>
-      <div className="flex items-center justify-between text-[11.5px] text-muted">
-        <span>{label}</span>
+      <div className="flex items-center justify-between text-[12.5px] text-muted">
+        <span>{t(label)}</span>
         <span className="font-mono">
           {value}
           {suffix}
@@ -180,7 +187,7 @@ function Range({
         max={max}
         step={step}
         value={value}
-        aria-label={label}
+        aria-label={t(label)}
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-2 w-full accent-[#87fbea]"
       />
@@ -241,11 +248,11 @@ function LayoutPreview({ id }: { id: CardLayout }) {
         <div className="flex w-full flex-col gap-1 font-mono">
           <span className="h-1 w-16 rounded-full bg-ink/25" />
           <span className="flex items-center gap-1">
-            <span className="text-[8px] text-accent">→</span>
+            <span className="text-[9px] text-accent">→</span>
             <span className="h-1 w-12 rounded-full bg-ink/20" />
           </span>
           <span className="flex items-center gap-1">
-            <span className="text-[8px] text-accent">→</span>
+            <span className="text-[9px] text-accent">→</span>
             <span className="h-1 w-10 rounded-full bg-ink/20" />
           </span>
           <span className="h-1 w-8 rounded-full bg-ink/15" />
@@ -404,6 +411,8 @@ export function Editor({
   admin?: boolean;
 } = {}) {
   const router = useRouter();
+  const t = useTr();
+  const locale = useLocale();
   const account = mode === "account";
   // Server payloads are jsonb and may predate a field (or be partial in a
   // seeded/test account); mergeProfile backfills everything the editor reads.
@@ -1015,7 +1024,7 @@ export function Editor({
   }
 
   const earned = earnedBadges(profile);
-  const handleVerdict = inspectUsername(profile.handle);
+  const handleVerdict = inspectUsername(profile.handle, locale);
   const demoHandle = Boolean(getDemo(profile.handle));
   const handleError = demoHandle
     ? "this name belongs to a demo page — pick another one."
@@ -1035,23 +1044,24 @@ export function Editor({
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
       {restorable && (
         <div className="glass mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[16px] px-4 py-3">
-          <p className="text-[12.5px] text-ink/80">
-            found a design saved in this browser — it isn&apos;t on the server
-            yet.
+          <p className="text-[13.5px] text-ink/80">
+            {t(
+              "found a design saved in this browser — it isn't on the server yet.",
+            )}
           </p>
           <button
             type="button"
             onClick={restoreDraft}
-            className="grad-brand rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+            className="grad-brand rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
           >
-            restore it
+            {t("restore it")}
           </button>
           <button
             type="button"
             onClick={() => setRestorable(null)}
-            className="text-[12px] text-faint transition-colors hover:text-ink/80"
+            className="text-[13px] text-faint transition-colors hover:text-ink/80"
           >
-            dismiss
+            {t("dismiss")}
           </button>
         </div>
       )}
@@ -1063,40 +1073,41 @@ export function Editor({
           >
             bi.ax
           </Link>
-          <span className="text-[12.5px] text-faint">editor</span>
+          <span className="text-[13.5px] text-faint">{t("editor")}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Preferences locale={locale} />
           {admin && (
             <Link
               href="/admin"
-              className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
             >
-              admin
+              {t("admin")}
             </Link>
           )}
           <Link
             href="/me"
-            className="rounded-full px-3.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
+            className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
           >
-            my page
+            {t("my page")}
           </Link>
           <Link
             href={`/${profile.handle}`}
             onClick={openPage}
             aria-disabled={!handleOk}
-            className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] text-ink/75 transition-colors hover:text-ink ${
+            className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] text-ink/75 transition-colors hover:text-ink ${
               handleOk ? "" : "pointer-events-none opacity-40"
             }`}
           >
-            open page
+            {t("open page")}
             <ExternalLink className="size-3.5" strokeWidth={2} />
           </Link>
           <a
             href="/api/logout"
-            className="rounded-full px-3.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
+            className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
           >
-            log out
+            {t("log out")}
           </a>
         </div>
       </header>
@@ -1122,13 +1133,13 @@ export function Editor({
                     aria-controls={`panel-${item.id}`}
                     tabIndex={active ? 0 : -1}
                     onClick={() => setTab(item.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-2 text-[12.5px] font-medium transition-colors duration-200 ${
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-200 ${
                       active
                         ? "bg-accent text-[#08121f] shadow-sm"
                         : "text-muted hover:bg-white/10 hover:text-ink"
                     }`}
                   >
-                    {item.label}
+                    {t(item.label)}
                   </button>
                 );
               })}
@@ -1162,23 +1173,21 @@ export function Editor({
                       reactStrength={profile.audioReactStrength}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] text-muted">
+                      <p className="text-[13.5px] text-muted">
                         avatar {uploading ? "· uploading…" : "· up to 15 mb"}
                       </p>
                       <div className="mt-1.5 flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => avatarInput.current?.click()}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/75 transition-colors hover:bg-white/10"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[13px] text-ink/75 transition-colors hover:bg-white/10"
                         >
-                          <Upload className="size-3.5" strokeWidth={2} />
-                          upload
-                        </button>
+                          <Upload className="size-3.5" strokeWidth={2} />{t("upload")}</button>
                         {profile.avatar && (
                           <button
                             type="button"
                             onClick={clearAvatar}
-                            className="rounded-full px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
+                            className="rounded-full px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:text-ink"
                           >
                             reset
                           </button>
@@ -1203,7 +1212,7 @@ export function Editor({
                       <button
                         type="button"
                         onClick={() => patch("showAvatar", !profile.showAvatar)}
-                        className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                        className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                           profile.showAvatar
                             ? "border-accent/60 bg-accent/10 text-ink"
                             : "border-line bg-white/5 text-muted hover:text-ink"
@@ -1211,7 +1220,7 @@ export function Editor({
                       >
                         {profile.showAvatar ? "avatar on" : "avatar hidden"}
                       </button>
-                      <span className="text-[11.5px] text-faint">shape</span>
+                      <span className="text-[12.5px] text-faint">{t("shape")}</span>
                       <div className="flex gap-1">
                         {AVATAR_SHAPES.map((shape) => {
                           const active = profile.avatarShape === shape.id;
@@ -1220,13 +1229,13 @@ export function Editor({
                               key={shape.id}
                               type="button"
                               onClick={() => patch("avatarShape", shape.id)}
-                              className={`rounded-full border px-3 py-1.5 text-[11.5px] transition-colors ${
+                              className={`rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${
                                 active
                                   ? "border-accent/60 bg-accent/10 text-ink"
                                   : "border-line bg-white/5 text-muted hover:text-ink"
                               }`}
                             >
-                              {shape.name}
+                              {t(shape.name)}
                             </button>
                           );
                         })}
@@ -1250,12 +1259,12 @@ export function Editor({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[12.5px] font-medium">avatar ring</p>
+                        <p className="text-[13.5px] font-medium">{t("avatar ring")}</p>
                         <button
                           type="button"
                           onClick={() => patch("avatarRingHue", -1)}
                           disabled={profile.avatarRingHue < 0}
-                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                          className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
                         >
                           palette
                         </button>
@@ -1269,14 +1278,14 @@ export function Editor({
                               key={ring.id}
                               type="button"
                               onClick={() => patch("avatarRing", ring.id)}
-                              title={ring.hint}
-                              className={`rounded-full border px-3 py-1.5 text-[11.5px] transition-colors ${
+                              title={t(ring.hint)}
+                              className={`rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${
                                 active
                                   ? "border-accent/60 bg-accent/10 text-ink"
                                   : "border-line bg-white/5 text-muted hover:text-ink"
                               }`}
                             >
-                              {ring.name}
+                              {t(ring.name)}
                             </button>
                           );
                         })}
@@ -1351,9 +1360,7 @@ export function Editor({
 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-[12.5px] font-medium">
-                                avatar framing
-                              </p>
+                              <p className="text-[13.5px] font-medium">{t("avatar framing")}</p>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1361,7 +1368,7 @@ export function Editor({
                                   patch("avatarX", 50);
                                   patch("avatarY", 50);
                                 }}
-                                className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
+                                className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
                               >
                                 reset
                               </button>
@@ -1396,9 +1403,7 @@ export function Editor({
                               />
                             </div>
 
-                            <p className="mt-2 text-[10.5px] text-faint">
-                              or drag the preview to pick the center
-                            </p>
+                            <p className="mt-2 text-[11.5px] text-faint">{t("or drag the preview to pick the center")}</p>
                           </div>
                         </div>
                       </div>
@@ -1416,11 +1421,11 @@ export function Editor({
 
                     <Field label="name in the address">
                       <div className="flex items-center gap-1 rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5">
-                        <span className="font-mono text-[12px] text-faint">
+                        <span className="font-mono text-[13px] text-faint">
                           bi.ax/
                         </span>
                         <input
-                          className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none"
+                          className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
                           aria-label="handle"
                           value={profile.handle}
                           onChange={(event) =>
@@ -1436,7 +1441,7 @@ export function Editor({
                         />
                       </div>
                       <p
-                        className={`mt-1.5 flex flex-wrap items-center gap-2 text-[11px] ${
+                        className={`mt-1.5 flex flex-wrap items-center gap-2 text-[12px] ${
                           handleOk ? "text-faint" : "text-err"
                         }`}
                       >
@@ -1445,7 +1450,7 @@ export function Editor({
                           <button
                             type="button"
                             onClick={() => patch("handle", suggestedHandle)}
-                            className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-ink/70 transition-colors hover:bg-white/10 hover:text-ink"
+                            className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-ink/70 transition-colors hover:bg-white/10 hover:text-ink"
                           >
                             use {suggestedHandle}
                           </button>
@@ -1474,7 +1479,7 @@ export function Editor({
 
               {tab === "colors" && (
                 <div className="space-y-5">
-                  <p className="text-[13px] text-muted">
+                  <p className="text-[14px] text-muted">
                     tint the gradient, the card glow and any uploaded background
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -1484,7 +1489,7 @@ export function Editor({
                         palette.hueB === profile.hueB;
                       return (
                         <button
-                          key={palette.name}
+                          key={t(palette.name)}
                           type="button"
                           onClick={() => {
                             patch("hueA", palette.hueA);
@@ -1502,8 +1507,8 @@ export function Editor({
                               backgroundImage: `linear-gradient(135deg, oklch(0.86 0.12 ${palette.hueA}), oklch(0.62 0.14 ${palette.hueB}))`,
                             }}
                           />
-                          <span className="text-[12.5px] text-ink/80">
-                            {palette.name}
+                          <span className="text-[13.5px] text-ink/80">
+                            {t(palette.name)}
                           </span>
                         </button>
                       );
@@ -1512,8 +1517,8 @@ export function Editor({
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
                     <div className="flex items-center justify-between">
-                      <p className="text-[13px] font-medium">fine tuning</p>
-                      <span className="font-mono text-[10.5px] text-faint">
+                      <p className="text-[14px] font-medium">{t("fine tuning")}</p>
+                      <span className="font-mono text-[11.5px] text-faint">
                         {profile.hueA}° / {profile.hueB}°
                       </span>
                     </div>
@@ -1568,12 +1573,8 @@ export function Editor({
                           : "border-accent/60 bg-accent/10"
                       }`}
                     >
-                      <span className="block text-[13.5px] font-semibold">
-                        gradient
-                      </span>
-                      <span className="mt-1 block text-[12px] text-muted">
-                        moves on its own, uses your colors
-                      </span>
+                      <span className="block text-[14.5px] font-semibold">{t("gradient")}</span>
+                      <span className="mt-1 block text-[13px] text-muted">{t("moves on its own, uses your colors")}</span>
                     </button>
 
                     <button
@@ -1588,17 +1589,13 @@ export function Editor({
                           : "border-line bg-white/5 hover:bg-white/10"
                       }`}
                     >
-                      <span className="block text-[13.5px] font-semibold">
-                        demo loop
-                      </span>
-                      <span className="mt-1 block text-[12px] text-muted">
-                        silent blue video, plays full screen
-                      </span>
+                      <span className="block text-[14.5px] font-semibold">{t("demo loop")}</span>
+                      <span className="mt-1 block text-[13px] text-muted">{t("silent blue video, plays full screen")}</span>
                     </button>
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">overlay effect</p>
+                    <p className="text-[14px] text-muted">{t("overlay effect")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {BG_EFFECTS.map((effect) => {
                         const active = profile.bgEffect === effect.id;
@@ -1607,14 +1604,14 @@ export function Editor({
                             key={effect.id}
                             type="button"
                             onClick={() => patch("bgEffect", effect.id)}
-                            className={`rounded-full border px-3 py-2 text-[12px] transition-colors ${
+                            className={`rounded-full border px-3 py-2 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
-                            title={effect.hint}
+                            title={t(effect.hint)}
                           >
-                            {effect.name}
+                            {t(effect.name)}
                           </button>
                         );
                       })}
@@ -1634,10 +1631,8 @@ export function Editor({
                   </div>
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
-                    <p className="text-[13px] font-medium">readability</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
-                      keeps text readable over bright photos and videos
-                    </p>
+                    <p className="text-[14px] font-medium">{t("readability")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">{t("keeps text readable over bright photos and videos")}</p>
                     <div className="mt-3 space-y-3">
                       <Range
                         label="darken background"
@@ -1677,7 +1672,7 @@ export function Editor({
 
                   {profile.mediaType === "video" && profile.background && (
                     <div className="rounded-[16px] border border-line bg-white/5 p-4">
-                      <p className="text-[13px] font-medium">background video</p>
+                      <p className="text-[14px] font-medium">{t("background video")}</p>
                       <div className="mt-3">
                         <Range
                           label="speed"
@@ -1706,12 +1701,10 @@ export function Editor({
                       <button
                         type="button"
                         onClick={() => backgroundInput.current?.click()}
-                        className="inline-flex items-center gap-2 rounded-full border border-line bg-white/5 px-4 py-2 text-[12.5px] text-ink/80 transition-colors hover:bg-white/10"
+                        className="inline-flex items-center gap-2 rounded-full border border-line bg-white/5 px-4 py-2 text-[13.5px] text-ink/80 transition-colors hover:bg-white/10"
                       >
-                        <Upload className="size-3.5" strokeWidth={2} />
-                        upload your own
-                      </button>
-                      <span className="text-[11.5px] text-faint">
+                        <Upload className="size-3.5" strokeWidth={2} />{t("upload your own")}</button>
+                      <span className="text-[12.5px] text-faint">
                         images up to {MAX_UPLOAD_MB} MB · video up to{" "}
                         {MAX_VIDEO_MB} MB
                       </span>
@@ -1719,14 +1712,12 @@ export function Editor({
                         <button
                           type="button"
                           onClick={clearBackground}
-                          className="ml-auto text-[12px] text-muted transition-colors hover:text-ink"
-                        >
-                          remove
-                        </button>
+                          className="ml-auto text-[13px] text-muted transition-colors hover:text-ink"
+                        >{t("remove")}</button>
                       )}
                     </div>
 
-                    <p className="mt-2 font-mono text-[11px] text-faint">
+                    <p className="mt-2 font-mono text-[12px] text-faint">
                       {profile.background
                         ? profile.background.startsWith("idb:")
                           ? `uploaded ${profile.mediaType}`
@@ -1759,7 +1750,7 @@ export function Editor({
                   />
 
                   <div>
-                    <p className="text-[13px] text-muted">player style</p>
+                    <p className="text-[14px] text-muted">{t("player style")}</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-3">
                       {PLAYER_STYLES.map((style) => {
                         const active = profile.playerStyle === style.id;
@@ -1774,11 +1765,11 @@ export function Editor({
                                 : "border-line hover:bg-white/10"
                             }`}
                           >
-                            <span className="block text-[12.5px] font-medium">
-                              {style.name}
+                            <span className="block text-[13.5px] font-medium">
+                              {t(style.name)}
                             </span>
-                            <span className="block text-[10.5px] text-faint">
-                              {style.hint}
+                            <span className="block text-[11.5px] text-faint">
+                              {t(style.hint)}
                             </span>
                           </button>
                         );
@@ -1787,8 +1778,8 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">placement</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
+                    <p className="text-[14px] text-muted">{t("placement")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">
                       pin the player to a page corner, or keep it inside the card
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1799,14 +1790,14 @@ export function Editor({
                             key={corner.id}
                             type="button"
                             onClick={() => patch("playerCorner", corner.id)}
-                            title={corner.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(corner.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {corner.name}
+                            {t(corner.name)}
                           </button>
                         );
                       })}
@@ -1832,9 +1823,7 @@ export function Editor({
                             onChange={(value) => patch("playerY", value)}
                           />
                         </div>
-                        <p className="mt-2 text-[10.5px] text-faint">
-                          or drag the handle in the preview
-                        </p>
+                        <p className="mt-2 text-[11.5px] text-faint">{t("or drag the handle in the preview")}</p>
                       </div>
                     )}
                   </div>
@@ -1851,7 +1840,7 @@ export function Editor({
 
                   <Field label="audio url">
                     <input
-                      className={`${inputClass} font-mono text-[12.5px]`}
+                      className={`${inputClass} font-mono text-[13.5px]`}
                       value={profile.trackUrl}
                       onChange={(event) => patch("trackUrl", event.target.value)}
                     />
@@ -1862,7 +1851,7 @@ export function Editor({
                       <button
                         type="button"
                         onClick={() => trackInput.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:bg-white/10"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[13px] text-ink/80 transition-colors hover:bg-white/10"
                       >
                         <Upload className="size-3.5" strokeWidth={2} />
                         {isStoredMedia(profile.trackUrl)
@@ -1873,17 +1862,15 @@ export function Editor({
                         <button
                           type="button"
                           onClick={clearTrack}
-                          className="rounded-full px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
-                        >
-                          remove
-                        </button>
+                          className="rounded-full px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:text-ink"
+                        >{t("remove")}</button>
                       )}
-                      <span className="text-[11px] text-faint">
+                      <span className="text-[12px] text-faint">
                         mp3 · wav · ogg · m4a · flac · up to {MAX_AUDIO_MB} MB
                       </span>
                     </div>
 
-                    <p className="mt-1.5 font-mono text-[10.5px] text-faint">
+                    <p className="mt-1.5 font-mono text-[11.5px] text-faint">
                       {isStoredMedia(profile.trackUrl)
                         ? `uploaded audio · ${profile.trackTitle || "untitled"}`
                         : "or paste a direct audio url above"}
@@ -1902,7 +1889,7 @@ export function Editor({
                     />
 
                     {audioError && (
-                      <p className="mt-1.5 text-[11px] text-err">{audioError}</p>
+                      <p className="mt-1.5 text-[12px] text-err">{audioError}</p>
                     )}
                   </div>
 
@@ -1917,17 +1904,13 @@ export function Editor({
                         });
                         void deleteStoredMedia(previous);
                       }}
-                      className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[12px] text-ink/75 transition-colors hover:bg-white/10"
-                    >
-                      use demo track
-                    </button>
+                      className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[13px] text-ink/75 transition-colors hover:bg-white/10"
+                    >{t("use demo track")}</button>
                     <button
                       type="button"
                       onClick={clearTrack}
-                      className="rounded-full px-3.5 py-2 text-[12px] text-muted transition-colors hover:text-ink"
-                    >
-                      remove
-                    </button>
+                      className="rounded-full px-3.5 py-2 text-[13px] text-muted transition-colors hover:text-ink"
+                    >{t("remove")}</button>
                   </div>
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
@@ -1966,7 +1949,7 @@ export function Editor({
                     </div>
 
                     {profile.playerAutoplay && (
-                      <p className="mt-3 text-[11px] leading-relaxed text-faint">
+                      <p className="mt-3 text-[12px] leading-relaxed text-faint">
                         visitors see a “click to enter...” screen first — that
                         click is what lets the browser start the track.
                       </p>
@@ -1998,7 +1981,7 @@ export function Editor({
                       />
                     </div>
 
-                    <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
+                    <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
                       uploaded and same-site tracks react; an external audio URL
                       can&apos;t be analysed without CORS.
                     </p>
@@ -2006,7 +1989,7 @@ export function Editor({
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-[13px] font-medium">play button</p>
+                      <p className="text-[14px] font-medium">{t("play button")}</p>
                       <div className="flex items-center gap-2">
                         <span
                           className="size-6 rounded-full ring-1 ring-inset ring-white/30"
@@ -2021,7 +2004,7 @@ export function Editor({
                           type="button"
                           onClick={() => patch("playHue", -1)}
                           disabled={profile.playHue < 0}
-                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                          className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
                         >
                           palette
                         </button>
@@ -2064,8 +2047,8 @@ export function Editor({
               {tab === "links" && (
                 <div>
                   <div>
-                    <p className="text-[13px] text-muted">link style</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
+                    <p className="text-[14px] text-muted">{t("link style")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">
                       auto keeps each preset&apos;s own look — any other style
                       applies to the whole card
                     </p>
@@ -2077,14 +2060,14 @@ export function Editor({
                             key={style.id}
                             type="button"
                             onClick={() => patch("linkStyle", style.id)}
-                            title={style.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(style.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {style.name}
+                            {t(style.name)}
                           </button>
                         );
                       })}
@@ -2101,14 +2084,14 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="mt-4 text-[13px] text-muted">quick add</p>
+                    <p className="mt-4 text-[14px] text-muted">{t("quick add")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {QUICK_SOCIALS.map((item) => (
                         <button
                           key={item.icon}
                           type="button"
                           onClick={() => addQuickLink(item)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:border-accent/50 hover:bg-white/10 hover:text-ink"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[13px] text-ink/80 transition-colors hover:border-accent/50 hover:bg-white/10 hover:text-ink"
                         >
                           <LinkIcon name={item.icon} className="size-3.5" />
                           {item.label}
@@ -2130,7 +2113,7 @@ export function Editor({
                               icon: event.target.value as IconName,
                             })
                           }
-                          className="rounded-[10px] border border-line bg-[#101b2e] px-2 py-2.5 text-[12.5px] text-ink/80 outline-none"
+                          className="rounded-[10px] border border-line bg-[#101b2e] px-2 py-2.5 text-[13.5px] text-ink/80 outline-none"
                         >
                           {ICON_OPTIONS.map((icon) => (
                             <option key={icon} value={icon}>
@@ -2146,7 +2129,7 @@ export function Editor({
                           }
                         />
                         <input
-                          className={`${inputClass} font-mono text-[12.5px]`}
+                          className={`${inputClass} font-mono text-[13.5px]`}
                           value={link.url}
                           onChange={(event) =>
                             patchLink(link.id, { url: event.target.value })
@@ -2161,7 +2144,7 @@ export function Editor({
                           <Trash2 className="size-4" strokeWidth={1.8} />
                         </button>
                         <input
-                          className={`${inputClass} font-mono text-[11.5px] sm:col-span-4`}
+                          className={`${inputClass} font-mono text-[12.5px] sm:col-span-4`}
                           value={link.preview ?? ""}
                           placeholder="hover preview image url — empty = site favicon"
                           onChange={(event) =>
@@ -2175,19 +2158,17 @@ export function Editor({
                   <button
                     type="button"
                     onClick={addLink}
-                    className="mt-3 inline-flex items-center gap-2 rounded-full border border-dashed border-line-strong px-4 py-2 text-[12.5px] text-muted transition-colors hover:border-accent/60 hover:text-ink"
+                    className="mt-3 inline-flex items-center gap-2 rounded-full border border-dashed border-line-strong px-4 py-2 text-[13.5px] text-muted transition-colors hover:border-accent/60 hover:text-ink"
                   >
-                    <Plus className="size-3.5" strokeWidth={2.2} />
-                    add link
-                  </button>
+                    <Plus className="size-3.5" strokeWidth={2.2} />{t("add link")}</button>
                 </div>
               )}
 
               {tab === "card" && (
                 <div className="space-y-6">
                   <div>
-                    <p className="text-[13px] text-muted">quick looks</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
+                    <p className="text-[14px] text-muted">{t("quick looks")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">
                       one click restyles everything — your name, links and media
                       stay exactly as they are.
                     </p>
@@ -2208,11 +2189,11 @@ export function Editor({
                             }}
                           />
                           <span className="min-w-0">
-                            <span className="block text-[13px] font-semibold">
-                              {look.name}
+                            <span className="block text-[14px] font-semibold">
+                              {t(look.name)}
                             </span>
-                            <span className="block truncate text-[10.5px] text-faint">
-                              {look.hint}
+                            <span className="block truncate text-[11.5px] text-faint">
+                              {t(look.hint)}
                             </span>
                           </span>
                           <Sparkles
@@ -2225,7 +2206,7 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">layout</p>
+                    <p className="text-[14px] text-muted">{t("layout")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {LAYOUTS.map((layout) => {
                         const active = profile.layout === layout.id;
@@ -2242,11 +2223,11 @@ export function Editor({
                           >
                             <LayoutPreview id={layout.id} />
                             <span className="mt-2 flex items-baseline justify-between gap-2">
-                              <span className="text-[13px] font-semibold">
-                                {layout.name}
+                              <span className="text-[14px] font-semibold">
+                                {t(layout.name)}
                               </span>
-                              <span className="text-[10.5px] text-faint">
-                                {layout.hint}
+                              <span className="text-[11.5px] text-faint">
+                                {t(layout.hint)}
                               </span>
                             </span>
                           </button>
@@ -2256,7 +2237,7 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">card surface</p>
+                    <p className="text-[14px] text-muted">{t("card surface")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {CARD_STYLES.map((style) => {
                         const active = profile.card === style.id;
@@ -2271,11 +2252,11 @@ export function Editor({
                                 : "border-line hover:bg-white/10"
                             }`}
                           >
-                            <span className="block text-[13px] font-medium">
-                              {style.name}
+                            <span className="block text-[14px] font-medium">
+                              {t(style.name)}
                             </span>
-                            <span className="block text-[11px] text-faint">
-                              {style.hint}
+                            <span className="block text-[12px] text-faint">
+                              {t(style.hint)}
                             </span>
                           </button>
                         );
@@ -2284,8 +2265,8 @@ export function Editor({
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between text-[11.5px] text-muted">
-                      <span>corner radius</span>
+                    <div className="flex items-center justify-between text-[12.5px] text-muted">
+                      <span>{t("corner radius")}</span>
                       <span className="font-mono">{profile.cardRadius}px</span>
                     </div>
                     <input
@@ -2302,10 +2283,8 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">gradient border</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
-                      a light that travels around the edge of the card
-                    </p>
+                    <p className="text-[14px] text-muted">{t("gradient border")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">{t("a light that travels around the edge of the card")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {CARD_BORDERS.map((mode) => {
                         const active = profile.cardBorder === mode.id;
@@ -2314,14 +2293,14 @@ export function Editor({
                             key={mode.id}
                             type="button"
                             onClick={() => patch("cardBorder", mode.id)}
-                            title={mode.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(mode.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {mode.name}
+                            {t(mode.name)}
                           </button>
                         );
                       })}
@@ -2335,12 +2314,12 @@ export function Editor({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[12.5px] font-medium">border tuning</p>
+                        <p className="text-[13.5px] font-medium">{t("border tuning")}</p>
                         <button
                           type="button"
                           onClick={() => patch("cardBorderHue", -1)}
                           disabled={profile.cardBorderHue < 0}
-                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                          className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
                         >
                           palette
                         </button>
@@ -2413,13 +2392,11 @@ export function Editor({
                         onChange={(value) => patch("cardWidth", value)}
                       />
                     </div>
-                    <p className="mt-2 text-[10.5px] text-faint">
-                      card width applies to the public page and /me
-                    </p>
+                    <p className="mt-2 text-[11.5px] text-faint">{t("card width applies to the public page and /me")}</p>
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">font</p>
+                    <p className="text-[14px] text-muted">{t("font")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {PROFILE_FONTS.map((font) => {
                         const active = profile.font === font.id;
@@ -2434,11 +2411,11 @@ export function Editor({
                                 : "border-line hover:bg-white/10"
                             }`}
                           >
-                            <span className="block text-[12.5px] font-medium">
-                              {font.name}
+                            <span className="block text-[13.5px] font-medium">
+                              {t(font.name)}
                             </span>
-                            <span className="block text-[10.5px] text-faint">
-                              {font.hint}
+                            <span className="block text-[11.5px] text-faint">
+                              {t(font.hint)}
                             </span>
                           </button>
                         );
@@ -2450,7 +2427,7 @@ export function Editor({
                         <button
                           type="button"
                           onClick={() => fontInput.current?.click()}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12px] text-ink/80 transition-colors hover:bg-white/10"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[13px] text-ink/80 transition-colors hover:bg-white/10"
                         >
                           <Upload className="size-3.5" strokeWidth={2} />
                           {profile.customFont ? "replace font" : "upload font"}
@@ -2459,17 +2436,15 @@ export function Editor({
                           <button
                             type="button"
                             onClick={clearFont}
-                            className="rounded-full px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
-                          >
-                            remove
-                          </button>
+                            className="rounded-full px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:text-ink"
+                          >{t("remove")}</button>
                         )}
-                        <span className="text-[11px] text-faint">
+                        <span className="text-[12px] text-faint">
                           woff2 · woff · ttf · otf · up to {MAX_FONT_MB} MB
                         </span>
                       </div>
 
-                      <p className="mt-1.5 font-mono text-[10.5px] text-faint">
+                      <p className="mt-1.5 font-mono text-[11.5px] text-faint">
                         {profile.customFontName ||
                           (profile.font === "custom"
                             ? "no custom font uploaded"
@@ -2489,13 +2464,13 @@ export function Editor({
                       />
 
                       {fontError && (
-                        <p className="mt-1.5 text-[11px] text-err">{fontError}</p>
+                        <p className="mt-1.5 text-[12px] text-err">{fontError}</p>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">name effect</p>
+                    <p className="text-[14px] text-muted">{t("name effect")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {NAME_EFFECTS.map((effect) => {
                         const active = profile.nameEffect === effect.id;
@@ -2510,11 +2485,11 @@ export function Editor({
                                 : "border-line hover:bg-white/10"
                             }`}
                           >
-                            <span className="block text-[13px] font-medium">
-                              {effect.name}
+                            <span className="block text-[14px] font-medium">
+                              {t(effect.name)}
                             </span>
-                            <span className="block text-[11px] text-faint">
-                              {effect.hint}
+                            <span className="block text-[12px] text-faint">
+                              {t(effect.hint)}
                             </span>
                           </button>
                         );
@@ -2523,9 +2498,7 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">
-                      cursor effect — hover the preview to feel it
-                    </p>
+                    <p className="text-[14px] text-muted">{t("cursor effect — hover the preview to feel it")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {CURSORS.map((cursor) => {
                         const Icon = CURSOR_ICONS[cursor.id];
@@ -2546,11 +2519,11 @@ export function Editor({
                               strokeWidth={1.8}
                             />
                             <span className="min-w-0">
-                              <span className="block text-[13px] font-medium">
-                                {cursor.name}
+                              <span className="block text-[14px] font-medium">
+                                {t(cursor.name)}
                               </span>
-                              <span className="block truncate text-[11px] text-faint">
-                                {cursor.hint}
+                              <span className="block truncate text-[12px] text-faint">
+                                {t(cursor.hint)}
                               </span>
                             </span>
                           </button>
@@ -2566,12 +2539,12 @@ export function Editor({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13px] font-medium">cursor tuning</p>
+                        <p className="text-[14px] font-medium">{t("cursor tuning")}</p>
                         <button
                           type="button"
                           onClick={() => patch("cursorHue", -1)}
                           disabled={profile.cursorHue < 0}
-                          className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+                          className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
                         >
                           palette
                         </button>
@@ -2622,10 +2595,8 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">cursor trail</p>
-                    <p className="mt-0.5 text-[11.5px] text-faint">
-                      particles that follow the pointer
-                    </p>
+                    <p className="text-[14px] text-muted">{t("cursor trail")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">{t("particles that follow the pointer")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {CURSOR_TRAILS.map((trail) => {
                         const active = profile.cursorTrail === trail.id;
@@ -2634,14 +2605,14 @@ export function Editor({
                             key={trail.id}
                             type="button"
                             onClick={() => patch("cursorTrail", trail.id)}
-                            title={trail.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(trail.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {trail.name}
+                            {t(trail.name)}
                           </button>
                         );
                       })}
@@ -2692,12 +2663,10 @@ export function Editor({
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
                     <label className="flex items-center justify-between gap-4">
                       <span>
-                        <span className="block text-[13px] font-medium">
+                        <span className="block text-[14px] font-medium">
                           3d tilt
                         </span>
-                        <span className="block text-[11.5px] text-faint">
-                          the card leans toward the cursor
-                        </span>
+                        <span className="block text-[12.5px] text-faint">{t("the card leans toward the cursor")}</span>
                       </span>
                       <input
                         type="checkbox"
@@ -2710,8 +2679,8 @@ export function Editor({
                     <div
                       className={`mt-4 transition-opacity ${profile.tilt ? "" : "pointer-events-none opacity-40"}`}
                     >
-                      <div className="flex items-center justify-between text-[11.5px] text-muted">
-                        <span>strength</span>
+                      <div className="flex items-center justify-between text-[12.5px] text-muted">
+                        <span>{t("strength")}</span>
                         <span className="font-mono">
                           {profile.tiltStrength}°
                         </span>
@@ -2733,12 +2702,8 @@ export function Editor({
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
                     <label className="flex items-center justify-between gap-4">
                       <span>
-                        <span className="block text-[13px] font-medium">
-                          magnetic links
-                        </span>
-                        <span className="block text-[11.5px] text-faint">
-                          every link leans toward the cursor
-                        </span>
+                        <span className="block text-[14px] font-medium">{t("magnetic links")}</span>
+                        <span className="block text-[12.5px] text-faint">{t("every link leans toward the cursor")}</span>
                       </span>
                       <input
                         type="checkbox"
@@ -2765,7 +2730,7 @@ export function Editor({
                   </div>
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
-                    <p className="text-[13px] font-medium">what shows on the card</p>
+                    <p className="text-[14px] font-medium">{t("what shows on the card")}</p>
                     <div className="mt-3 space-y-2">
                       <Switch
                         label="avatar"
@@ -2814,12 +2779,13 @@ export function Editor({
               {tab === "badges" && (
                 <div>
                   <div className="flex items-start justify-between gap-4">
-                    <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted">
-                      earned automatically from your page. click an earned badge
-                      to pin it — up to {MAX_PINNED_BADGES}. with nothing pinned,
-                      the first four show up automatically.
+                    <p className="max-w-[52ch] text-[14px] leading-relaxed text-muted">
+                      {t(
+                        "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.",
+                        { max: MAX_PINNED_BADGES },
+                      )}
                     </p>
-                    <span className="shrink-0 font-mono text-[11px] text-faint">
+                    <span className="shrink-0 font-mono text-[12px] text-faint">
                       {earned.length}/{BADGES.length}
                     </span>
                   </div>
@@ -2874,7 +2840,7 @@ export function Editor({
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-2">
                                 <span
-                                  className={`text-[13px] font-semibold ${
+                                  className={`text-[14px] font-semibold ${
                                     isEarned ? "text-ink" : "text-muted"
                                   }`}
                                 >
@@ -2893,7 +2859,7 @@ export function Editor({
                                   />
                                 )}
                               </span>
-                              <span className="mt-0.5 block text-[11.5px] leading-relaxed text-faint">
+                              <span className="mt-0.5 block text-[12.5px] leading-relaxed text-faint">
                                 {badge.description}
                               </span>
 
@@ -2905,7 +2871,7 @@ export function Editor({
                                       style={{ width: `${percent}%` }}
                                     />
                                   </span>
-                                  <span className="mt-1 block font-mono text-[10px] text-faint">
+                                  <span className="mt-1 block font-mono text-[11px] text-faint">
                                     {progress.current.toLocaleString("en-US")} /{" "}
                                     {progress.target.toLocaleString("en-US")}
                                   </span>
@@ -2923,7 +2889,7 @@ export function Editor({
               {tab === "page" && (
                 <div className="space-y-5">
                   <div>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[14px] text-muted">
                       the little things visitors notice before you say a word
                     </p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -2944,7 +2910,7 @@ export function Editor({
                             {profile.faviconEmoji || "·"}
                           </span>
                           <input
-                            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+                            className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
                             value={profile.faviconEmoji}
                             placeholder="✨"
                             maxLength={4}
@@ -2956,10 +2922,8 @@ export function Editor({
                             <button
                               type="button"
                               onClick={() => patch("faviconEmoji", "")}
-                              className="text-[11px] text-faint transition-colors hover:text-ink"
-                            >
-                              clear
-                            </button>
+                              className="text-[12px] text-faint transition-colors hover:text-ink"
+                            >{t("clear")}</button>
                           )}
                         </div>
                       </Field>
@@ -2967,7 +2931,7 @@ export function Editor({
                   </div>
 
                   <div>
-                    <p className="text-[13px] text-muted">card entrance</p>
+                    <p className="text-[14px] text-muted">{t("card entrance")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {ENTER_EFFECTS.map((effect) => {
                         const active = profile.enterEffect === effect.id;
@@ -2976,14 +2940,14 @@ export function Editor({
                             key={effect.id}
                             type="button"
                             onClick={() => patch("enterEffect", effect.id)}
-                            title={effect.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(effect.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {effect.name}
+                            {t(effect.name)}
                           </button>
                         );
                       })}
@@ -3012,16 +2976,13 @@ export function Editor({
                   {profile.playerAutoplay && (
                     <div className="rounded-[16px] border border-line bg-white/5 p-4">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13px] font-medium">
-                          click-to-enter screen
-                        </p>
-                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-accent">
-                          autoplay
-                        </span>
+                        <p className="text-[14px] font-medium">{t("click-to-enter screen")}</p>
+                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-accent">{t("autoplay")}</span>
                       </div>
-                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-faint">
-                        shown before the page — the click is what lets the
-                        browser start your track.
+                      <p className="mt-0.5 text-[12.5px] leading-relaxed text-faint">
+                        {t(
+                          "shown before the page — the click is what lets the browser start your track.",
+                        )}
                       </p>
 
                       <div className="mt-3">
@@ -3114,14 +3075,12 @@ export function Editor({
                           {profile.gateText || "click to enter..."}
                         </span>
                       </div>
-                      <p className="mt-1.5 font-mono text-[9.5px] text-faint">
-                        scaled preview
-                      </p>
+                      <p className="mt-1.5 font-mono text-[10.5px] text-faint">{t("scaled preview")}</p>
                     </div>
                   )}
 
                   <div>
-                    <p className="text-[13px] text-muted">click effect</p>
+                    <p className="text-[14px] text-muted">{t("click effect")}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {CLICK_FX.map((effect) => {
                         const active = profile.clickFx === effect.id;
@@ -3130,14 +3089,14 @@ export function Editor({
                             key={effect.id}
                             type="button"
                             onClick={() => patch("clickFx", effect.id)}
-                            title={effect.hint}
-                            className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                            title={t(effect.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                               active
                                 ? "border-accent/60 bg-accent/10 text-ink"
                                 : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
                             }`}
                           >
-                            {effect.name}
+                            {t(effect.name)}
                           </button>
                         );
                       })}
@@ -3149,40 +3108,40 @@ export function Editor({
           </div>
 
           {mediaError && (
-            <p className="mt-3 text-[12px] text-err">{mediaError}</p>
+            <p className="mt-3 text-[13px] text-err">{mediaError}</p>
           )}
 
           <div className="mt-4 flex items-center gap-3">
             <button
               type="button"
               onClick={save}
-              className="shine grad-brand rounded-full px-6 py-3 text-[13.5px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+              className="shine grad-brand rounded-full px-6 py-3 text-[14.5px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
             >
-              {saved ? "saved" : "save page"}
+              {saved ? t("saved") : t("save page")}
             </button>
             <button
               type="button"
               onClick={resetProfile}
-              className="rounded-full px-4 py-3 text-[13px] text-muted transition-colors hover:text-ink"
+              className="rounded-full px-4 py-3 text-[14px] text-muted transition-colors hover:text-ink"
             >
-              reset
+              {t("reset")}
             </button>
             {uploadProgress !== null && (
-              <span className="text-[12px] text-muted">
-                uploading {uploadProgress}%
+              <span className="text-[13px] text-muted">
+                {t("uploading {percent}%", { percent: uploadProgress })}
               </span>
             )}
             {dirty && (
-              <span className="text-[12px] text-muted">saving…</span>
+              <span className="text-[13px] text-muted">{t("saving…")}</span>
             )}
             {saved && !dirty && (
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-ok">
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-ok">
                 <Check className="size-4" strokeWidth={2.4} />
-                live
+                {t("live")}
               </span>
             )}
             {saveError && !dirty && (
-              <span className="text-[12px] text-err">{saveError}</span>
+              <span className="text-[13px] text-err">{saveError}</span>
             )}
           </div>
         </div>
@@ -3241,11 +3200,9 @@ export function Editor({
                   >
                     <div
                       onPointerDown={startPlayerDrag}
-                      className="mb-1 flex cursor-grab touch-none select-none items-center justify-center gap-1 rounded-full border border-line bg-[#0b1220]/85 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint active:cursor-grabbing"
+                      className="mb-1 flex cursor-grab touch-none select-none items-center justify-center gap-1 rounded-full border border-line bg-[#0b1220]/85 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-faint active:cursor-grabbing"
                     >
-                      <GripVertical className="size-3" strokeWidth={2} />
-                      drag
-                    </div>
+                      <GripVertical className="size-3" strokeWidth={2} />{t("drag")}</div>
                     <PlayerDock profile={profile} />
                   </div>
                 ) : (
@@ -3260,9 +3217,7 @@ export function Editor({
               <ProfileCard profile={profile} />
             </div>
           </div>
-          <p className="mt-3 text-center text-[11.5px] text-faint">
-            live preview
-          </p>
+          <p className="mt-3 text-center text-[12.5px] text-faint">{t("live preview")}</p>
         </aside>
       </div>
     </div>

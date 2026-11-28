@@ -13,46 +13,57 @@ import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
 import { DEMOS } from "@/lib/demos";
 import { LEGAL } from "@/lib/legal";
+import { getLocale } from "@/lib/i18n-server";
+import { tr } from "@/lib/i18n";
 
 const [mila, kai, nova] = DEMOS;
 
-const STATS = [
-  { value: 1240, label: "pages made" },
-  { value: 8900, label: "links added" },
-  { value: 46000, label: "profile views" },
-  { value: 10, label: "layouts" },
-];
+export default async function HomePage() {
+  const locale = await getLocale();
+  const t = (text: string) => tr(locale, text);
 
-const STEPS = [
-  { n: "1", title: "pick a name", text: "type it, we check it live." },
-  {
-    n: "2",
-    title: "make it yours",
-    text: "media, music, colors, effects — all switches.",
-  },
-  { n: "3", title: "post it", text: "one link in every bio you own." },
-];
+  const STATS = [
+    { value: 1240, label: t("pages made") },
+    { value: 8900, label: t("links added") },
+    { value: 46000, label: t("profile views") },
+    { value: 10, label: tr(locale, "layouts (stat)") },
+  ];
 
-const FAQ = [
-  {
-    q: "is it free?",
-    a: "yes, the whole thing. a pro tier with your own domain comes later.",
-  },
-  {
-    q: "can i use my own video?",
-    a: "yes — upload a clip and it loops full screen, muted, on autoplay.",
-  },
-  {
-    q: "can i upload a track?",
-    a: "yes. mp3, wav, ogg, m4a or flac up to 25 MB. the player shows a real waveform and sits wherever you drop it.",
-  },
-  {
-    q: "can i change my name later?",
-    a: "yes, but old links stop working. pick something you can keep.",
-  },
-];
+  const STEPS = [
+    { n: "1", title: t("pick a name"), text: t("type it, we check it live.") },
+    {
+      n: "2",
+      title: t("make it yours"),
+      text: t("media, music, colors, effects — all switches."),
+    },
+    { n: "3", title: t("post it"), text: t("one link in every bio you own.") },
+  ];
 
-export default function HomePage() {
+  const FAQ = [
+    {
+      q: t("is it free?"),
+      a: t("yes, the whole thing. a pro tier with your own domain comes later."),
+    },
+    {
+      q: t("can i use my own video?"),
+      a: t(
+        "yes — upload a clip and it loops full screen, muted, on autoplay.",
+      ),
+    },
+    {
+      q: t("can i upload a track?"),
+      a: t(
+        "yes. mp3, wav, ogg, m4a or flac up to 25 MB. the player shows a real waveform and sits wherever you drop it.",
+      ),
+    },
+    {
+      q: t("can i change my name later?"),
+      a: t(
+        "yes, but old links stop working. pick something you can keep.",
+      ),
+    },
+  ];
+
   return (
     <>
       <SiteHeader />
@@ -67,9 +78,9 @@ export default function HomePage() {
               className="group inline-flex items-center gap-2 rounded-full border border-line bg-white/4 py-1 pl-1 pr-3 text-[12px] text-ink/75 backdrop-blur-md transition-colors duration-200 hover:border-line-strong hover:text-ink"
             >
               <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
-                new
+                {t("new")}
               </span>
-              10 layouts + audio-reactive cards
+              {t("10 layouts + audio-reactive cards")}
               <ArrowUpRight
                 className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 strokeWidth={2}
@@ -77,14 +88,15 @@ export default function HomePage() {
             </Link>
 
             <h1 className="mt-6 font-display text-[clamp(3.1rem,7.2vw,5.6rem)] font-semibold leading-[0.85] tracking-[-0.045em]">
-              one link.
+              {t("one link.")}
               <br />
-              <span className="grad-text">all of you.</span>
+              <span className="grad-text">{t("all of you.")}</span>
             </h1>
 
             <p className="mt-6 max-w-[36ch] text-[16px] leading-relaxed text-ink/75">
-              video, music, socials and a pile of effects on a single page.
-              pick a name — everything after that is switches.
+              {t(
+                "video, music, socials and a pile of effects on a single page. pick a name — everything after that is switches.",
+              )}
             </p>
 
             <div className="mt-8">
@@ -94,14 +106,14 @@ export default function HomePage() {
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-faint">
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="size-3.5 text-accent/80" strokeWidth={2} />
-                no signup wall
+                {t("no signup wall")}
               </span>
               <span className="h-3 w-px bg-line" />
               <Link
                 href="/demo/mila"
                 className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
               >
-                see a live page
+                {t("see a live page")}
                 <ArrowUpRight className="size-3" strokeWidth={2} />
               </Link>
             </div>
@@ -120,7 +132,7 @@ export default function HomePage() {
                 ))}
               </div>
               <p className="text-[13px] text-muted">
-                <CountUp to={1240} /> pages already made
+                <CountUp to={1240} /> {t("pages already made")}
               </p>
             </div>
           </div>
@@ -177,15 +189,16 @@ export default function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
                 <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-                  ten ways to look
+                  {t("ten ways to look")}
                 </h2>
                 <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-ink/70">
-                  classic, terminal, poster, bento, ticket — swap the whole
-                  composition without touching your content.
+                  {t(
+                    "classic, terminal, poster, bento, ticket — swap the whole composition without touching your content.",
+                  )}
                 </p>
               </div>
               <span className="rounded-full border border-line bg-ink/4 px-3 py-1.5 font-mono text-[11px] text-faint">
-                scroll →
+                {t("scroll →")}
               </span>
             </div>
 
@@ -202,13 +215,13 @@ export default function HomePage() {
             className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
           >
             <h2 className="max-w-[20ch] font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-              built for posting, not for settings
+              {t("built for posting, not for settings")}
             </h2>
 
-            <LandingBento />
+            <LandingBento locale={locale} />
 
             <div className="mt-3.5">
-              <LandingProof />
+              <LandingProof locale={locale} />
             </div>
           </section>
         </Reveal>
@@ -273,10 +286,10 @@ export default function HomePage() {
             <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
               <div className="lg:sticky lg:top-28 lg:self-start">
                 <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-                  quick answers
+                  {t("quick answers")}
                 </h2>
                 <p className="mt-3 max-w-[26ch] text-[14px] leading-relaxed text-muted">
-                  still curious? open a demo and poke at it.
+                  {t("still curious? open a demo and poke at it.")}
                 </p>
               </div>
 
@@ -330,10 +343,10 @@ export default function HomePage() {
 
               <div className="relative max-w-[560px]">
                 <h2 className="font-display text-[clamp(2.2rem,5vw,3.8rem)] font-semibold leading-[0.9] tracking-[-0.035em]">
-                  grab your name
+                  {t("grab your name")}
                 </h2>
                 <p className="mt-4 max-w-[30ch] text-[15px] leading-relaxed text-muted">
-                  one page, one link, and it&apos;s all yours.
+                  {t("one page, one link, and it's all yours.")}
                 </p>
                 <div className="mt-8">
                   <UsernameField />
@@ -377,28 +390,28 @@ export default function HomePage() {
               href="#playground"
               className="transition-colors hover:text-white"
             >
-              playground
+              {t("playground")}
             </Link>
             <Link href="#layouts" className="transition-colors hover:text-white">
-              layouts
+              {t("layouts")}
             </Link>
             <Link href="#faq" className="transition-colors hover:text-white">
-              faq
+              {t("faq")}
             </Link>
             <Link
               href="/cookies"
               className="transition-colors hover:text-white"
             >
-              cookies
+              {t("cookies")}
             </Link>
             <Link
               href="/privacy"
               className="transition-colors hover:text-white"
             >
-              privacy
+              {t("privacy")}
             </Link>
             <Link href="/terms" className="transition-colors hover:text-white">
-              terms
+              {t("terms")}
             </Link>
           </div>
 
@@ -417,14 +430,14 @@ export default function HomePage() {
             href="https://axven.xyz"
             className="inline-flex items-center gap-1 text-[13px] text-faint transition-colors hover:text-white"
           >
-            an axven project
+            {t("an axven project")}
             <ArrowUpRight className="size-3.5" strokeWidth={2} />
           </Link>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-5 text-[11.5px] text-faint">
           <span>
-            abuse, copyright &amp; takedowns —{" "}
+            {t("abuse, copyright & takedowns —")}{" "}
             <a
               href="mailto:abuse@axven.xyz"
               className="font-mono text-muted transition-colors hover:text-white"

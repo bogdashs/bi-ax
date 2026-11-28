@@ -1,12 +1,21 @@
 import Link from "next/link";
+import { tr, type Locale } from "@/lib/i18n";
 
 /**
  * Plain HTML + inline script on purpose: a client component in the root layout
  * took the whole page's hydration down (the landing lost its cursor glow).
  * This version never touches React, so it cannot break any page.
  */
-const SCRIPT = `(function () {
+function buildScript(locale: Locale): string {
+  const status = JSON.stringify({
+    all: tr(locale, "all storage"),
+    essential: tr(locale, "essential only"),
+    none: tr(locale, "no choice yet"),
+  });
+
+  return `(function () {
   var KEY = "biax:consent:v1";
+  var STATUS = ${status};
   function read() {
     try {
       var v = localStorage.getItem(KEY);
@@ -16,15 +25,6 @@ const SCRIPT = `(function () {
   function write(v) {
     try { localStorage.setItem(KEY, v); } catch (e) {}
   }
-  function clearViews() {
-    try {
-      localStorage.removeItem("biax:views:v1");
-      for (var i = sessionStorage.length - 1; i >= 0; i--) {
-        var k = sessionStorage.key(i);
-        if (k && k.indexOf("biax:viewed:") === 0) sessionStorage.removeItem(k);
-      }
-    } catch (e) {}
-  }
   function sync() {
     var choice = read();
     var banner = document.getElementById("biax-consent");
@@ -33,10 +33,10 @@ const SCRIPT = `(function () {
       banner.hidden = hide;
       banner.style.display = hide ? "none" : "";
     }
-    var status = document.getElementById("biax-consent-status");
-    if (status) {
-      status.textContent = choice === "all" ? "all storage"
-        : choice === "essential" ? "essential only" : "no choice yet";
+    var el = document.getElementById("biax-consent-status");
+    if (el) {
+      el.textContent = choice === "all" ? STATUS.all
+        : choice === "essential" ? STATUS.essential : STATUS.none;
     }
     var buttons = document.querySelectorAll("[data-biax-consent]");
     for (var j = 0; j < buttons.length; j++) {
@@ -54,7 +54,6 @@ const SCRIPT = `(function () {
       var value = button.getAttribute("data-biax-consent");
       if (value === "all" || value === "essential") {
         write(value);
-        if (value === "essential") clearViews();
         sync();
       }
       return;
@@ -68,8 +67,11 @@ const SCRIPT = `(function () {
     document.addEventListener("DOMContentLoaded", sync);
   } else { sync(); }
 })();`;
+}
 
-export function ConsentNotice() {
+export function ConsentNotice({ locale = "en" }: { locale?: Locale }) {
+  const t = (text: string) => tr(locale, text);
+
   return (
     <>
       {/*
@@ -88,22 +90,23 @@ export function ConsentNotice() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <p className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-ink/80">
               <span className="font-semibold text-ink">
-                cookies &amp; local storage.
+                {t("cookies & local storage.")}
               </span>{" "}
-              necessary bits keep you signed in and your edits on this device.
-              the optional one counts views. no ads, no third-party trackers.{" "}
+              {t(
+                "necessary bits keep you signed in and your edits on this device. the optional one counts views. no ads, no third-party trackers.",
+              )}{" "}
               <Link
                 href="/cookies"
                 className="text-accent underline-offset-2 hover:underline"
               >
-                what&apos;s stored
+                {t("what's stored")}
               </Link>
               {" · "}
               <Link
                 href="/privacy"
                 className="text-accent underline-offset-2 hover:underline"
               >
-                privacy
+                {t("privacy")}
               </Link>
             </p>
 
@@ -114,7 +117,7 @@ export function ConsentNotice() {
                 suppressHydrationWarning
                 className="rounded-full border border-line-strong px-3.5 py-2 text-[12px] font-medium text-ink/80 transition-colors duration-200 hover:border-ink/30 hover:text-ink"
               >
-                essential only
+                {t("essential only")}
               </button>
               <button
                 type="button"
@@ -122,13 +125,13 @@ export function ConsentNotice() {
                 suppressHydrationWarning
                 className="shine grad-brand rounded-full px-4 py-2 text-[12px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
               >
-                accept all
+                {t("accept all")}
               </button>
             </div>
           </div>
         </div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: buildScript(locale) }} />
     </>
   );
 }

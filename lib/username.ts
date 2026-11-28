@@ -1,3 +1,5 @@
+import { tr, type Locale } from "@/lib/i18n";
+
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 20;
 
@@ -46,7 +48,10 @@ export type UsernameVerdict = {
   message: string;
 };
 
-export const USERNAME_HINT = `lowercase letters, numbers and dashes. ${USERNAME_MIN}–${USERNAME_MAX} characters.`;
+export const USERNAME_HINT = tr(
+  "en",
+  "lowercase letters, numbers and dashes. 3–20 characters.",
+);
 
 /**
  * Обрезает пробелы и приводит к нижнему регистру.
@@ -57,40 +62,59 @@ export function normalizeUsername(raw: string): string {
 }
 
 /** Синхронные проверки, не требующие базы. */
-export function inspectUsername(raw: string): UsernameVerdict {
+export function inspectUsername(
+  raw: string,
+  locale: Locale = "en",
+): UsernameVerdict {
   const value = normalizeUsername(raw);
+  const t = (text: string, vars?: Record<string, string | number>) =>
+    tr(locale, text, vars);
 
   if (!value) {
-    return { status: "empty", message: USERNAME_HINT };
+    return {
+      status: "empty",
+      message: t("lowercase letters, numbers and dashes. 3–20 characters."),
+    };
   }
 
   // Гомографы и любые не-ASCII отсекаем явно, иначе «аdmin» с кириллицей
   // превращается в мусор при нормализации и ведёт себя непредсказуемо.
   if (/[^\x20-\x7E]/.test(raw)) {
-    return { status: "invalid", message: "latin letters only." };
+    return { status: "invalid", message: t("latin letters only.") };
   }
 
   if (!/^[a-z0-9-]+$/.test(value)) {
-    return { status: "invalid", message: USERNAME_HINT };
+    return {
+      status: "invalid",
+      message: t("lowercase letters, numbers and dashes. 3–20 characters."),
+    };
   }
 
   if (value.length < USERNAME_MIN) {
-    return { status: "short", message: `${USERNAME_MIN - value.length} more characters.` };
+    return {
+      status: "short",
+      message: t("{count} more characters.", {
+        count: USERNAME_MIN - value.length,
+      }),
+    };
   }
 
   if (value.length > USERNAME_MAX) {
-    return { status: "long", message: `${USERNAME_MAX} characters max.` };
+    return {
+      status: "long",
+      message: t("20 characters max."),
+    };
   }
 
   if (value.startsWith("-") || value.endsWith("-") || value.includes("--")) {
-    return { status: "invalid", message: "no dashes at the edges." };
+    return { status: "invalid", message: t("no dashes at the edges.") };
   }
 
   if (RESERVED_USERNAMES.has(value)) {
-    return { status: "reserved", message: "that one is reserved." };
+    return { status: "reserved", message: t("that one is reserved.") };
   }
 
-  return { status: "checking", message: "checking…" };
+  return { status: "checking", message: t("checking…") };
 }
 
 /**
@@ -98,13 +122,16 @@ export function inspectUsername(raw: string): UsernameVerdict {
  * модуль импортируется клиентскими компонентами и не может читать БД напрямую.
  * Окончательная проверка всё равно происходит на сервере при создании аккаунта.
  */
-export async function checkUsername(raw: string): Promise<UsernameVerdict> {
-  const local = inspectUsername(raw);
+export async function checkUsername(
+  raw: string,
+  locale: Locale = "en",
+): Promise<UsernameVerdict> {
+  const local = inspectUsername(raw, locale);
   if (local.status !== "checking") return local;
 
   try {
     const response = await fetch(
-      `/api/username?u=${encodeURIComponent(normalizeUsername(raw))}`,
+      `/api/username?u=${encodeURIComponent(normalizeUsername(raw))}&l=${locale}`,
       { cache: "no-store" },
     );
     const verdict = (await response.json()) as UsernameVerdict;
@@ -113,7 +140,10 @@ export async function checkUsername(raw: string): Promise<UsernameVerdict> {
   } catch {
     return {
       status: "checking",
-      message: "couldn't check right now — signup will verify it.",
+      message: tr(
+        locale,
+        "couldn't check right now — signup will verify it.",
+      ),
     };
   }
 }

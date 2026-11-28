@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -60,6 +61,11 @@ export const profiles = pgTable(
      * editor switches do not need a migration; mergeProfile() backfills.
      */
     data: jsonb("data").$type<BiaProfile>().notNull(),
+    /**
+     * Real, server-counted views. `data.views` is a legacy editor field and is
+     * deliberately not trusted for the public counter.
+     */
+    views: integer("views").notNull().default(0),
     /** Set by an admin; a banned profile renders the suspension page. */
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     banReason: text("ban_reason"),
@@ -71,6 +77,33 @@ export const profiles = pgTable(
       .defaultNow(),
   },
   (table) => [index("profiles_handle_idx").on(table.handle)],
+);
+
+/**
+ * One row per visitor per profile per day. `visitor_key` is a salted hash of
+ * IP + user agent + date — enough to dedupe refreshes without storing either.
+ */
+export const profileViews = pgTable(
+  "profile_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileUserId: uuid("profile_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    visitorKey: text("visitor_key").notNull(),
+    viewedOn: date("viewed_on").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("profile_views_unique_idx").on(
+      table.profileUserId,
+      table.visitorKey,
+      table.viewedOn,
+    ),
+    index("profile_views_profile_idx").on(table.profileUserId),
+  ],
 );
 
 /**
@@ -135,3 +168,4 @@ export type UserRow = typeof users.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
 export type ReportRow = typeof reports.$inferSelect;
 export type EmailCodeRow = typeof emailCodes.$inferSelect;
+export type ProfileViewRow = typeof profileViews.$inferSelect;

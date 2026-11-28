@@ -1,9 +1,9 @@
 /**
  * Cookie / local-storage consent.
  *
- * Necessary storage (session cookie, demo cookie, editor draft, uploaded media
- * and the consent record itself) does not depend on this. Only the optional
- * device-local view counter is gated behind `"all"`.
+ * Necessary storage (session cookie, editor draft, uploaded media and the
+ * consent record itself) does not depend on this. Page views are counted
+ * server-side from a salted daily hash, so they store nothing on the device.
  */
 export const CONSENT_KEY = "biax:consent:v1";
 export const CONSENT_EVENT = "biax:consent";
@@ -40,7 +40,7 @@ export function clearConsent(): void {
   window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: null }));
 }
 
-/** Optional storage (the view counter) is allowed only after an explicit yes. */
+/** Kept for future optional storage; the view counter no longer uses it. */
 export function hasAnalyticsConsent(): boolean {
   return readConsent() === "all";
 }

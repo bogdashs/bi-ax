@@ -6,6 +6,7 @@ import { ArrowUpRight, Eye, Link2 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { BadgeRow } from "@/components/badge-row";
 import { LinkIcon } from "@/components/link-icon";
+import { useTr } from "@/components/locale-provider";
 import { Player } from "@/components/player";
 import { useCustomFont } from "@/components/use-custom-font";
 import {
@@ -140,6 +141,7 @@ function Stats({
   profile: BiaProfile;
   className?: string;
 }) {
+  const t = useTr();
   if (!profile.showStats) return null;
 
   return (
@@ -149,12 +151,12 @@ function Stats({
       {profile.showViews && (
         <span className="inline-flex items-center gap-1.5">
           <Eye className="size-3.5" strokeWidth={1.8} />
-          {formatViews(profile.views)} views
+          {formatViews(profile.views)} {t("views")}
         </span>
       )}
       <span className="inline-flex items-center gap-1.5">
         <Link2 className="size-3.5" strokeWidth={1.8} />
-        {profile.links.length} links
+        {profile.links.length} {t("links")}
       </span>
       <span className="font-mono">bi.ax/{profile.handle}</span>
     </div>

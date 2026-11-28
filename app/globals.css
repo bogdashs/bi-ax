@@ -34,6 +34,25 @@
     background-color: #0b1220;
   }
 
+  /*
+   * Optional "black" theme. Night is the default; this only changes the
+   * shared oklch tokens, so every utility and component follows along.
+   */
+  html[data-theme="black"] {
+    --color-bg: oklch(0.08 0.004 260);
+    --color-bg-2: oklch(0.12 0.005 260);
+    --color-ink: oklch(0.97 0.008 220);
+    --color-muted: oklch(0.8 0.012 225);
+    --color-faint: oklch(0.64 0.012 232);
+    --color-line: oklch(1 0 0 / 0.09);
+    --color-line-strong: oklch(1 0 0 / 0.18);
+    background-color: #000;
+  }
+
+  html[data-theme="black"] body {
+    background-color: #000;
+  }
+
   body {
     min-height: 100dvh;
     background-color: transparent;
@@ -78,6 +97,27 @@
   .glass-soft {
     background: oklch(1 0 0 / 0.035);
     border: 1px solid oklch(1 0 0 / 0.09);
+  }
+
+  html[data-theme="black"] .glass {
+    background: oklch(1 0 0 / 0.035);
+    border-color: oklch(1 0 0 / 0.09);
+    box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.8);
+  }
+
+  html[data-theme="black"] .glass-soft {
+    background: oklch(1 0 0 / 0.02);
+    border-color: oklch(1 0 0 / 0.075);
+  }
+
+  /* The blue gradient backdrop would fight a true-black page. */
+  html[data-theme="black"] .site-backdrop {
+    opacity: 0.14;
+    filter: saturate(0.35);
+  }
+
+  html[data-theme="black"] .grain::after {
+    opacity: 0.05;
   }
 
   .grad-text {

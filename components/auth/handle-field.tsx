@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocale, useTr } from "@/components/locale-provider";
 import {
   checkUsername,
   inspectUsername,
@@ -44,8 +45,10 @@ export function HandleField({
   onStatus?: (status: UsernameStatus) => void;
 }) {
   const inputId = useId();
+  const locale = useLocale();
+  const t = useTr();
   const [verdict, setVerdict] = useState<UsernameVerdict>(() =>
-    inspectUsername(value),
+    inspectUsername(value, locale),
   );
   const requestId = useRef(0);
 
@@ -57,7 +60,7 @@ export function HandleField({
       return;
     }
 
-    const local = inspectUsername(value);
+    const local = inspectUsername(value, locale);
     if (local.status !== "checking") {
       setVerdict(local);
       return;
@@ -66,13 +69,13 @@ export function HandleField({
     setVerdict(local);
 
     const timer = setTimeout(async () => {
-      const next = await checkUsername(value);
+      const next = await checkUsername(value, locale);
       if (ticket !== requestId.current) return;
       setVerdict(next);
     }, 220);
 
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, locale]);
 
   useEffect(() => {
     onStatus?.(verdict.status);
@@ -84,13 +87,13 @@ export function HandleField({
     <div>
       <label
         htmlFor={inputId}
-        className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint"
+        className="mb-1.5 block font-display text-[12px] font-medium text-muted"
       >
-        your address
+        {t("your address")}
       </label>
 
       <div
-        className={`flex items-center gap-1 rounded-[12px] border bg-white/5 px-3.5 py-2.5 transition-colors duration-200 focus-within:border-accent/50 ${BORDER[status]}`}
+        className={`flex items-center gap-1 rounded-[14px] border bg-white/5 px-3.5 py-3 transition-colors duration-200 focus-within:border-accent/50 ${BORDER[status]}`}
       >
         <span className="select-none font-mono text-[12px] text-faint">
           bi.ax/
@@ -100,7 +103,7 @@ export function HandleField({
           name="handle"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="your name"
+          placeholder={t("your name")}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -109,7 +112,7 @@ export function HandleField({
           pattern="[a-z0-9-]{3,20}"
           aria-describedby={`${inputId}-status`}
           aria-invalid={status === "taken" || status === "invalid"}
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 bg-transparent font-sans text-[15px] text-ink outline-none placeholder:text-faint"
         />
       </div>
 

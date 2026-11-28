@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { HandleField } from "@/components/auth/handle-field";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
+import { useTr } from "@/components/locale-provider";
 import { registerAction, requestCodeAction } from "@/lib/auth/actions";
 import { EMPTY_AUTH_STATE } from "@/lib/auth/types";
 import { LEGAL } from "@/lib/legal";
@@ -11,10 +12,10 @@ import type { EmailMode } from "@/lib/mail/config";
 import type { UsernameStatus } from "@/lib/username";
 
 const inputClass =
-  "w-full rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors duration-200 placeholder:text-faint focus:border-accent/50 focus:bg-white/10";
+  "w-full rounded-[14px] border border-line bg-white/5 px-3.5 py-3 font-sans text-[15px] text-ink outline-none transition-colors duration-200 placeholder:text-faint focus:border-accent/50 focus:bg-white/10";
 
 const labelClass =
-  "mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint";
+  "mb-1.5 block font-display text-[12px] font-medium text-muted";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +26,7 @@ export function RegisterForm({
   defaultHandle: string;
   emailMode: EmailMode;
 }) {
+  const t = useTr();
   const [state, formAction, pending] = useActionState(
     registerAction,
     EMPTY_AUTH_STATE,
@@ -54,23 +56,23 @@ export function RegisterForm({
         className="mt-0.5 size-4 shrink-0 accent-[#87fbea]"
       />
       <span>
-        i&apos;m {LEGAL.minAge}+ and i accept the{" "}
+        {t("i'm {age}+ and i accept the", { age: LEGAL.minAge })}{" "}
         <Link
           href="/terms"
           target="_blank"
           className="text-accent underline-offset-2 hover:underline"
         >
-          terms
+          {t("terms")}
         </Link>{" "}
-        and the{" "}
+        {t("and the")}{" "}
         <Link
           href="/privacy"
           target="_blank"
           className="text-accent underline-offset-2 hover:underline"
         >
-          privacy policy
+          {t("privacy")}
         </Link>
-        , and i consent to the processing of my personal data.
+        , {t("and i consent to the processing of my personal data.")}
       </span>
     </label>
   );
@@ -86,12 +88,12 @@ export function RegisterForm({
           return;
         }
         if (resend) {
-          setNotice("a new code is on its way.");
+          setNotice(t("a new code is on its way."));
         } else {
           setStep(2);
         }
       } catch {
-        setRequestError("couldn't reach the server — try again.");
+        setRequestError(t("couldn't reach the server — try again."));
       }
     });
   }
@@ -118,7 +120,7 @@ export function RegisterForm({
 
           <div>
             <label htmlFor="register-email" className={labelClass}>
-              email
+              {t("email")}
             </label>
             <input
               id="register-email"
@@ -135,7 +137,7 @@ export function RegisterForm({
 
           <div>
             <label htmlFor="register-password" className={labelClass}>
-              password
+              {t("password")}
             </label>
             <input
               id="register-password"
@@ -143,7 +145,7 @@ export function RegisterForm({
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="at least 8 characters"
+              placeholder={t("at least 8 characters")}
               autoComplete="new-password"
               minLength={8}
               maxLength={200}
@@ -152,7 +154,7 @@ export function RegisterForm({
             />
             {password.length > 0 && !passwordOk && (
               <p className="mt-1.5 pl-1 text-[11.5px] text-err">
-                at least 8 characters.
+                {t("at least 8 characters.")}
               </p>
             )}
           </div>
@@ -176,12 +178,13 @@ export function RegisterForm({
               disabled={pending}
               className="shine grad-brand mt-5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              {pending ? "creating…" : "create account"}
+              {pending ? t("creating…") : t("create account")}
             </button>
 
             <p className="mt-3 text-center text-[11.5px] leading-relaxed text-faint">
-              guest beta: no email confirmation. the address is only used to
-              sign in later.
+              {t(
+                "guest beta: no email confirmation. the address is only used to sign in later.",
+              )}
             </p>
           </>
         ) : (
@@ -198,11 +201,11 @@ export function RegisterForm({
               disabled={!canContinue || sending}
               className="shine grad-brand mt-6 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-none disabled:bg-ink/10 disabled:text-ink/45 disabled:hover:translate-y-0"
             >
-              {sending ? "sending…" : "continue"}
+              {sending ? t("sending…") : t("continue")}
             </button>
 
             <p className="mt-3 text-center text-[11.5px] leading-relaxed text-faint">
-              next: confirm the code, then accept the terms &amp; privacy policy.
+              {t("next: confirm the code, then accept the terms & privacy policy.")}
             </p>
           </>
         )}
@@ -219,7 +222,7 @@ export function RegisterForm({
 
           <div className="mt-4">
             <label htmlFor="register-code" className={labelClass}>
-              {emailMode === "smtp" ? "code from the email" : "access code"}
+              {emailMode === "smtp" ? t("code from the email") : t("access code")}
             </label>
             <input
               id="register-code"
@@ -227,7 +230,7 @@ export function RegisterForm({
               inputMode={emailMode === "smtp" ? "numeric" : "text"}
               autoComplete={emailMode === "smtp" ? "one-time-code" : "off"}
               spellCheck={false}
-              placeholder={emailMode === "smtp" ? "000000" : "access code"}
+              placeholder={emailMode === "smtp" ? "000000" : t("access code")}
               maxLength={emailMode === "smtp" ? 6 : 64}
               required
               className={`${inputClass} font-mono ${
@@ -236,13 +239,13 @@ export function RegisterForm({
             />
             {emailMode === "smtp" ? (
               <p className="mt-1.5 pl-1 text-[11.5px] leading-relaxed text-faint">
-                we sent a 6-digit code to{" "}
-                <span className="text-ink/80">{email}</span>. it expires in 10
-                minutes.
+                {t("we sent a 6-digit code to")}{" "}
+                <span className="text-ink/80">{email}</span>.{" "}
+                {t("it expires in 10 minutes.")}
               </p>
             ) : (
               <p className="mt-1.5 pl-1 text-[11.5px] leading-relaxed text-faint">
-                enter the access code you were given.
+                {t("enter the access code you were given.")}
               </p>
             )}
 
@@ -253,7 +256,7 @@ export function RegisterForm({
                 disabled={sending}
                 className="mt-2 pl-1 text-[11.5px] text-faint underline-offset-2 transition-colors hover:text-ink/80 disabled:opacity-50"
               >
-                {sending ? "sending…" : "resend code"}
+                {sending ? t("sending…") : t("resend code")}
               </button>
             )}
 
@@ -285,7 +288,7 @@ export function RegisterForm({
             disabled={pending}
             className="shine grad-brand mt-5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
           >
-            {pending ? "creating…" : "create account"}
+            {pending ? t("creating…") : t("create account")}
           </button>
 
           <button
@@ -297,15 +300,15 @@ export function RegisterForm({
             }}
             className="mt-3 w-full text-center text-[12.5px] text-faint transition-colors hover:text-ink/80"
           >
-            back
+            {t("back")}
           </button>
         </div>
       )}
 
       <p className="mt-5 text-center text-[12.5px] text-faint">
-        already have an account?{" "}
+        {t("already have an account?")}{" "}
         <Link href="/login" className="text-ink/80 underline-offset-2 hover:underline">
-          log in
+          {t("log in")}
         </Link>
       </p>
     </form>

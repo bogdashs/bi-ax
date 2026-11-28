@@ -10,16 +10,22 @@ import {
 import { sessions } from "@/lib/db/schema";
 
 export const SESSION_COOKIE = "biax_session";
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** "stay signed in" (the default) avoids a login every time the browser opens. */
+const REMEMBER_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** The cookie holds a random token; the database only ever sees its hash. */
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function createSession(userId: string): Promise<void> {
+export async function createSession(
+  userId: string,
+  remember = true,
+): Promise<void> {
+  const ttl = remember ? REMEMBER_TTL_MS : SESSION_TTL_MS;
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+  const expiresAt = new Date(Date.now() + ttl);
 
   await db().insert(sessions).values({
     id: hashToken(token),
@@ -36,7 +42,7 @@ export async function createSession(userId: string): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_TTL_MS / 1000,
+    maxAge: ttl / 1000,
   });
 }
 

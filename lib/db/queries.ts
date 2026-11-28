@@ -1,7 +1,14 @@
 import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { BiaProfile } from "@/lib/profile";
 import { db } from "./client";
-import { emailCodes, profiles, reports, sessions, users } from "./schema";
+import {
+  emailCodes,
+  profiles,
+  profileViews,
+  reports,
+  sessions,
+  users,
+} from "./schema";
 
 export type Account = {
   id: string;
@@ -148,6 +155,9 @@ export type ProfileLookup = {
   /** Set by an admin; the public page must not render the profile then. */
   bannedAt: Date | null;
   banReason: string | null;
+  /** Owner and the authoritative server-side view counter. */
+  userId: string;
+  views: number;
 };
 
 export async function getProfileByHandle(
@@ -155,7 +165,9 @@ export async function getProfileByHandle(
 ): Promise<ProfileLookup | null> {
   const rows = await db()
     .select({
+      userId: profiles.userId,
       data: profiles.data,
+      views: profiles.views,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
     })
@@ -170,6 +182,8 @@ export async function getProfileByHandle(
     profile: row.data,
     bannedAt: row.bannedAt,
     banReason: row.banReason,
+    userId: row.userId,
+    views: row.views,
   };
 }
 
@@ -177,12 +191,63 @@ export async function getProfileForUser(
   userId: string,
 ): Promise<BiaProfile | null> {
   const rows = await db()
-    .select({ data: profiles.data })
+    .select({ data: profiles.data, views: profiles.views })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
-  return rows[0]?.data ?? null;
+  const row = rows[0];
+  return row ? { ...row.data, views: row.views } : null;
+}
+
+/** Authoritative public counter (the jsonb `views` field is legacy). */
+export async function getProfileViewCount(userId: string): Promise<number> {
+  const rows = await db()
+    .select({ views: profiles.views })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+
+  return rows[0]?.views ?? 0;
+}
+
+/**
+ * Counts at most one view per visitor per profile per day. The visitor key is
+ * already a salted hash; nothing identifying is stored. Returns the new count.
+ */
+export async function recordProfileView(input: {
+  userId: string;
+  visitorKey: string;
+  day: string;
+}): Promise<number> {
+  return db().transaction(async (tx) => {
+    const inserted = await tx
+      .insert(profileViews)
+      .values({
+        profileUserId: input.userId,
+        visitorKey: input.visitorKey,
+        viewedOn: input.day,
+      })
+      .onConflictDoNothing()
+      .returning({ id: profileViews.id });
+
+    if (!inserted.length) {
+      const rows = await tx
+        .select({ views: profiles.views })
+        .from(profiles)
+        .where(eq(profiles.userId, input.userId))
+        .limit(1);
+      return rows[0]?.views ?? 0;
+    }
+
+    const rows = await tx
+      .update(profiles)
+      .set({ views: sql`${profiles.views} + 1` })
+      .where(eq(profiles.userId, input.userId))
+      .returning({ views: profiles.views });
+
+    return rows[0]?.views ?? 0;
+  });
 }
 
 export async function isHandleTaken(handle: string): Promise<boolean> {

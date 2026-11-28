@@ -2,7 +2,7 @@ export function Backdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-20 overflow-hidden"
+      className="site-backdrop pointer-events-none fixed inset-0 -z-20 overflow-hidden"
     >
       <div
         className="absolute inset-0"

@@ -3,6 +3,7 @@ import { Editor } from "@/components/editor";
 import { isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import { getProfileBanForUser, getProfileForUser } from "@/lib/db/queries";
+import { getTr } from "@/lib/i18n-server";
 import { ABUSE_EMAIL } from "@/lib/reports";
 
 export const metadata = { title: "editor" };
@@ -16,6 +17,7 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
+  const t = await getTr();
   let profile = null;
   let ban = { bannedAt: null as Date | null, banReason: null as string | null };
 
@@ -31,12 +33,16 @@ export default async function DashboardPage() {
       {ban.bannedAt && (
         <div className="mx-auto w-full max-w-[1280px] px-5 pt-4">
           <div className="rounded-[16px] border border-err/40 bg-err/10 px-4 py-3 text-[12.5px] leading-relaxed text-ink/85">
-            <p className="font-semibold">your public page is suspended.</p>
+            <p className="font-semibold">
+              {t("your public page is suspended.")}
+            </p>
             <p className="mt-0.5 text-muted">
               {ban.banReason
-                ? `reason: ${ban.banReason}`
-                : "it broke the rules."}{" "}
-              your data is safe. to appeal, write to{" "}
+                ? `${
+                    t("reason:")
+                  } ${ban.banReason}`
+                : t("it broke the rules.")}{" "}
+              {t("your data is safe. to appeal, write to")}{" "}
               <a
                 href={`mailto:${ABUSE_EMAIL}`}
                 className="text-accent hover:underline"

@@ -8,6 +8,7 @@ import { CopyLink } from "@/components/copy-link";
 import { CursorFx } from "@/components/cursor-fx";
 import { CursorDot, CursorTrailLayer } from "@/components/cursor-trail";
 import { PageMeta } from "@/components/page-meta";
+import { useTr } from "@/components/locale-provider";
 import { ProfileBackground } from "@/components/profile-background";
 import { ProfileCard } from "@/components/profile-card";
 import { ProfileIntro } from "@/components/profile-intro";
@@ -48,6 +49,7 @@ export function ProfileStage({
   /** Public pages of real accounts can be reported; demos and previews can't. */
   reportable?: boolean;
 }) {
+  const t = useTr();
   const [entered, setEntered] = useState(false);
   const cardWidth = clamp(profile.cardWidth ?? 600, 380, 860);
   const enterDuration = clamp(profile.enterDuration ?? 700, 120, 2000);
@@ -112,10 +114,10 @@ export function ProfileStage({
                 <Link
                   href={`/report/${profile.handle}`}
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] text-faint transition-colors duration-200 hover:bg-white/5 hover:text-ink"
-                  title="report this page"
+                  title={t("report this page")}
                 >
                   <Flag className="size-3.5" strokeWidth={2} />
-                  report
+                  {t("report")}
                 </Link>
               )}
               <CopyLink handle={profile.handle} />
@@ -140,7 +142,7 @@ export function ProfileStage({
                 className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
               >
                 <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
-                made with bi.ax
+                {t("made with bi.ax")}
               </Link>
               <span aria-hidden="true" className="text-faint/50">
                 ·
@@ -149,13 +151,13 @@ export function ProfileStage({
                 href="/privacy"
                 className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
               >
-                privacy
+                {t("privacy")}
               </Link>
               <Link
                 href="/terms"
                 className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
               >
-                terms
+                {t("terms")}
               </Link>
               <span
                 className="rounded border border-line px-1.5 py-0.5 font-mono text-[9.5px] text-faint/80"

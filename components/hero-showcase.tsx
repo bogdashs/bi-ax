@@ -2,19 +2,21 @@
 
 import { useMemo, useState } from "react";
 import { ProfileCard } from "@/components/profile-card";
+import { useTr } from "@/components/locale-provider";
 import { DEMOS } from "@/lib/demos";
 import { toBiaProfile, TRACK_PRESET } from "@/lib/profile";
 
 export function HeroShowcase() {
+  const t = useTr();
   const [index, setIndex] = useState(0);
   const demo = DEMOS[index] ?? DEMOS[0];
   const profile = useMemo(
     () => ({
       ...toBiaProfile(demo),
       trackUrl: TRACK_PRESET,
-      trackTitle: "night drive — demo loop",
+      trackTitle: t("night drive — demo loop"),
     }),
-    [demo],
+    [demo, t],
   );
 
   return (
@@ -54,7 +56,7 @@ export function HeroShowcase() {
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent/60" />
           <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
         </span>
-        live demo · click a handle to switch
+        {t("live demo · click a handle to switch")}
       </div>
     </div>
   );

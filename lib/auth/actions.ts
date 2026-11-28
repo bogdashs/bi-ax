@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifyCaptcha } from "@/lib/captcha";
 import { getDemo } from "@/lib/demos";
+import { getLocale, getTr } from "@/lib/i18n-server";
 import { LEGAL } from "@/lib/legal";
 import { emailMode } from "@/lib/mail/config";
 import { DEFAULT_PROFILE, mergeProfile } from "@/lib/profile";
@@ -23,6 +24,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { clientIp, clientKey, rateLimit } from "./rate-limit";
 import { createSession } from "./session";
 import type { AuthState, CodeRequestState } from "./types";
+import type { Locale } from "@/lib/i18n";
 
 /** A valid hash so a missing account costs the same time as a wrong password. */
 const DUMMY_HASH =
@@ -49,12 +51,17 @@ function signupFields(formData: FormData): {
   };
 }
 
-function identityError(handle: string, email: string): string | null {
-  const verdict = inspectUsername(handle);
+function identityError(
+  handle: string,
+  email: string,
+  locale: Locale,
+  t: (text: string, vars?: Record<string, string | number>) => string,
+): string | null {
+  const verdict = inspectUsername(handle, locale);
   if (verdict.status !== "checking") return verdict.message;
-  if (getDemo(handle)) return "that name belongs to a demo page.";
+  if (getDemo(handle)) return t("that name belongs to a demo page.");
   if (!EMAIL_RE.test(email) || email.length > 254) {
-    return "that email doesn't look right.";
+    return t("that email doesn't look right.");
   }
   return null;
 }
@@ -69,8 +76,10 @@ export async function requestCodeAction(input: {
   email: string;
 }): Promise<CodeRequestState> {
   const mode = emailMode();
+  const locale = await getLocale();
+  const t = await getTr();
   if (mode === "guest") {
-    return { ok: false, error: "guest mode doesn't need a code." };
+    return { ok: false, error: t("guest mode doesn't need a code.") };
   }
 
   const handle = normalizeUsername(String(input.handle ?? ""));
@@ -87,30 +96,43 @@ export async function requestCodeAction(input: {
   if (!ipLimit.ok) {
     return {
       ok: false,
-      error: `too many code requests — try again in ${ipLimit.retryIn}s.`,
+      error: t("too many code requests — try again in {seconds}s.", {
+        seconds: ipLimit.retryIn,
+      }),
     };
   }
 
-  const invalid = identityError(handle, email);
+  const invalid = identityError(handle, email, locale, t);
   if (invalid) return { ok: false, error: invalid };
 
   try {
     if (await isHandleTaken(handle)) {
-      return { ok: false, error: `bi.ax/${handle} is already taken.` };
+      return {
+        ok: false,
+        error: t("bi.ax/{handle} is already taken.", { handle }),
+      };
     }
     if (await getAccountByEmail(email)) {
-      return { ok: false, error: "an account with that email already exists." };
+      return {
+        ok: false,
+        error: t("an account with that email already exists."),
+      };
     }
   } catch (error) {
     console.error("[auth] code lookup failed", error);
-    return { ok: false, error: "couldn't reach the server — try again." };
+    return {
+      ok: false,
+      error: t("couldn't reach the server — try again."),
+    };
   }
 
   const emailLimit = rateLimit(`code:email:${email}`, 5, 15 * 60 * 1000);
   if (!emailLimit.ok) {
     return {
       ok: false,
-      error: `too many codes for this address — try again in ${emailLimit.retryIn}s.`,
+      error: t("too many codes for this address — try again in {seconds}s.", {
+        seconds: emailLimit.retryIn,
+      }),
     };
   }
 
@@ -121,12 +143,16 @@ export async function requestCodeAction(input: {
     if (!cooldown.ok) {
       return {
         ok: false,
-        error: `a code was just sent — wait ${cooldown.retryIn}s before asking again.`,
+        error: t(
+          "a code was just sent — wait {seconds}s before asking again.",
+          { seconds: cooldown.retryIn },
+        ),
       };
     }
   }
 
-  return issueRegistrationCode(email);
+  const result = await issueRegistrationCode(email);
+  return result.ok ? result : { ok: false, error: t(result.error) };
 }
 
 export async function registerAction(
@@ -134,26 +160,33 @@ export async function registerAction(
   formData: FormData,
 ): Promise<AuthState> {
   const mode = emailMode();
+  const locale = await getLocale();
+  const t = await getTr();
   const { handle, email, password, code, consent } = signupFields(formData);
 
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
   const limit = rateLimit(clientKey(requestHeaders, "register"), 5, 10 * 60 * 1000);
   if (!limit.ok) {
-    return { error: `too many attempts — try again in ${limit.retryIn}s.` };
+    return {
+      error: t("too many attempts — try again in {seconds}s.", {
+        seconds: limit.retryIn,
+      }),
+    };
   }
 
-  const invalid = identityError(handle, email);
+  const invalid = identityError(handle, email, locale, t);
   if (invalid) return { error: invalid };
 
   if (password.length < 8) {
-    return { error: "password needs at least 8 characters." };
+    return { error: t("password needs at least 8 characters.") };
   }
-  if (password.length > 200) return { error: "password is too long." };
+  if (password.length > 200) return { error: t("password is too long.") };
   if (!consent) {
     return {
-      error:
+      error: t(
         "please accept the terms and the privacy policy to create an account.",
+      ),
     };
   }
 
@@ -164,12 +197,12 @@ export async function registerAction(
   let codeId: string | null = null;
   if (mode !== "guest") {
     const checked = await verifyRegistrationCode(email, code);
-    if (!checked.ok) return { error: checked.error };
+    if (!checked.ok) return { error: t(checked.error) };
     codeId = checked.id;
   }
 
   if (!(await verifyCaptcha(captchaToken, ip))) {
-    return { error: "captcha check failed — try again." };
+    return { error: t("captcha check failed — try again.") };
   }
 
   const passwordHash = await hashPassword(password);
@@ -189,10 +222,12 @@ export async function registerAction(
   let userId: string;
   try {
     if (await isHandleTaken(handle)) {
-      return { error: `bi.ax/${handle} is already taken.` };
+      return {
+        error: t("bi.ax/{handle} is already taken.", { handle }),
+      };
     }
     if (await getAccountByEmail(email)) {
-      return { error: "an account with that email already exists." };
+      return { error: t("an account with that email already exists.") };
     }
 
     userId = await createAccount({
@@ -207,19 +242,23 @@ export async function registerAction(
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { error: "that name or email was just taken — try another." };
+      return {
+        error: t("that name or email was just taken — try another."),
+      };
     }
     console.error("[auth] register failed", error);
-    return { error: "couldn't create the account — try again." };
+    return { error: t("couldn't create the account — try again.") };
   }
 
   if (codeId) await consumeRegistrationCode(codeId);
 
   try {
-    await createSession(userId);
+    await createSession(userId, true);
   } catch (error) {
     console.error("[auth] session failed", error);
-    return { error: "account created, but signing in failed — log in instead." };
+    return {
+      error: t("account created, but signing in failed — log in instead."),
+    };
   }
 
   redirect("/dashboard");
@@ -229,23 +268,40 @@ export async function loginAction(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
+  const locale = await getLocale();
+  const t = await getTr();
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const remember = formData.get("remember") === "on";
+  const captchaToken = String(formData.get("smart-token") ?? "");
 
   const requestHeaders = await headers();
+  const ip = clientIp(requestHeaders);
   const ipLimit = rateLimit(clientKey(requestHeaders, "login"), 10, 5 * 60 * 1000);
   const emailLimit = rateLimit(`login:${email}`, 10, 5 * 60 * 1000);
   if (!ipLimit.ok) {
-    return { error: `too many attempts — try again in ${ipLimit.retryIn}s.` };
+    return {
+      error: t("too many attempts — try again in {seconds}s.", {
+        seconds: ipLimit.retryIn,
+      }),
+    };
   }
   if (!emailLimit.ok) {
-    return { error: `too many attempts — try again in ${emailLimit.retryIn}s.` };
+    return {
+      error: t("too many attempts — try again in {seconds}s.", {
+        seconds: emailLimit.retryIn,
+      }),
+    };
   }
 
   if (!EMAIL_RE.test(email) || !password) {
-    return { error: "wrong email or password." };
+    return { error: t("wrong email or password.") };
+  }
+
+  if (!(await verifyCaptcha(captchaToken, ip))) {
+    return { error: t("captcha check failed — try again.") };
   }
 
   let account: Awaited<ReturnType<typeof getAccountByEmail>> = null;
@@ -253,19 +309,19 @@ export async function loginAction(
     account = await getAccountByEmail(email);
   } catch (error) {
     console.error("[auth] login lookup failed", error);
-    return { error: "couldn't reach the server — try again." };
+    return { error: t("couldn't reach the server — try again.") };
   }
 
   const valid = await verifyPassword(account?.passwordHash ?? DUMMY_HASH, password);
   if (!account || !valid) {
-    return { error: "wrong email or password." };
+    return { error: t("wrong email or password.") };
   }
 
   try {
-    await createSession(account.id);
+    await createSession(account.id, remember);
   } catch (error) {
     console.error("[auth] session failed", error);
-    return { error: "couldn't sign in — try again." };
+    return { error: t("couldn't sign in — try again.") };
   }
 
   redirect("/dashboard");

@@ -76,11 +76,17 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - Load saved JSON through `mergeProfile()` in `lib/profile.ts` (editor and
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
-- `profile.views` is the base count plus a per-session local boost from
-  `lib/views.ts` (stored under `localStorage["biax:views:v1"]`, one increment
-  per tab via `sessionStorage`). There is no server-side counter yet.
+- `profile.views` is real: the public page POSTs to `/api/views/<handle>`, the
+  server stores one `profile_views` row per salted IP+UA hash per day and
+  increments `profiles.views` only for new rows. The owner does not increment.
+  There is no local boost any more (`lib/views.ts` was removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
+- UI language lives in the `biax_locale` cookie (`lib/i18n.ts`): English is the
+  source language and the default, Russian is an override. Server components
+  use `getTr()`, client components `useTr()`. The optional black theme is the
+  `black` value of `data-theme` on `<html>` (cookie/localStorage `biax:theme`),
+  applied before paint by `THEME_INIT_SCRIPT`; night stays the default.
 
 ## Auth
 

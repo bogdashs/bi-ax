@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTr } from "@/components/locale-provider";
 import { ProfileStage } from "@/components/profile-stage";
 import { mergeProfile, STORAGE_KEY, type BiaProfile } from "@/lib/profile";
 
@@ -10,6 +11,7 @@ import { mergeProfile, STORAGE_KEY, type BiaProfile } from "@/lib/profile";
  * handle and demo reservations, so you can always see your own edits.
  */
 export function MyProfile() {
+  const t = useTr();
   const [saved, setSaved] = useState<BiaProfile | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -36,18 +38,18 @@ export function MyProfile() {
   return (
     <main className="grid min-h-dvh place-items-center px-5">
       <div className="glass w-full max-w-[420px] rounded-[28px] p-7 text-center">
-        <p className="font-mono text-[11px] text-faint">my page</p>
+        <p className="font-mono text-[11px] text-faint">{t("my page")}</p>
         <h1 className="mt-3 font-display text-[30px] font-semibold leading-tight">
-          nothing saved yet
+          {t("nothing saved yet")}
         </h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
-          Open the editor, customize your page and save it.
+          {t("Open the editor, customize your page and save it.")}
         </p>
         <Link
           href="/dashboard"
           className="shine grad-brand mt-5 inline-flex items-center justify-center rounded-full px-5 py-3 text-[13.5px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
         >
-          open editor
+          {t("open editor")}
         </Link>
       </div>
     </main>

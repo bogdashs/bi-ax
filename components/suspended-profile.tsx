@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useTr } from "@/components/locale-provider";
 import { ABUSE_EMAIL } from "@/lib/reports";
 
 /**
@@ -6,6 +9,7 @@ import { ABUSE_EMAIL } from "@/lib/reports";
  * diffing the design would leak it, and unbanning must restore everything.
  */
 export function SuspendedProfile({ handle }: { handle: string }) {
+  const t = useTr();
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-5">
       <div

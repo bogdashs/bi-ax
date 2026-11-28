@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { RegisterForm } from "@/components/auth/register-form";
+import { Preferences } from "@/components/preferences";
+import { tr } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 import { emailMode } from "@/lib/mail/config";
 import { inspectUsername, normalizeUsername } from "@/lib/username";
 
@@ -15,22 +18,27 @@ export default async function RegisterPage({
   // Prefill only values that pass the local rules; the field re-checks anyway.
   const defaultHandle =
     inspectUsername(preset).status === "checking" ? preset : "";
+  const locale = await getLocale();
+  const t = (text: string) => tr(locale, text);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col justify-center px-6 py-16">
-      <Link
-        href="/"
-        className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
-      >
-        bi.ax
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
+        >
+          bi.ax
+        </Link>
+        <Preferences locale={locale} />
+      </div>
 
       <h1 className="mt-10 font-display text-[clamp(2.4rem,7vw,3.4rem)] font-semibold leading-[0.9] tracking-[-0.03em]">
-        claim your name
+        {t("claim your name")}
       </h1>
 
       <p className="mt-4 text-[15px] leading-relaxed text-muted">
-        one page, one link. email and password, then the editor.
+        {t("one page, one link. email and password, then the editor.")}
       </p>
 
       <div className="glass mt-8 rounded-[24px] p-6">
@@ -38,13 +46,13 @@ export default async function RegisterPage({
       </div>
 
       <p className="mt-6 text-center text-[11.5px] leading-relaxed text-faint">
-        by registering you accept the{" "}
+        {t("by registering you accept the")}{" "}
         <Link href="/terms" className="text-ink/70 hover:text-ink">
-          terms
+          {t("terms")}
         </Link>{" "}
-        and the{" "}
+        {t("and the")}{" "}
         <Link href="/privacy" className="text-ink/70 hover:text-ink">
-          privacy policy
+          {t("privacy")}
         </Link>
         .
       </p>

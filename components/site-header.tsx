@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Preferences } from "@/components/preferences";
+import { getLocale } from "@/lib/i18n-server";
+import { tr } from "@/lib/i18n";
 
 const NAV = [
   { href: "/#playground", label: "playground" },
@@ -6,10 +9,13 @@ const NAV = [
   { href: "/#faq", label: "faq" },
 ];
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const locale = await getLocale();
+  const t = (text: string) => tr(locale, text);
+
   return (
     <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">
-      <div className="glass flex items-center gap-4 rounded-full py-1.5 pl-5 pr-1.5">
+      <div className="glass flex items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5">
         <Link
           href="/"
           className="font-display text-[19px] font-semibold leading-none tracking-[-0.02em]"
@@ -24,23 +30,24 @@ export function SiteHeader() {
               href={item.href}
               className="rounded-full px-3 py-1.5 text-[13px] text-muted transition-colors duration-200 hover:bg-ink/4 hover:text-white"
             >
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5">
+          <Preferences locale={locale} className="mr-1" />
           <Link
             href="/login"
-            className="rounded-full px-3.5 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
+            className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
           >
-            log in
+            {t("log in")}
           </Link>
           <Link
             href="/login"
             className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
           >
-            claim yours
+            {t("claim yours")}
           </Link>
         </div>
       </div>

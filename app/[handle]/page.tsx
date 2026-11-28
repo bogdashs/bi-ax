@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { ProfileStage } from "@/components/profile-stage";
 import { PublicProfile } from "@/components/public-profile";
 import { SuspendedProfile } from "@/components/suspended-profile";
 import { getDemo } from "@/lib/demos";
@@ -41,7 +42,7 @@ export default async function HandlePage({ params }: { params: Params }) {
   // Demo names are owned by the platform and always win.
   const demo = getDemo(clean);
   if (demo) {
-    return <PublicProfile handle={clean} profile={toBiaProfile(demo)} />;
+    return <ProfileStage profile={toBiaProfile(demo)} />;
   }
 
   if (!/^[a-z0-9-]{3,20}$/.test(clean) || RESERVED_USERNAMES.has(clean)) {
@@ -55,7 +56,9 @@ export default async function HandlePage({ params }: { params: Params }) {
     // jsonb from an older editor (or a hand-seeded row) may miss newer fields;
     // mergeProfile() backfills them before anything reads `links` or `views`.
     const stored = await getProfileByHandle(clean);
-    profile = stored ? mergeProfile(stored.profile) : null;
+    profile = stored
+      ? mergeProfile({ ...stored.profile, views: stored.views })
+      : null;
     banned = Boolean(stored?.bannedAt);
   } catch (error) {
     // A database outage should render "still free", not a stack trace.

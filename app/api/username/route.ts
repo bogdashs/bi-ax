@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDemo } from "@/lib/demos";
 import { isHandleTaken } from "@/lib/db/queries";
+import { normalizeLocale, tr, type Locale } from "@/lib/i18n";
 import {
   inspectUsername,
   normalizeUsername,
@@ -12,8 +13,11 @@ import {
  * Advisory only: registration re-checks and the unique index is the referee.
  */
 export async function GET(request: Request) {
-  const raw = new URL(request.url).searchParams.get("u") ?? "";
-  const local = inspectUsername(raw);
+  const url = new URL(request.url);
+  const raw = url.searchParams.get("u") ?? "";
+  const locale: Locale = normalizeLocale(url.searchParams.get("l"));
+  const t = (text: string) => tr(locale, text);
+  const local = inspectUsername(raw, locale);
   if (local.status !== "checking") {
     return NextResponse.json(local);
   }
@@ -23,7 +27,7 @@ export async function GET(request: Request) {
   if (getDemo(handle)) {
     return NextResponse.json<UsernameVerdict>({
       status: "taken",
-      message: "already taken.",
+      message: t("already taken."),
     });
   }
 
@@ -31,15 +35,15 @@ export async function GET(request: Request) {
     const taken = await isHandleTaken(handle);
     return NextResponse.json<UsernameVerdict>(
       taken
-        ? { status: "taken", message: "already taken." }
-        : { status: "available", message: "it's yours." },
+        ? { status: "taken", message: t("already taken.") }
+        : { status: "available", message: t("it's yours.") },
     );
   } catch (error) {
     console.error("[username] lookup failed", error);
     // Do not claim availability we cannot verify; signup will decide.
     return NextResponse.json<UsernameVerdict>({
       status: "checking",
-      message: "couldn't check right now — signup will verify it.",
+      message: t("couldn't check right now — signup will verify it."),
     });
   }
 }

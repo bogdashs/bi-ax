@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { LinkIcon } from "@/components/link-icon";
+import { useTr } from "@/components/locale-provider";
 import { PALETTES } from "@/lib/profile";
 
 const SURFACES = [
@@ -45,6 +46,7 @@ const TOGGLES = [
 type ToggleId = (typeof TOGGLES)[number]["id"];
 
 export function LandingPlayground() {
+  const t = useTr();
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [surface, setSurface] = useState<Surface>("glass");
   const [flags, setFlags] = useState<Record<ToggleId, boolean>>({
@@ -131,14 +133,14 @@ export function LandingPlayground() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-display text-[26px] font-semibold leading-none tracking-[-0.02em]">
-                    your name
+                    {t("your name")}
                   </p>
                   <span className="rounded-full border border-line bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-muted">
                     @you
                   </span>
                 </div>
                 <p className="mt-1.5 text-[12.5px] text-muted">
-                  creator · somewhere online
+                  {t("creator · somewhere online")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {["tuned", "stylist"].map((badge) => (
@@ -164,7 +166,7 @@ export function LandingPlayground() {
                 <button
                   type="button"
                   onClick={() => setPlaying((current) => !current)}
-                  aria-label={playing ? "Pause preview" : "Play preview"}
+                  aria-label={t(playing ? "Pause preview" : "Play preview")}
                   className="grid size-9 shrink-0 place-items-center rounded-full text-[#06101c] transition-transform duration-200 hover:scale-105"
                   style={{
                     background: `linear-gradient(135deg, var(--lab-a), var(--lab-b))`,
@@ -178,9 +180,11 @@ export function LandingPlayground() {
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] font-semibold text-ink">
-                    night drive — demo loop
+                    {t("night drive — demo loop")}
                   </p>
-                  <p className="text-[10.5px] text-faint">your own track</p>
+                  <p className="text-[10.5px] text-faint">
+                    {t("your own track")}
+                  </p>
                 </div>
                 <Volume2 className="size-4 text-muted" strokeWidth={1.8} />
               </div>
@@ -231,10 +235,10 @@ export function LandingPlayground() {
 
             <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[10.5px] text-faint">
               <span className="inline-flex items-center gap-1.5">
-                <Eye className="size-3" strokeWidth={2} /> 1.2K views
+                <Eye className="size-3" strokeWidth={2} /> 1.2K {t("views")}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Link2 className="size-3" strokeWidth={2} /> 2 links
+                <Link2 className="size-3" strokeWidth={2} /> 2 {t("links")}
               </span>
               <span className="font-mono">bi.ax/you</span>
             </div>
@@ -244,19 +248,20 @@ export function LandingPlayground() {
 
       <div>
         <p className="font-mono text-[11.5px] uppercase tracking-[0.18em] text-faint">
-          try it right here
+          {t("try it right here")}
         </p>
         <h3 className="mt-3 font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
-          flip a few switches.
+          {t("flip a few switches.")}
         </h3>
         <p className="mt-2 max-w-[42ch] text-[14px] leading-relaxed text-ink/70">
-          this is the real card, not a screenshot. change the palette, surface
-          and effects — the same controls live in the builder.
+          {t(
+            "this is the real card, not a screenshot. change the palette, surface and effects — the same controls live in the builder.",
+          )}
         </p>
 
         <div className="mt-7">
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
-            palette
+            {t("palette")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {PALETTES.map((item, index) => {
@@ -286,7 +291,7 @@ export function LandingPlayground() {
 
         <div className="mt-6">
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
-            surface
+            {t("surface")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {SURFACES.map((item) => (
@@ -309,7 +314,7 @@ export function LandingPlayground() {
 
         <div className="mt-6">
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
-            effects
+            {t("effects")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {TOGGLES.map((item) => {
@@ -331,7 +336,7 @@ export function LandingPlayground() {
                       on ? "bg-accent" : "bg-ink/20"
                     }`}
                   />
-                  {item.name}
+                  {t(item.name)}
                 </button>
               );
             })}
@@ -339,7 +344,7 @@ export function LandingPlayground() {
         </div>
 
         <p className="mt-7 font-mono text-[11px] text-faint">
-          and this is maybe 10% of the editor.
+          {t("and this is maybe 10% of the editor.")}
         </p>
       </div>
     </div>

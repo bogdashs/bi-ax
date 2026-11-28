@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocale, useTr } from "@/components/locale-provider";
 import { checkUsername, inspectUsername, type UsernameStatus } from "@/lib/username";
 
 const BORDER: Record<UsernameStatus, string> = {
@@ -28,6 +29,8 @@ const TEXT: Record<UsernameStatus, string> = {
 export function UsernameField({ id }: { id?: string }) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const locale = useLocale();
+  const t = useTr();
   const [value, setValue] = useState("");
   const [status, setStatus] = useState<UsernameStatus>("empty");
   const [message, setMessage] = useState("");
@@ -42,7 +45,7 @@ export function UsernameField({ id }: { id?: string }) {
       return;
     }
 
-    const local = inspectUsername(value);
+    const local = inspectUsername(value, locale);
     if (local.status !== "checking") {
       setStatus(local.status);
       setMessage(local.message);
@@ -53,21 +56,21 @@ export function UsernameField({ id }: { id?: string }) {
     setMessage(local.message);
 
     const timer = setTimeout(async () => {
-      const verdict = await checkUsername(value);
+      const verdict = await checkUsername(value, locale);
       if (ticket !== requestId.current) return;
       setStatus(verdict.status);
       setMessage(verdict.message);
     }, 220);
 
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, locale]);
 
   const available = status === "available";
 
   return (
     <form action="/register" method="get" className="w-full max-w-[440px]">
       <label htmlFor={inputId} className="sr-only">
-        Your name
+        {t("your name")}
       </label>
 
       <div
@@ -81,7 +84,7 @@ export function UsernameField({ id }: { id?: string }) {
           name="u"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="your name"
+          placeholder={t("your name")}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -94,7 +97,7 @@ export function UsernameField({ id }: { id?: string }) {
           disabled={!available}
           className="shine grad-brand rounded-full px-4 py-2.5 text-[13px] font-semibold text-white transition-[transform,opacity] duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-none disabled:bg-ink/10 disabled:text-ink/45 disabled:hover:translate-y-0"
         >
-          claim
+          {t("claim")}
         </button>
       </div>
 
