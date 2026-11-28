@@ -12,6 +12,9 @@ type Context = { params: Promise<{ path: string[] }> };
  */
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
+const USER_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function parseRange(
   header: string,
   size: number,
@@ -49,6 +52,9 @@ export async function GET(request: Request, context: Context) {
   }
 
   const ownerId = segments[0];
+  if (!USER_ID_RE.test(ownerId)) {
+    return new Response("not found", { status: 404 });
+  }
 
   // A hidden page must not leak its uploads through direct media URLs. The
   // owner keeps access so the editor can still preview and clear files.
