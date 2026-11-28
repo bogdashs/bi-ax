@@ -93,7 +93,7 @@ export function ConsentNotice({ locale = "en" }: { locale?: Locale }) {
                 {t("cookies & local storage.")}
               </span>{" "}
               {t(
-                "necessary bits keep you signed in and your edits on this device. the optional one counts views. no ads, no third-party trackers.",
+                "necessary bits keep you signed in and your edits on this device. page views are counted anonymously on the server. no ads, no third-party trackers.",
               )}{" "}
               <Link
                 href="/cookies"

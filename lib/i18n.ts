@@ -268,7 +268,7 @@ const RU: Record<string, string> = {
 
   /* ── cookie banner ──────────────────────────────────────────────────── */
   "cookies & local storage.": "cookie и локальное хранилище.",
-  "necessary bits keep you signed in and your edits on this device. the optional one counts views. no ads, no third-party trackers.":
+  "necessary bits keep you signed in and your edits on this device. page views are counted anonymously on the server. no ads, no third-party trackers.":
     "необходимое держит тебя в аккаунте и хранит правки на устройстве. просмотры считаются анонимно на сервере. без рекламы и сторонних трекеров.",
   "what's stored": "что хранится",
   "essential only": "только необходимое",

@@ -1077,7 +1077,7 @@ export function Editor({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Preferences locale={locale} />
+          <Preferences locale={locale} wide />
           {admin && (
             <Link
               href="/admin"
