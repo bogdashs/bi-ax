@@ -30,6 +30,74 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * The track name. In scroll mode a name that does not fit slides forward on a
+ * loop; short names stay still so the player does not look restless.
+ */
+function TrackTitle({
+  title,
+  scroll,
+  className = "",
+}: {
+  title: string;
+  scroll: boolean;
+  className?: string;
+}) {
+  const text = title || "no track yet";
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(false);
+
+  useEffect(() => {
+    if (!scroll) {
+      setOverflow(false);
+      return;
+    }
+
+    const box = boxRef.current;
+    const node = textRef.current;
+    if (!box || !node) return;
+
+    const measure = () => setOverflow(node.scrollWidth > box.clientWidth + 1);
+    measure();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [scroll, text]);
+
+  if (!scroll) {
+    return <p className={`truncate ${className}`}>{text}</p>;
+  }
+
+  return (
+    <div
+      ref={boxRef}
+      title={text}
+      className={`relative overflow-hidden ${className}`}
+    >
+      <div
+        className={`flex w-max ${overflow ? "track-marquee" : ""}`}
+        style={{
+          animationDuration: overflow
+            ? `${Math.min(22, Math.max(7, text.length * 0.38))}s`
+            : undefined,
+        }}
+      >
+        <span ref={textRef} className="whitespace-nowrap pr-8">
+          {text}
+        </span>
+        {overflow && (
+          <span aria-hidden="true" className="whitespace-nowrap pr-8">
+            {text}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function Player({
   profile,
   title,
@@ -285,9 +353,11 @@ export function Player({
           {playButton("size-8")}
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[12px] text-ink/85">
-                {title || "no track yet"}
-              </p>
+              <TrackTitle
+                title={title}
+                scroll={profile.playerTitleScroll}
+                className="text-[12px] text-ink/85"
+              />
               <span className="flex shrink-0 items-center gap-1">
                 {showTime && (
                   <span className="font-mono text-[10px] text-faint">
@@ -346,9 +416,11 @@ export function Player({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[12.5px] text-ink/85">
-                {title || "no track yet"}
-              </p>
+              <TrackTitle
+                title={title}
+                scroll={profile.playerTitleScroll}
+                className="text-[12.5px] text-ink/85"
+              />
               <span className="flex shrink-0 items-center gap-1">
                 {showTime && (
                   <span className="font-mono text-[10px] text-faint">
@@ -392,9 +464,11 @@ export function Player({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-[12.5px] text-ink/85">
-              {title || "no track yet"}
-            </p>
+            <TrackTitle
+              title={title}
+              scroll={profile.playerTitleScroll}
+              className="text-[12.5px] text-ink/85"
+            />
             <span className="flex shrink-0 items-center gap-1">
               {showTime && (
                 <span className="font-mono text-[10px] text-faint">

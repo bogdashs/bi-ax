@@ -149,6 +149,8 @@ export type BiaProfile = {
   playerLoop: boolean;
   playerBars: boolean;
   playerTime: boolean;
+  /** Long track names slide across instead of being cut. */
+  playerTitleScroll: boolean;
   playOpacity: number;
   playBlur: number;
   /** -1 = follow the palette hues. */
@@ -472,6 +474,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   playerLoop: true,
   playerBars: true,
   playerTime: true,
+  playerTitleScroll: false,
   playOpacity: 100,
   playBlur: 0,
   playHue: -1,

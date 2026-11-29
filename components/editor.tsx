@@ -1969,6 +1969,13 @@ export function Editor({
                     />
                   </Field>
 
+                  <Switch
+                    label="scrolling track title"
+                    hint="long names slide forward instead of getting cut"
+                    checked={profile.playerTitleScroll}
+                    onChange={(value) => patch("playerTitleScroll", value)}
+                  />
+
                   <Field label="audio url">
                     <input
                       className={`${inputClass} font-mono text-[13.5px]`}

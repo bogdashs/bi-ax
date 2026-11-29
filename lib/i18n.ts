@@ -470,6 +470,9 @@ const RU: Record<string, string> = {
   "editorial photo split": "журнальная раскладка с фото",
   "photo": "фото",
   "photo framing": "кадрирование фото",
+  "scrolling track title": "бегущее название трека",
+  "long names slide forward instead of getting cut":
+    "длинные названия едут вперёд, а не обрезаются",
   "badge labels": "подписи бейджей",
   "bio": "био",
   "blur": "размытие",
