@@ -33,6 +33,7 @@ import {
   unpauseProfile,
 } from "@/lib/db/queries";
 import { BADGES } from "@/lib/badges";
+import { getTr } from "@/lib/i18n-server";
 
 const HANDLE_RE = /^[a-z0-9-]{3,20}$/;
 const UUID_RE =
@@ -58,20 +59,21 @@ export async function unlockAdminAction(
   _prev: UnlockState,
   formData: FormData,
 ): Promise<UnlockState> {
+  const t = await getTr();
   const admin = await getAdminUser();
-  if (!admin) return { error: "not allowed." };
+  if (!admin) return { error: t("not allowed.") };
   if (!adminPasswordConfigured()) {
-    return { error: "ADMIN_PASSWORD_HASH is not set in .env.local." };
+    return { error: t("ADMIN_PASSWORD_HASH is not set in .env.local.") };
   }
 
   const limit = rateLimit(`admin-unlock:${admin.id}`, 5, 15 * 60 * 1000);
   if (!limit.ok) {
-    return { error: `too many attempts — try again in ${limit.retryIn}s.` };
+    return { error: t("too many attempts — try again in {seconds}s.", { seconds: limit.retryIn }) };
   }
 
   const password = String(formData.get("password") ?? "");
-  if (!password) return { error: "enter the admin password." };
-  if (!verifyAdminPassword(password)) return { error: "wrong password." };
+  if (!password) return { error: t("enter the admin password.") };
+  if (!verifyAdminPassword(password)) return { error: t("wrong password.") };
 
   await unlockAdmin(admin);
   revalidatePath("/admin");

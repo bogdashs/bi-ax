@@ -1399,7 +1399,7 @@ export function Editor({
               href="/mod"
               className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
             >
-              {t("moderation")}
+              {t("curator")}
             </Link>
           )}
           <Link

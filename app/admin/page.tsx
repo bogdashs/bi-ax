@@ -36,6 +36,7 @@ import {
   type AdminReport,
   type ModerationLogEntry,
 } from "@/lib/db/queries";
+import { getTr } from "@/lib/i18n-server";
 import { moderationLabel, pauseActive, pauseExpired } from "@/lib/moderation";
 import { ABUSE_EMAIL, reportReasonLabel } from "@/lib/reports";
 
@@ -43,8 +44,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "admin" };
 
-const WHEN = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
+// ISO-like and locale-neutral, so a Russian admin does not read "Nov 29".
+const WHEN = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
   timeStyle: "short",
 });
 
@@ -63,7 +65,16 @@ const FIELD =
 const PILL =
   "rounded-full border border-line bg-ink/5 px-2 py-0.5 font-mono text-[10.5px] text-faint";
 
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+
 type ReportsTab = "open" | "resolved" | "dismissed" | "all";
+
+const REPORT_TABS: Record<ReportsTab, string> = {
+  open: "open tab",
+  resolved: "resolved tab",
+  dismissed: "dismissed tab",
+  all: "all",
+};
 
 function isReportsTab(value: string | undefined): value is ReportsTab {
   return (
@@ -85,31 +96,39 @@ function groupReports(rows: AdminReport[]): AdminReport[][] {
   return [...map.values()];
 }
 
-function Snapshot({ entry }: { entry: ModerationLogEntry }) {
+function Snapshot({
+  entry,
+  t,
+}: {
+  entry: ModerationLogEntry;
+  t: Translate;
+}) {
   const snapshot = entry.snapshot;
   if (!snapshot) return null;
 
   return (
     <details className="mt-2 rounded-[12px] border border-line bg-[#0b1220]/40 px-3 py-2">
       <summary className="cursor-pointer text-[11.5px] text-faint">
-        page snapshot at pause time
+        {t("page snapshot at pause time")}
       </summary>
       <div className="mt-2 space-y-1 text-[12px] leading-relaxed text-muted">
         <p>
-          <span className="text-ink/80">{snapshot.name || "no name"}</span>
+          <span className="text-ink/80">{snapshot.name || t("no name")}</span>
           {snapshot.role ? ` · ${snapshot.role}` : ""}
         </p>
         {snapshot.bio && (
           <p className="whitespace-pre-wrap break-words">{snapshot.bio}</p>
         )}
         <p className="font-mono text-[10.5px] text-faint">
-          {snapshot.links.length} link{snapshot.links.length === 1 ? "" : "s"}
+          {snapshot.links.length === 1
+            ? t("1 link")
+            : t("{count} links", { count: snapshot.links.length })}
         </p>
         {snapshot.links.length > 0 && (
           <ul className="space-y-0.5">
             {snapshot.links.map((link, index) => (
               <li key={`${link.url}-${index}`} className="truncate">
-                <span className="text-ink/70">{link.label || "link"}</span>{" "}
+                <span className="text-ink/70">{link.label || t("link")}</span>{" "}
                 <span className="font-mono text-[10.5px] text-faint">
                   {link.url}
                 </span>
@@ -122,15 +141,21 @@ function Snapshot({ entry }: { entry: ModerationLogEntry }) {
   );
 }
 
-function InboxRow({ entry }: { entry: ModerationLogEntry }) {
+function InboxRow({
+  entry,
+  t,
+}: {
+  entry: ModerationLogEntry;
+  t: Translate;
+}) {
   return (
     <article className="rounded-[18px] border border-amber-400/30 bg-amber-400/5 p-4">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="font-display text-[15.5px] font-semibold tracking-[-0.02em]">
-          @{entry.actorHandle || "unknown"}
+          @{entry.actorHandle || t("unknown")}
         </span>
         <span className="text-[12.5px] text-amber-200/90">
-          {moderationLabel(entry.action)}
+          {t(moderationLabel(entry.action))}
         </span>
         {entry.targetHandle && (
           <Link
@@ -157,23 +182,29 @@ function InboxRow({ entry }: { entry: ModerationLogEntry }) {
 
       {entry.suspendedUntil && (
         <p className="mt-1 font-mono text-[10.5px] text-amber-200/70">
-          until {WHEN.format(entry.suspendedUntil)}
+          {t("until")} {WHEN.format(entry.suspendedUntil)}
         </p>
       )}
 
-      <Snapshot entry={entry} />
+      <Snapshot entry={entry} t={t} />
 
       <form action={acknowledgeLogAction} className="mt-2.5">
         <input type="hidden" name="id" value={entry.id} />
         <button type="submit" className={BTN}>
-          seen
+          {t("seen")}
         </button>
       </form>
     </article>
   );
 }
 
-function BanRequestCard({ request }: { request: AdminBanRequest }) {
+function BanRequestCard({
+  request,
+  t,
+}: {
+  request: AdminBanRequest;
+  t: Translate;
+}) {
   return (
     <article className="rounded-[18px] border border-err/30 bg-err/5 p-4">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -185,10 +216,12 @@ function BanRequestCard({ request }: { request: AdminBanRequest }) {
           @{request.handle}
         </Link>
         <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
-          block request
+          {t("block request")}
         </span>
         <span className="text-[12px] text-faint">
-          from @{request.requestedByHandle ?? "a curator"}
+          {t("from @{handle}", {
+            handle: request.requestedByHandle ?? t("a curator"),
+          })}
         </span>
         <time
           dateTime={request.createdAt.toISOString()}
@@ -203,20 +236,22 @@ function BanRequestCard({ request }: { request: AdminBanRequest }) {
           {request.reason}
         </p>
       ) : (
-        <p className="mt-1.5 text-[12.5px] text-faint">no reason given.</p>
+        <p className="mt-1.5 text-[12.5px] text-faint">
+          {t("no reason given.")}
+        </p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <form action={approveBanRequestAction}>
           <input type="hidden" name="id" value={request.id} />
           <button type="submit" className={BTN_DANGER}>
-            approve block
+            {t("approve block")}
           </button>
         </form>
         <form action={rejectBanRequestAction}>
           <input type="hidden" name="id" value={request.id} />
           <button type="submit" className={BTN}>
-            reject
+            {t("reject")}
           </button>
         </form>
       </div>
@@ -238,6 +273,7 @@ export default async function AdminPage({
     return <AdminUnlock />;
   }
 
+  const t = await getTr();
   const params = await searchParams;
   const tab: ReportsTab = isReportsTab(params.reports)
     ? params.reports
@@ -312,50 +348,54 @@ export default async function AdminPage({
           >
             bi.ax
           </Link>
-          <span className="text-[12.5px] text-faint">admin</span>
+          <span className="text-[12.5px] text-faint">{t("admin")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/dashboard" className={BTN}>
-            editor
+            {t("editor")}
           </Link>
           <Link href="/mod" className={BTN}>
-            mod view
+            {t("curator view")}
           </Link>
           <form action={lockAdminAction}>
             <button type="submit" className={BTN}>
-              lock
+              {t("lock")}
             </button>
           </form>
           <a href="/api/logout" className={BTN}>
-            log out
+            {t("log out")}
           </a>
         </div>
       </header>
 
       <h1 className="mt-10 font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.03em]">
-        moderation
+        {t("moderation")}
       </h1>
       <p className="mt-3 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
-        curators can pause a page for 24 hours, ask you to block it, close
-        reports, and take one +15 views perk. only you can block, unblock,
-        grant badges or change roles. every action below is logged.
+        {t(
+          "curators can pause a page for 24 hours, ask you to block it, close reports, and take one +15 views perk. only you can block, unblock, grant badges or change roles. every action below is logged.",
+        )}
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
-        {profiles.length} pages · {live} live · {paused} paused · {banned}{" "}
-        blocked · {openReports.length} open reports · {mods.length} curators
+        {t("{count} pages", { count: profiles.length })} ·{" "}
+        {t("{count} live", { count: live })} ·{" "}
+        {t("{count} paused", { count: paused })} ·{" "}
+        {t("{count} blocked", { count: banned })} ·{" "}
+        {t("{count} reports", { count: openReports.length })} ·{" "}
+        {t("{count} curators", { count: mods.length })}
       </p>
 
       {failed && (
         <p className="mt-6 rounded-[16px] border border-err/40 bg-err/10 px-4 py-3 text-[12.5px] text-err">
-          couldn&apos;t load moderation data — is the database running?
+          {t("couldn't load moderation data — is the database running?")}
         </p>
       )}
 
       <section className="mt-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em]">
-            curators
+            {t("curators")}
           </h2>
           <span className="font-mono text-[11px] text-faint">
             {mods.length}
@@ -364,7 +404,7 @@ export default async function AdminPage({
 
         {mods.length === 0 ? (
           <p className="mt-2 text-[12.5px] text-faint">
-            nobody yet — grant the role from a page below.
+            {t("nobody yet — grant the role from a page below.")}
           </p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
@@ -383,7 +423,7 @@ export default async function AdminPage({
                   type="submit"
                   className="rounded-full px-2 py-0.5 text-[11px] text-faint transition-colors hover:bg-white/10 hover:text-err"
                 >
-                  revoke
+                  {t("revoke")}
                 </button>
               </form>
             ))}
@@ -395,12 +435,12 @@ export default async function AdminPage({
         <section className="mt-10">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-              needs your call
+              {t("needs your call")}
             </h2>
             {inbox.length > 0 && (
               <form action={acknowledgeAllLogAction}>
                 <button type="submit" className={BTN}>
-                  mark all seen
+                  {t("mark all seen")}
                 </button>
               </form>
             )}
@@ -408,7 +448,7 @@ export default async function AdminPage({
 
           <div className="mt-3 space-y-3">
             {requests.map((request) => (
-              <BanRequestCard key={request.id} request={request} />
+              <BanRequestCard key={request.id} request={request} t={t} />
             ))}
 
             {expired.map((profile) => (
@@ -425,16 +465,16 @@ export default async function AdminPage({
                     @{profile.handle}
                   </Link>
                   <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
-                    pause expired
+                    {t("pause expired")}
                   </span>
                   <span className="text-[12px] text-faint">
-                    the page is live again — block it or dismiss.
+                    {t("the page is live again — block it or dismiss.")}
                   </span>
                 </div>
 
                 {profile.suspendReason && (
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-                    reason: {profile.suspendReason}
+                    {t("reason:")} {profile.suspendReason}
                   </p>
                 )}
 
@@ -448,11 +488,11 @@ export default async function AdminPage({
                     <input
                       name="reason"
                       maxLength={200}
-                      placeholder="block reason"
+                      placeholder={t("block reason")}
                       className={FIELD}
                     />
                     <button type="submit" className={BTN_DANGER}>
-                      block
+                      {t("block")}
                     </button>
                   </form>
                   <form action={dismissExpiredPauseAction}>
@@ -462,7 +502,7 @@ export default async function AdminPage({
                       value={profile.handle}
                     />
                     <button type="submit" className={BTN}>
-                      dismiss
+                      {t("dismiss")}
                     </button>
                   </form>
                 </div>
@@ -472,7 +512,7 @@ export default async function AdminPage({
             {inbox
               .filter((entry) => entry.action !== "ban_request")
               .map((entry) => (
-                <InboxRow key={entry.id} entry={entry} />
+                <InboxRow key={entry.id} entry={entry} t={t} />
               ))}
           </div>
         </section>
@@ -481,7 +521,7 @@ export default async function AdminPage({
       <section className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-            reports
+            {t("reports")}
           </h2>
           <div className="flex flex-wrap items-center gap-1.5">
             {(["open", "resolved", "dismissed"] as ReportsTab[]).map((value) => (
@@ -494,7 +534,7 @@ export default async function AdminPage({
                     : "text-faint hover:bg-white/5 hover:text-ink/80"
                 }`}
               >
-                {value}
+                {t(REPORT_TABS[value])}
               </Link>
             ))}
             <span className="ml-1 font-mono text-[11px] text-faint">
@@ -505,7 +545,7 @@ export default async function AdminPage({
 
         {tabGroups.length === 0 ? (
           <p className="mt-3 rounded-[16px] border border-line bg-white/5 px-4 py-4 text-[13px] text-faint">
-            nothing {tab === "all" ? "here" : `in ${tab}`} right now.
+            {t("nothing here right now.")}
           </p>
         ) : (
           <div className="mt-3 space-y-3">
@@ -514,6 +554,7 @@ export default async function AdminPage({
                 key={group[0].handle}
                 handle={group[0].handle}
                 reports={group}
+                t={t}
               >
                 {tab === "open" ? (
                   <>
@@ -529,10 +570,10 @@ export default async function AdminPage({
                       <input
                         type="hidden"
                         name="reason"
-                        value={reportReasonLabel(group[0].reason)}
+                        value={t(reportReasonLabel(group[0].reason))}
                       />
                       <button type="submit" className={BTN_WARN}>
-                        pause
+                        {t("pause")}
                       </button>
                     </form>
 
@@ -545,10 +586,10 @@ export default async function AdminPage({
                       <input
                         type="hidden"
                         name="reason"
-                        value={reportReasonLabel(group[0].reason)}
+                        value={t(reportReasonLabel(group[0].reason))}
                       />
                       <button type="submit" className={BTN_DANGER}>
-                        block page
+                        {t("block page")}
                       </button>
                     </form>
 
@@ -560,7 +601,7 @@ export default async function AdminPage({
                       />
                       <input type="hidden" name="status" value="resolved" />
                       <button type="submit" className={BTN}>
-                        mark handled
+                        {t("mark handled")}
                       </button>
                     </form>
 
@@ -572,16 +613,16 @@ export default async function AdminPage({
                       />
                       <input type="hidden" name="status" value="dismissed" />
                       <button type="submit" className={BTN}>
-                        dismiss
+                        {t("dismiss report")}
                       </button>
                     </form>
                   </>
                 ) : (
                   <p className="text-[11.5px] text-faint">
-                    {group[0].status} by{" "}
+                    {t(group[0].status)} {t("by")}{" "}
                     {group[0].resolvedByHandle
                       ? `@${group[0].resolvedByHandle}`
-                      : "someone"}{" "}
+                      : t("someone")}{" "}
                     {group[0].resolvedAt
                       ? `· ${WHEN.format(group[0].resolvedAt)}`
                       : ""}
@@ -596,7 +637,7 @@ export default async function AdminPage({
       <section className="mt-10">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-            pages
+            {t("pages")}
           </h2>
           <span className="font-mono text-[11px] text-faint">
             {profiles.length}
@@ -605,7 +646,7 @@ export default async function AdminPage({
 
         {profiles.length === 0 && !failed ? (
           <p className="mt-3 rounded-[16px] border border-line bg-white/5 px-4 py-4 text-[13px] text-faint">
-            no pages yet.
+            {t("no pages yet.")}
           </p>
         ) : (
           <div className="mt-3 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white/5">
@@ -638,71 +679,75 @@ export default async function AdminPage({
 
                         {profile.bannedAt ? (
                           <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
-                            blocked
+                            {t("blocked")}
                           </span>
                         ) : active ? (
                           <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
-                            paused
+                            {t("paused")}
                           </span>
                         ) : expiredPause ? (
                           <span className="rounded-full border border-amber-400/30 bg-amber-400/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300/80">
-                            pause expired
+                            {t("pause expired")}
                           </span>
                         ) : (
                           <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ok">
-                            live
+                            {t("live")}
                           </span>
                         )}
 
                         {profile.role === "curator" && (
                           <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
-                            mod
+                            {t("mod")}
                           </span>
                         )}
 
                         {open > 0 && (
                           <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                            {open} open report{open === 1 ? "" : "s"}
+                            {open === 1
+                              ? t("1 report")
+                              : t("{count} reports", { count: open })}
                           </span>
                         )}
 
                         {requested && (
                           <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
-                            block requested
+                            {t("block requested")}
                           </span>
                         )}
 
                         {(pauses > 0 || reports > 0) && (
                           <span className={PILL}>
-                            paused {pauses}× · {reports} report
-                            {reports === 1 ? "" : "s"}
+                            {t("paused {count}× · {reports} reports", {
+                              count: pauses,
+                              reports,
+                            })}
                           </span>
                         )}
                       </div>
 
                       <p className="mt-1 break-all font-mono text-[11px] text-faint">
-                        {profile.email} · {profile.views} views
+                        {profile.email} · {profile.views} {t("views")}
                         {profile.viewsBonus > 0
-                          ? ` (+${profile.viewsBonus} bonus)`
+                          ? ` (+${profile.viewsBonus} ${t("bonus")})`
                           : ""}{" "}
-                        · updated {WHEN.format(profile.updatedAt)}
+                        · {t("updated")} {WHEN.format(profile.updatedAt)}
                       </p>
 
                       {profile.bannedAt && (
                         <p className="mt-1 text-[12px] text-err/90">
-                          blocked {WHEN.format(profile.bannedAt)}
+                          {t("blocked")} {WHEN.format(profile.bannedAt)}
                           {profile.banReason ? ` — ${profile.banReason}` : ""}
                         </p>
                       )}
                       {!profile.bannedAt && active && (
                         <p className="mt-1 text-[12px] text-amber-300/90">
-                          paused {WHEN.format(profile.suspendedAt as Date)}
+                          {t("paused")} {WHEN.format(profile.suspendedAt as Date)}
                           {profile.suspendReason
                             ? ` — ${profile.suspendReason}`
                             : ""}
                           {profile.suspendUntil
-                            ? ` · until ${WHEN.format(profile.suspendUntil)}`
-                            : " · indefinite"}
+                            ? ` · ${t("until")} ${WHEN.format(profile.suspendUntil)}`
+                            : ` · ${t("indefinite")}`}
                         </p>
                       )}
                     </div>
@@ -716,7 +761,7 @@ export default async function AdminPage({
                             value={profile.handle}
                           />
                           <button type="submit" className={BTN}>
-                            unblock
+                            {t("unblock")}
                           </button>
                         </form>
                       ) : (
@@ -729,7 +774,7 @@ export default async function AdminPage({
                                 value={profile.handle}
                               />
                               <button type="submit" className={BTN_WARN}>
-                                restore page
+                                {t("restore page")}
                               </button>
                             </form>
                           )}
@@ -747,11 +792,11 @@ export default async function AdminPage({
                               <input
                                 name="reason"
                                 maxLength={200}
-                                placeholder="pause reason (optional)"
+                                placeholder={t("pause reason (optional)")}
                                 className={FIELD}
                               />
                               <button type="submit" className={BTN_WARN}>
-                                pause
+                                {t("pause")}
                               </button>
                             </form>
                           )}
@@ -768,11 +813,11 @@ export default async function AdminPage({
                             <input
                               name="reason"
                               maxLength={200}
-                              placeholder="block reason (optional)"
+                              placeholder={t("block reason (optional)")}
                               className={FIELD}
                             />
                             <button type="submit" className={BTN_DANGER}>
-                              block
+                              {t("block")}
                             </button>
                           </form>
 
@@ -794,8 +839,8 @@ export default async function AdminPage({
                               />
                               <button type="submit" className={BTN}>
                                 {profile.role === "curator"
-                                  ? "remove curator"
-                                  : "make curator"}
+                                  ? t("remove curator")
+                                  : t("make curator")}
                               </button>
                             </form>
 
@@ -807,7 +852,9 @@ export default async function AdminPage({
                                   value={profile.handle}
                                 />
                                 <button type="submit" className={BTN}>
-                                  reset +{profile.viewsBonus} views
+                                  {t("reset +{count} views", {
+                                    count: profile.viewsBonus,
+                                  })}
                                 </button>
                               </form>
                             )}
@@ -817,7 +864,9 @@ export default async function AdminPage({
 
                       <details className="rounded-[14px] border border-line bg-[#0b1220]/40 px-3 py-2">
                         <summary className="cursor-pointer text-[12px] text-muted">
-                          badges · {grantedIds.length} granted by admin
+                          {t("badges · {count} granted by admin", {
+                            count: grantedIds.length,
+                          })}
                         </summary>
 
                         {grantedIds.length > 0 && (
@@ -841,7 +890,7 @@ export default async function AdminPage({
                                   />
                                   <button
                                     type="submit"
-                                    title="revoke"
+                                    title={t("revoke")}
                                     className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent transition-colors hover:bg-accent/20"
                                   >
                                     {badge.label}
@@ -871,12 +920,12 @@ export default async function AdminPage({
                               ))}
                             </select>
                             <button type="submit" className={BTN}>
-                              grant
+                              {t("grant")}
                             </button>
                           </form>
                         ) : (
                           <p className="mt-2 text-[11.5px] text-faint">
-                            every badge is already granted.
+                            {t("every badge is already granted.")}
                           </p>
                         )}
                       </details>
@@ -892,10 +941,10 @@ export default async function AdminPage({
       <section className="mt-10">
         <details>
           <summary className="cursor-pointer font-display text-[18px] font-semibold tracking-[-0.02em]">
-            recent moderation log
+            {t("recent moderation log")}
           </summary>
           {log.length === 0 ? (
-            <p className="mt-3 text-[12.5px] text-faint">nothing yet.</p>
+            <p className="mt-3 text-[12.5px] text-faint">{t("nothing yet.")}</p>
           ) : (
             <ul className="mt-3 space-y-1.5">
               {log.map((entry) => (
@@ -910,9 +959,9 @@ export default async function AdminPage({
                     {WHEN.format(entry.createdAt)}
                   </time>
                   <span className="text-ink/80">
-                    @{entry.actorHandle || "unknown"}
+                    @{entry.actorHandle || t("unknown")}
                   </span>
-                  <span>{moderationLabel(entry.action)}</span>
+                  <span>{t(moderationLabel(entry.action))}</span>
                   {entry.targetHandle && (
                     <Link
                       href={`/${entry.targetHandle}`}
@@ -933,7 +982,7 @@ export default async function AdminPage({
       </section>
 
       <footer className="mt-12 border-t border-line pt-5 text-[12px] text-faint">
-        appeals go to{" "}
+        {t("appeals go to")}{" "}
         <a
           href={`mailto:${ABUSE_EMAIL}`}
           className="text-muted transition-colors hover:text-ink"

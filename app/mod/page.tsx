@@ -9,6 +9,7 @@ import {
   modViewsBonusAction,
 } from "./actions";
 import { getCuratorUser, moderationActor } from "@/lib/auth/admin";
+import { getTr } from "@/lib/i18n-server";
 import {
   getOpenBanRequestUserIds,
   getProfileOwner,
@@ -30,8 +31,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "moderation" };
 
-const WHEN = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
+// ISO-like and locale-neutral, so a Russian admin does not read "Nov 29".
+const WHEN = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
   timeStyle: "short",
 });
 
@@ -85,8 +87,10 @@ export default async function ModPage({
   // Everyone else gets the same plain 404 as /admin gives strangers.
   if (!mod) notFound();
 
+  const t = await getTr();
   const params = await searchParams;
-  const notice = params.notice ? NOTICES[params.notice] : undefined;
+  const noticeKey = params.notice ? NOTICES[params.notice] : undefined;
+  const notice = noticeKey ? t(noticeKey) : undefined;
 
   const actor = await moderationActor(mod);
 
@@ -141,31 +145,31 @@ export default async function ModPage({
           >
             bi.ax
           </Link>
-          <span className="text-[12.5px] text-faint">curator</span>
+          <span className="text-[12.5px] text-faint">{t("curator")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/dashboard" className={BTN}>
-            editor
+            {t("editor")}
           </Link>
           <a href="/api/logout" className={BTN}>
-            log out
+            {t("log out")}
           </a>
         </div>
       </header>
 
       <h1 className="mt-10 font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.03em]">
-        moderation
+        {t("moderation")}
       </h1>
       <p className="mt-3 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
-        you can pause a page for 24 hours and close reports. blocking is the
-        admin&apos;s call: send a request instead. every pause you make shows up
-        in their inbox, and pausing the same page twice raises a block request.
+        {t(
+          "you can pause a page for 24 hours and close reports. blocking is the admin's call: send a request instead. every pause you make shows up in their inbox, and pausing the same page twice raises a block request.",
+        )}
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
-        signed in as @{actor.handle} · {reports.length} open report
-        {reports.length === 1 ? "" : "s"} · {openRequests} open request
-        {openRequests === 1 ? "" : "s"}
+        {t("signed in as @{handle}", { handle: actor.handle })} ·{" "}
+        {t("{count} reports", { count: reports.length })} ·{" "}
+        {t("{count} open requests", { count: openRequests })}
       </p>
 
       {notice && (
@@ -176,26 +180,26 @@ export default async function ModPage({
 
       {failed && (
         <p className="mt-4 rounded-[14px] border border-err/40 bg-err/10 px-4 py-2.5 text-[12.5px] text-err">
-          couldn&apos;t load the queue — try again in a minute.
+          {t("couldn't load the queue — try again in a minute.")}
         </p>
       )}
 
       <section className="mt-8 rounded-[18px] border border-line bg-white/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[13px] font-medium">the +15 views perk</p>
+            <p className="text-[13px] font-medium">{t("the +15 views perk")}</p>
             <p className="mt-0.5 text-[12px] text-faint">
-              one time, on your own page, on top of the real counter.
+              {t("one time, on your own page, on top of the real counter.")}
             </p>
           </div>
           {bonus > 0 ? (
             <span className="rounded-full border border-ok/30 bg-ok/10 px-3 py-1.5 text-[12px] text-ok">
-              taken · +{bonus} views
+              {t("taken · +{count} views", { count: bonus })}
             </span>
           ) : (
             <form action={modViewsBonusAction}>
               <button type="submit" className={BTN}>
-                add +{MOD_VIEWS_BONUS} views
+                {t("add +{count} views", { count: MOD_VIEWS_BONUS })}
               </button>
             </form>
           )}
@@ -205,7 +209,7 @@ export default async function ModPage({
       {myRequests.length > 0 && (
         <section className="mt-10">
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-            your requests
+            {t("your requests")}
           </h2>
           <ul className="mt-3 space-y-1.5">
             {myRequests.map((request) => (
@@ -230,10 +234,10 @@ export default async function ModPage({
                   }
                 >
                   {request.status === "open"
-                    ? "waiting for the admin"
+                    ? t("waiting for the admin")
                     : request.status === "approved"
-                      ? "approved — page blocked"
-                      : "rejected"}
+                      ? t("approved — page blocked")
+                      : t("rejected")}
                 </span>
                 <time
                   dateTime={request.createdAt.toISOString()}
@@ -255,16 +259,18 @@ export default async function ModPage({
       <section className="mt-10">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-            open reports
+            {t("open reports")}
           </h2>
           <span className="font-mono text-[11px] text-faint">
-            {groups.length} page{groups.length === 1 ? "" : "s"}
+            {groups.length === 1
+              ? t("1 page")
+              : t("{count} pages", { count: groups.length })}
           </span>
         </div>
 
         {groups.length === 0 ? (
           <p className="mt-3 rounded-[16px] border border-line bg-white/5 px-4 py-4 text-[13px] text-faint">
-            the queue is empty. nice.
+            {t("the queue is empty. nice.")}
           </p>
         ) : (
           <div className="mt-3 space-y-3">
@@ -282,40 +288,43 @@ export default async function ModPage({
               const repeat = owner
                 ? recentPauses.has(owner.userId)
                 : false;
-              const reason = reportReasonLabel(group[0].reason);
+              const reason = t(reportReasonLabel(group[0].reason));
 
               return (
                 <ReportGroup
                   key={handle}
                   handle={handle}
                   reports={group}
+                  t={t}
                 >
                   {banned ? (
                     <p className="text-[12px] text-err/90">
-                      this page is already blocked.
+                      {t("this page is already blocked.")}
                     </p>
                   ) : adminPause ? (
                     <p className="text-[12px] text-amber-300/90">
-                      paused by the admin indefinitely — they decide when it
-                      comes back.
+                      {t(
+                        "paused by the admin indefinitely — they decide when it comes back.",
+                      )}
                     </p>
                   ) : modPause ? (
                     <>
                       <p className="text-[12px] text-amber-300/90">
-                        paused until{" "}
-                        {WHEN.format(owner?.suspendUntil as Date)}
+                        {t("paused until {when}", {
+                          when: WHEN.format(owner?.suspendUntil as Date),
+                        })}
                       </p>
                       <form action={modUnpauseAction}>
                         <input type="hidden" name="handle" value={handle} />
                         <button type="submit" className={BTN}>
-                          restore page
+                          {t("restore page")}
                         </button>
                       </form>
                       <form action={modRequestBanAction}>
                         <input type="hidden" name="handle" value={handle} />
                         <input type="hidden" name="reason" value={reason} />
                         <button type="submit" className={BTN_DANGER}>
-                          ask admin to block
+                          {t("ask admin to block")}
                         </button>
                       </form>
                     </>
@@ -323,7 +332,7 @@ export default async function ModPage({
                     <>
                       {expired && (
                         <p className="text-[12px] text-faint">
-                          the last pause expired — the page is live again.
+                          {t("the last pause expired — the page is live again.")}
                         </p>
                       )}
                       <form
@@ -341,11 +350,13 @@ export default async function ModPage({
                           className={BTN_WARN}
                           title={
                             repeat
-                              ? "a second pause within 24 hours becomes a block request"
-                              : "hide the page for 24 hours"
+                              ? t(
+                                  "a second pause within 24 hours becomes a block request",
+                                )
+                              : t("hide the page for 24 hours")
                           }
                         >
-                          {repeat ? "pause → block request" : "pause 24h"}
+                          {repeat ? t("pause → block request") : t("pause 24h")}
                         </button>
                       </form>
 
@@ -358,8 +369,8 @@ export default async function ModPage({
                           disabled={requested}
                         >
                           {requested
-                            ? "block already requested"
-                            : "ask admin to block"}
+                            ? t("block already requested")
+                            : t("ask admin to block")}
                         </button>
                       </form>
                     </>
@@ -369,7 +380,7 @@ export default async function ModPage({
                     <input type="hidden" name="handle" value={handle} />
                     <input type="hidden" name="status" value="resolved" />
                     <button type="submit" className={BTN}>
-                      mark handled
+                      {t("mark handled")}
                     </button>
                   </form>
 
@@ -377,15 +388,17 @@ export default async function ModPage({
                     <input type="hidden" name="handle" value={handle} />
                     <input type="hidden" name="status" value="dismissed" />
                     <button type="submit" className={BTN}>
-                      dismiss
+                      {t("dismiss report")}
                     </button>
                   </form>
 
                   {owner && (
                     <p className="basis-full font-mono text-[10.5px] text-faint">
                       {owner.suspendReason
-                        ? `last reason: ${owner.suspendReason}`
-                        : "no pause on record"}
+                        ? t("last reason: {reason}", {
+                            reason: owner.suspendReason,
+                          })
+                        : t("no pause on record")}
                     </p>
                   )}
                 </ReportGroup>
@@ -398,13 +411,12 @@ export default async function ModPage({
       <section className="mt-10">
         <details>
           <summary className="cursor-pointer text-[13px] text-muted">
-            how your actions look to the admin
+            {t("how your actions look to the admin")}
           </summary>
           <p className="mt-2 max-w-[640px] text-[12.5px] leading-relaxed text-faint">
-            every pause, restore, block request and report you close lands in
-            the admin inbox with your handle and a snapshot of the page. a
-            pause always expires after 24 hours on its own, so the page cannot
-            stay hidden because you forgot about it.
+            {t(
+              "every pause, restore, block request and report you close lands in the admin inbox with your handle and a snapshot of the page. a pause always expires after 24 hours on its own, so the page cannot stay hidden because you forgot about it.",
+            )}
           </p>
         </details>
       </section>
@@ -414,7 +426,7 @@ export default async function ModPage({
           href="/dashboard"
           className="text-muted transition-colors hover:text-ink"
         >
-          back to the editor
+          {t("back to the editor")}
         </Link>
       </footer>
     </main>

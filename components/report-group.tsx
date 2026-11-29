@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import type { AdminReport } from "@/lib/db/queries";
 import { reportReasonLabel } from "@/lib/reports";
 
-const WHEN = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
+// ISO-like and locale-neutral, so a Russian admin does not read "Nov 29".
+const WHEN = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
   timeStyle: "short",
 });
+
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
 
 /**
  * One page, all its reports. Both panels use this so a curator never has to
@@ -15,10 +18,12 @@ const WHEN = new Intl.DateTimeFormat("en", {
 export function ReportGroup({
   handle,
   reports,
+  t,
   children,
 }: {
   handle: string;
   reports: AdminReport[];
+  t: Translate;
   children?: ReactNode;
 }) {
   const latest = reports[0];
@@ -35,10 +40,12 @@ export function ReportGroup({
           @{handle}
         </Link>
         <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10.5px] font-semibold text-accent">
-          {reportReasonLabel(latest.reason)}
+          {t(reportReasonLabel(latest.reason))}
         </span>
         <span className="rounded-full border border-line bg-ink/5 px-2 py-0.5 font-mono text-[10.5px] text-faint">
-          {reports.length} report{reports.length === 1 ? "" : "s"}
+          {reports.length === 1
+            ? t("1 report")
+            : t("{count} reports", { count: reports.length })}
         </span>
         <time
           dateTime={latest.createdAt.toISOString()}
@@ -61,7 +68,9 @@ export function ReportGroup({
       {older.length > 0 && (
         <details className="mt-3 border-t border-line pt-2">
           <summary className="cursor-pointer text-[11.5px] text-faint">
-            {older.length} earlier report{older.length === 1 ? "" : "s"}
+            {older.length === 1
+              ? t("1 earlier report")
+              : t("{count} earlier reports", { count: older.length })}
           </summary>
           <ul className="mt-2 space-y-1.5">
             {older.map((report) => (
@@ -70,7 +79,7 @@ export function ReportGroup({
                   {WHEN.format(report.createdAt)}
                 </span>{" "}
                 <span className="text-ink/80">
-                  {reportReasonLabel(report.reason)}
+                  {t(reportReasonLabel(report.reason))}
                 </span>
                 {report.details ? ` — ${report.details}` : ""}
               </li>
