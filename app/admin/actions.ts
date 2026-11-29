@@ -122,7 +122,7 @@ export async function unbanAction(formData: FormData): Promise<void> {
   refresh(handle);
 }
 
-/** An admin pause is indefinite: no `suspendUntil`, unlike a moderator pause. */
+/** An admin pause is indefinite: no `suspendUntil`, unlike a curator pause. */
 export async function suspendAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin();
 
@@ -214,7 +214,7 @@ export async function setRoleAction(formData: FormData): Promise<void> {
   const handle = handleFrom(formData);
   const role = String(formData.get("role") ?? "");
   if (!HANDLE_RE.test(handle)) return;
-  if (role !== "user" && role !== "moderator") return;
+  if (role !== "user" && role !== "curator") return;
 
   const account = await getAccountByHandle(handle);
   if (!account) return;
@@ -226,7 +226,7 @@ export async function setRoleAction(formData: FormData): Promise<void> {
   await setUserRole(account.userId, role);
   await logModeration({
     actor: await moderationActor(admin),
-    action: role === "moderator" ? "role_granted" : "role_revoked",
+    action: role === "curator" ? "role_granted" : "role_revoked",
     targetUserId: account.userId,
     targetHandle: account.handle,
     acknowledged: true,
@@ -237,7 +237,7 @@ export async function setRoleAction(formData: FormData): Promise<void> {
   revalidatePath("/dashboard");
 }
 
-/* ── moderator inbox ────────────────────────────────────────────────────── */
+/* ── curator inbox ────────────────────────────────────────────────────── */
 
 export async function acknowledgeLogAction(formData: FormData): Promise<void> {
   await requireAdmin();

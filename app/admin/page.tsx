@@ -26,7 +26,7 @@ import {
   getPauseCounts,
   getReportCounts,
   listModerationLog,
-  listModerators,
+  listCurators,
   listOpenBanRequests,
   listProfilesForAdmin,
   listReports,
@@ -188,7 +188,7 @@ function BanRequestCard({ request }: { request: AdminBanRequest }) {
           block request
         </span>
         <span className="text-[12px] text-faint">
-          from @{request.requestedByHandle ?? "a moderator"}
+          from @{request.requestedByHandle ?? "a curator"}
         </span>
         <time
           dateTime={request.createdAt.toISOString()}
@@ -272,7 +272,7 @@ export default async function AdminPage({
       listReports("open"),
       tab === "open" ? listReports("open") : listReports(tab),
       listOpenBanRequests(),
-      listModerators(),
+      listCurators(),
       listModerationLog(40),
       listUnacknowledgedModerationLog(30),
       getPauseCounts(),
@@ -337,13 +337,13 @@ export default async function AdminPage({
         moderation
       </h1>
       <p className="mt-3 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
-        moderators can pause a page for 24 hours, ask you to block it, close
+        curators can pause a page for 24 hours, ask you to block it, close
         reports, and take one +15 views perk. only you can block, unblock,
         grant badges or change roles. every action below is logged.
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
         {profiles.length} pages · {live} live · {paused} paused · {banned}{" "}
-        blocked · {openReports.length} open reports · {mods.length} moderators
+        blocked · {openReports.length} open reports · {mods.length} curators
       </p>
 
       {failed && (
@@ -355,7 +355,7 @@ export default async function AdminPage({
       <section className="mt-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em]">
-            moderators
+            curators
           </h2>
           <span className="font-mono text-[11px] text-faint">
             {mods.length}
@@ -654,7 +654,7 @@ export default async function AdminPage({
                           </span>
                         )}
 
-                        {profile.role === "moderator" && (
+                        {profile.role === "curator" && (
                           <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
                             mod
                           </span>
@@ -787,15 +787,15 @@ export default async function AdminPage({
                                 type="hidden"
                                 name="role"
                                 value={
-                                  profile.role === "moderator"
+                                  profile.role === "curator"
                                     ? "user"
-                                    : "moderator"
+                                    : "curator"
                                 }
                               />
                               <button type="submit" className={BTN}>
-                                {profile.role === "moderator"
-                                  ? "remove moderator"
-                                  : "make moderator"}
+                                {profile.role === "curator"
+                                  ? "remove curator"
+                                  : "make curator"}
                               </button>
                             </form>
 

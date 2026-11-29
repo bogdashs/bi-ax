@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getModeratorUser, moderationActor } from "@/lib/auth/admin";
+import { getCuratorUser, moderationActor } from "@/lib/auth/admin";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import {
   getProfileByHandle,
@@ -27,10 +27,10 @@ import { mergeProfile } from "@/lib/profile";
 
 const HANDLE_RE = /^[a-z0-9-]{3,20}$/;
 
-/** Every action re-reads the role: a demoted moderator cannot reuse a tab. */
-async function requireModerator() {
-  const user = await getModeratorUser();
-  if (!user) throw new Error("not a moderator");
+/** Every action re-reads the role: a demoted curator cannot reuse a tab. */
+async function requireCurator() {
+  const user = await getCuratorUser();
+  if (!user) throw new Error("not a curator");
   return user;
 }
 
@@ -93,12 +93,12 @@ function snapshotFrom(
 }
 
 /**
- * A moderator's pause lasts 24 hours and always lands in the admin inbox.
+ * A curator's pause lasts 24 hours and always lands in the admin inbox.
  * Pausing the same page twice within the window turns into a block request:
- * otherwise a moderator could keep a page down forever, 24 hours at a time.
+ * otherwise a curator could keep a page down forever, 24 hours at a time.
  */
 export async function modPauseAction(formData: FormData): Promise<void> {
-  const mod = await requireModerator();
+  const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
   const handle = handleFrom(formData);
@@ -143,9 +143,9 @@ export async function modPauseAction(formData: FormData): Promise<void> {
   back("paused");
 }
 
-/** A moderator may lift a moderator pause, never an indefinite admin one. */
+/** A curator may lift a curator pause, never an indefinite admin one. */
 export async function modUnpauseAction(formData: FormData): Promise<void> {
-  const mod = await requireModerator();
+  const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
   const handle = handleFrom(formData);
@@ -166,7 +166,7 @@ export async function modUnpauseAction(formData: FormData): Promise<void> {
 }
 
 export async function modRequestBanAction(formData: FormData): Promise<void> {
-  const mod = await requireModerator();
+  const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
   const handle = handleFrom(formData);
@@ -192,7 +192,7 @@ export async function modRequestBanAction(formData: FormData): Promise<void> {
 }
 
 export async function modReportStatusAction(formData: FormData): Promise<void> {
-  const mod = await requireModerator();
+  const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
   const handle = handleFrom(formData);
@@ -207,7 +207,7 @@ export async function modReportStatusAction(formData: FormData): Promise<void> {
 
 /** One-time perk. The real counter is untouched. */
 export async function modViewsBonusAction(): Promise<void> {
-  const mod = await requireModerator();
+  const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
   const result = await grantViewsBonus(mod.id, MOD_VIEWS_BONUS, actor);

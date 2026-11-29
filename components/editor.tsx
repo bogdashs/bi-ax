@@ -461,7 +461,7 @@ export function Editor({
   initialProfile,
   initialAliases = [],
   admin = false,
-  moderator = false,
+  curator = false,
 }: {
   /** "account" persists to Postgres; "demo" is legacy and no longer routed. */
   mode?: "account" | "demo";
@@ -470,8 +470,8 @@ export function Editor({
   initialAliases?: string[];
   /** Shows the moderation link in the header. */
   admin?: boolean;
-  /** Shows the /mod link for a stored moderator role. */
-  moderator?: boolean;
+  /** Shows the /mod link for a stored curator role. */
+  curator?: boolean;
 } = {}) {
   const router = useRouter();
   const t = useTr();
@@ -1350,7 +1350,7 @@ export function Editor({
               {t("admin")}
             </Link>
           )}
-          {moderator && !admin && (
+          {curator && !admin && (
             <Link
               href="/mod"
               className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"

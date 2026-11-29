@@ -26,8 +26,8 @@ export const users = pgTable(
     consentAt: timestamp("consent_at", { withTimezone: true }),
     consentVersion: text("consent_version"),
     /**
-     * "user" or "moderator". Admins are not stored here: they come from
-     * ADMIN_EMAILS, so losing a moderator row can never lock the operator out.
+     * "user" or "curator". Admins are not stored here: they come from
+     * ADMIN_EMAILS, so losing a curator row can never lock the operator out.
      */
     role: text("role").notNull().default("user"),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -74,7 +74,7 @@ export const profiles = pgTable(
      */
     views: integer("views").notNull().default(0),
     /**
-     * A one-time perk a moderator can add to their own page. Kept apart from
+     * A one-time perk a curator can add to their own page. Kept apart from
      * `views` so the real counter and the landing totals stay honest.
      */
     viewsBonus: integer("views_bonus").notNull().default(0),
@@ -86,7 +86,7 @@ export const profiles = pgTable(
     suspendReason: text("suspend_reason"),
     /** Null = an admin paused the page indefinitely; a date = it expires by itself. */
     suspendUntil: timestamp("suspend_until", { withTimezone: true }),
-    /** Who applied the pause (a moderator, or the admin). */
+    /** Who applied the pause (a curator, or the admin). */
     suspendedBy: uuid("suspended_by").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -244,7 +244,7 @@ export const reports = pgTable(
 );
 
 /**
- * A moderator cannot block a page; they file a request and the admin decides.
+ * A curator cannot block a page; they file a request and the admin decides.
  * The partial unique index guarantees at most one open request per page.
  */
 export const banRequests = pgTable(
@@ -280,7 +280,7 @@ export const banRequests = pgTable(
 );
 
 /**
- * One row per moderation action, for two jobs: the admin feed ("a moderator
+ * One row per moderation action, for two jobs: the admin feed ("a curator
  * paused @x") and the repeat-offender hint on a profile ("paused 3 times").
  * `snapshot` is the page as it looked when the pause happened.
  */

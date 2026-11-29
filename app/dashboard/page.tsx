@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Editor } from "@/components/editor";
-import { getModeratorUser, isAdminEmail } from "@/lib/auth/admin";
+import { getCuratorUser, isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   getAliasesForUser,
@@ -47,7 +47,7 @@ export default async function DashboardPage() {
   }
 
   const admin = isAdminEmail(user.email);
-  const moderator = Boolean(await getModeratorUser());
+  const curator = Boolean(await getCuratorUser());
   const paused = !ban.bannedAt && pauseActive(ban);
 
   return (
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
                 ? `${t("reason:")} ${ban.suspendReason}`
                 : t("it is hidden from visitors for now.")}{" "}
               {ban.suspendUntil
-                ? t("a moderator paused it for a day — it comes back on its own.")
+                ? t("a curator paused it for a day — it comes back on its own.")
                 : t("everything you saved is still here.")}
             </p>
           </div>
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
         initialProfile={profile}
         initialAliases={aliases}
         admin={admin}
-        moderator={moderator}
+        curator={curator}
       />
     </>
   );

@@ -8,7 +8,7 @@ import {
   modUnpauseAction,
   modViewsBonusAction,
 } from "./actions";
-import { getModeratorUser, moderationActor } from "@/lib/auth/admin";
+import { getCuratorUser, moderationActor } from "@/lib/auth/admin";
 import {
   getOpenBanRequestUserIds,
   getProfileOwner,
@@ -81,7 +81,7 @@ export default async function ModPage({
 }: {
   searchParams: Promise<{ notice?: string }>;
 }) {
-  const mod = await getModeratorUser();
+  const mod = await getCuratorUser();
   // Everyone else gets the same plain 404 as /admin gives strangers.
   if (!mod) notFound();
 
@@ -141,7 +141,7 @@ export default async function ModPage({
           >
             bi.ax
           </Link>
-          <span className="text-[12.5px] text-faint">moderator</span>
+          <span className="text-[12.5px] text-faint">curator</span>
         </div>
 
         <div className="flex items-center gap-2">

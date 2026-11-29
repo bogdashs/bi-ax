@@ -219,7 +219,7 @@ export type ProfileLookup = {
   /** Owner and the authoritative server-side view counter. */
   userId: string;
   views: number;
-  /** Perk added by a moderator; display only, never part of `views`. */
+  /** Perk added by a curator; display only, never part of `views`. */
   viewsBonus: number;
 };
 
@@ -714,7 +714,7 @@ export type AdminProfile = {
   userId: string;
   handle: string;
   email: string;
-  /** "user" | "moderator"; admins are env-based and also show as user here. */
+  /** "user" | "curator"; admins are env-based and also show as user here. */
   role: string;
   bannedAt: Date | null;
   banReason: string | null;
@@ -793,7 +793,7 @@ export type ModerationActor = { id: string; handle: string };
 
 /**
  * Append-only trail. Admin-written events start acknowledged (nobody needs to
- * tell the admin about their own click); moderator events land in the inbox.
+ * tell the admin about their own click); curator events land in the inbox.
  */
 export async function logModeration(input: {
   actor: ModerationActor;
@@ -932,7 +932,7 @@ export async function unbanProfileByHandle(
 
 /**
  * Applies a pause. `until === null` is an indefinite admin pause; a date is a
- * moderator pause that stops applying on its own.
+ * curator pause that stops applying on its own.
  */
 export async function pauseProfile(input: {
   userId: string;
@@ -1040,7 +1040,7 @@ export async function wasPausedRecently(
   return rows.length > 0;
 }
 
-/* ── block requests (moderator → admin) ─────────────────────────────────── */
+/* ── block requests (curator → admin) ─────────────────────────────────── */
 
 export async function requestBan(input: {
   userId: string;
@@ -1244,7 +1244,7 @@ export async function resetViewsBonusByHandle(
   return true;
 }
 
-/* ── moderator role ─────────────────────────────────────────────────────── */
+/* ── curator role ─────────────────────────────────────────────────────── */
 
 export async function getUserRole(userId: string): Promise<string> {
   const rows = await db()
@@ -1258,12 +1258,12 @@ export async function getUserRole(userId: string): Promise<string> {
 
 export async function setUserRole(
   userId: string,
-  role: "user" | "moderator",
+  role: "user" | "curator",
 ): Promise<void> {
   await db().update(users).set({ role }).where(eq(users.id, userId));
 }
 
-export async function listModerators(): Promise<
+export async function listCurators(): Promise<
   { userId: string; handle: string; email: string }[]
 > {
   return db()
@@ -1274,7 +1274,7 @@ export async function listModerators(): Promise<
     })
     .from(users)
     .innerJoin(profiles, eq(profiles.userId, users.id))
-    .where(eq(users.role, "moderator"))
+    .where(eq(users.role, "curator"))
     .orderBy(users.email);
 }
 

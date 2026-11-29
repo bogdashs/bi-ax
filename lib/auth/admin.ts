@@ -29,26 +29,26 @@ export async function getAdminUser(): Promise<SessionUser | null> {
   return user && isAdminEmail(user.email) ? user : null;
 }
 
-/* ── moderators ─────────────────────────────────────────────────────────── */
+/* ── curators ─────────────────────────────────────────────────────────── */
 
 /**
- * Moderators are stored on `users.role`. Admins pass this check too, so the
+ * Curators are stored on `users.role`. Admins pass this check too, so the
  * /mod page can be shared without special-casing the operator.
  */
-export async function isModeratorUser(userId: string): Promise<boolean> {
+export async function isCuratorUser(userId: string): Promise<boolean> {
   try {
-    return (await getUserRole(userId)) === "moderator";
+    return (await getUserRole(userId)) === "curator";
   } catch (error) {
     console.error("[auth] role lookup failed", error);
     return false;
   }
 }
 
-export async function getModeratorUser(): Promise<SessionUser | null> {
+export async function getCuratorUser(): Promise<SessionUser | null> {
   const user = await getSessionUser();
   if (!user) return null;
   if (isAdminEmail(user.email)) return user;
-  return (await isModeratorUser(user.id)) ? user : null;
+  return (await isCuratorUser(user.id)) ? user : null;
 }
 
 /** Name shown in the audit trail; falls back to the email local part. */

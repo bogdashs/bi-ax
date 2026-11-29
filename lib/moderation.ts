@@ -1,16 +1,16 @@
 /**
  * Shared moderation rules. Kept outside the DB layer because both the public
- * pages (is this pause still running?) and the panels (what may a moderator
+ * pages (is this pause still running?) and the panels (what may a curator
  * do?) need the same answers.
  */
 
-/** A moderator's pause always ends by itself after 24 hours. */
+/** A curator's pause always ends by itself after 24 hours. */
 export const MOD_PAUSE_MS = 24 * 60 * 60 * 1000;
 
-/** Guardian cap: one compromised moderator session cannot clear the site. */
+/** Guardian cap: one compromised curator session cannot clear the site. */
 export const MOD_ACTIONS_PER_HOUR = 15;
 
-/** Once per account, a moderator may add this many views to their own page. */
+/** Once per account, a curator may add this many views to their own page. */
 export const MOD_VIEWS_BONUS = 15;
 
 /** How far back a second pause on the same page counts as a repeat. */
@@ -43,7 +43,7 @@ export function pauseExpired(
 }
 
 /**
- * Evidence captured when a moderator hides a page. The owner can rewrite the
+ * Evidence captured when a curator hides a page. The owner can rewrite the
  * whole card a minute later, so the log keeps the version that was reported.
  */
 export type ModerationSnapshot = {
@@ -89,8 +89,8 @@ export const MODERATION_LABELS: Record<string, string> = {
   report_dismissed: "dismissed a report",
   views_bonus: "took the +15 views",
   views_bonus_reset: "reset a views bonus",
-  role_granted: "made someone a moderator",
-  role_revoked: "removed moderator rights",
+  role_granted: "made someone a curator",
+  role_revoked: "removed curator rights",
   pause_expired_seen: "saw an expired pause",
   rate_limited: "hit the action limit",
 };

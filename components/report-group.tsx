@@ -9,7 +9,7 @@ const WHEN = new Intl.DateTimeFormat("en", {
 });
 
 /**
- * One page, all its reports. Both panels use this so a moderator never has to
+ * One page, all its reports. Both panels use this so a curator never has to
  * click four identical cards to pause one page; actions arrive as children.
  */
 export function ReportGroup({

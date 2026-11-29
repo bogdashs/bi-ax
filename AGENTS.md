@@ -92,22 +92,22 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 
 ## Moderation
 
-- Two roles: the operator (`ADMIN_EMAILS` + the env password) and moderators
-  (`users.role = 'moderator'`, granted from `/admin`). `/mod` is the
-  moderator panel and is shared with the admin; `/admin` stays admin-only.
+- Two roles: the operator (`ADMIN_EMAILS` + the env password) and curators
+  (`users.role = 'curator'`, granted from `/admin`). `/mod` is the curator
+  panel and is shared with the admin; `/admin` stays admin-only.
 - Users own pages (`profiles`). Roles and the audit trail are server-side:
   every panel action re-checks the role, hiding buttons is not access control.
-- A moderator may pause a page for 24 hours (`suspend_until`), never ban it.
+- A curator may pause a page for 24 hours (`suspend_until`), never ban it.
   Pausing the same page twice within 24 hours automatically becomes a
-  `ban_requests` row for the admin instead. Moderators cannot lift an
+  `ban_requests` row for the admin instead. Curators cannot lift an
   indefinite admin pause (`suspend_until IS NULL`).
 - An elapsed pause is simply inactive: `pauseActive()` in `lib/moderation.ts`
   is the only check public pages and the media route should use. Do not write
   a cron job for it.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
-  are written pre-acknowledged; moderator actions show up as "needs your call".
-- `profiles.views_bonus` is a one-time +15 perk a moderator can take for their
+  are written pre-acknowledged; curator actions show up as "needs your call".
+- `profiles.views_bonus` is a one-time +15 perk a curator can take for their
   own page. It is added on top of the real `profiles.views` for display only —
   the landing totals and `profile_views` stay honest.
 

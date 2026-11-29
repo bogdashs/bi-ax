@@ -295,9 +295,9 @@ const RU: Record<string, string> = {
   "my page": "моя страница",
   "open page": "открыть страницу",
   "admin": "админка",
-  "moderation": "модерация",
-  "a moderator paused it for a day — it comes back on its own.":
-    "модератор поставил паузу на сутки — страница вернётся сама.",
+  "moderation": "куратор",
+  "a curator paused it for a day — it comes back on its own.":
+    "куратор поставил паузу на сутки — страница вернётся сама.",
   "basics": "основное",
   "colors": "цвета",
   "background": "фон",
