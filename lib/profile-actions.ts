@@ -7,6 +7,8 @@ import { inspectUsername, normalizeUsername } from "@/lib/username";
 import {
   isUniqueViolation,
   addHandleForUser,
+  getAliasesForUser,
+  getHandleForUser,
   removeHandleForUser,
   saveProfileForUser,
 } from "@/lib/db/queries";
@@ -33,6 +35,23 @@ export async function saveProfileAction(
   if (verdict.status !== "checking") return { error: verdict.message };
   if (getDemo(handle)) {
     return { error: "this name belongs to a demo page — pick another one." };
+  }
+
+  // Only addresses the account owns may appear in the card, and a renamed
+  // primary follows its new name instead of silently vanishing.
+  try {
+    const previous = await getHandleForUser(user.id);
+    if (previous && previous !== handle) {
+      profile.cardHandles = profile.cardHandles.map((item) =>
+        item === previous ? handle : item,
+      );
+    }
+    const owned = new Set([handle, ...(await getAliasesForUser(user.id))]);
+    profile.cardHandles = profile.cardHandles.filter((item) =>
+      owned.has(item),
+    );
+  } catch (error) {
+    console.error("[profile] card handle cleanup failed", error);
   }
 
   try {

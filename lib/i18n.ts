@@ -493,6 +493,10 @@ const RU: Record<string, string> = {
   "open": "открыть",
   "remove": "убрать",
   "another name": "ещё имя",
+  "show in card": "показывать в карточке",
+  "hide from card": "скрыть из карточки",
+  "the eye picks which addresses show in the card footer.":
+    "глаз отмечает, какие адреса видны в подписи карточки.",
   "this is already your address.": "это уже твой адрес.",
   "added — it opens your page now.":
     "добавлено — адрес уже открывает твою страницу.",

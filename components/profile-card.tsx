@@ -186,6 +186,14 @@ function Bio({
   return <p className={className}>{profile.bio}</p>;
 }
 
+/** Addresses the owner chose for the card; [] hides the line entirely. */
+function cardAddresses(profile: BiaProfile): string[] {
+  if (Array.isArray(profile.cardHandles)) {
+    return profile.cardHandles.filter((handle) => Boolean(handle));
+  }
+  return profile.handle ? [profile.handle] : [];
+}
+
 function Stats({
   profile,
   className = "",
@@ -194,6 +202,7 @@ function Stats({
   className?: string;
 }) {
   const t = useTr();
+  const addresses = cardAddresses(profile);
   if (!profile.showStats) return null;
 
   return (
@@ -210,7 +219,15 @@ function Stats({
         <Link2 className="size-3.5" strokeWidth={1.8} />
         {profile.links.length} {t("links")}
       </span>
-      <span className="font-mono">bi.ax/{profile.handle}</span>
+      {addresses.length > 0 && (
+        <span className="min-w-0 break-all font-mono">
+          {addresses.map((handle, index) => (
+            <span key={handle}>
+              {index > 0 ? " · " : ""}bi.ax/{handle}
+            </span>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
@@ -443,6 +460,7 @@ export function ProfileCard({
   const layout = LAYOUTS.some((item) => item.id === profile.layout)
     ? profile.layout
     : "classic";
+  const addresses = cardAddresses(profile);
   const strength = profile.tilt
     ? Math.min(14, Math.max(0, profile.tiltStrength))
     : 0;
@@ -855,7 +873,15 @@ export function ProfileCard({
         {layout === "terminal" && (
           <div className="p-5 font-mono sm:p-6">
             <div className="flex items-center justify-between gap-3 text-[10.5px] text-faint">
-              <span>~/bi.ax/{profile.handle}</span>
+              {addresses.length > 0 && (
+                <span className="min-w-0 truncate">
+                  {addresses.map((handle, index) => (
+                    <span key={handle}>
+                      {index > 0 ? " " : ""}~/bi.ax/{handle}
+                    </span>
+                  ))}
+                </span>
+              )}
               <Role profile={profile} className="truncate" />
             </div>
 
@@ -918,9 +944,13 @@ export function ProfileCard({
           <div className="p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
-                  bi.ax/{profile.handle}
-                </p>
+                {addresses.length > 0 && (
+                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
+                    {addresses
+                      .map((handle) => `bi.ax/${handle}`)
+                      .join(" · ")}
+                  </p>
+                )}
                 <ProfileName profile={profile} className="mt-3" size="lg" />
                 <Role
                   profile={profile}
@@ -1091,9 +1121,14 @@ export function ProfileCard({
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
-                    admit one · bi.ax/{profile.handle}
-                  </p>
+                  {addresses.length > 0 && (
+                    <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
+                      admit one ·{" "}
+                      {addresses
+                        .map((handle) => `bi.ax/${handle}`)
+                        .join(" · ")}
+                    </p>
+                  )}
                   <ProfileName profile={profile} className="mt-2" />
                   <Role
                     profile={profile}

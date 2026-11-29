@@ -218,6 +218,8 @@ export type ProfileLookup = {
   suspendUntil: Date | null;
   /** Owner and the authoritative server-side view counter. */
   userId: string;
+  /** Primary handle first, then aliases. */
+  handles: string[];
   views: number;
   /** Perk added by a curator; display only, never part of `views`. */
   viewsBonus: number;
@@ -229,6 +231,7 @@ export async function getProfileByHandle(
   const primary = await db()
     .select({
       userId: profiles.userId,
+      handle: profiles.handle,
       data: profiles.data,
       views: profiles.views,
       viewsBonus: profiles.viewsBonus,
@@ -248,6 +251,7 @@ export async function getProfileByHandle(
       await db()
         .select({
           userId: profiles.userId,
+          handle: profiles.handle,
           data: profiles.data,
           views: profiles.views,
           viewsBonus: profiles.viewsBonus,
@@ -265,6 +269,12 @@ export async function getProfileByHandle(
 
   if (!row) return null;
 
+  const owned = await db()
+    .select({ handle: profileHandles.handle })
+    .from(profileHandles)
+    .where(eq(profileHandles.userId, row.userId))
+    .orderBy(desc(profileHandles.isPrimary), profileHandles.createdAt);
+
   return {
     profile: row.data,
     bannedAt: row.bannedAt,
@@ -273,6 +283,10 @@ export async function getProfileByHandle(
     suspendReason: row.suspendReason,
     suspendUntil: row.suspendUntil,
     userId: row.userId,
+    handles: [
+      row.handle,
+      ...owned.map((item) => item.handle).filter((h) => h !== row.handle),
+    ],
     views: row.views,
     viewsBonus: row.viewsBonus,
   };

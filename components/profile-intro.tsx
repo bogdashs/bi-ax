@@ -10,6 +10,9 @@ import type { BiaProfile } from "@/lib/profile";
  */
 export function ProfileIntro({ profile }: { profile: BiaProfile }) {
   const [phase, setPhase] = useState<"in" | "out" | "done">("in");
+  const addresses = Array.isArray(profile.cardHandles)
+    ? profile.cardHandles.filter(Boolean)
+    : [profile.handle];
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -64,9 +67,11 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
         <p className="mt-4 font-display text-[24px] font-semibold leading-none tracking-[-0.02em]">
           {profile.name}
         </p>
-        <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-faint">
-          bi.ax/{profile.handle}
-        </p>
+        {addresses.length > 0 && (
+          <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-faint">
+            {addresses.map((handle) => `bi.ax/${handle}`).join(" · ")}
+          </p>
+        )}
 
         <span className="mt-6 block h-0.5 w-28 overflow-hidden rounded-full bg-ink/10">
           <span

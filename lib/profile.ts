@@ -49,6 +49,11 @@ export type CursorTrail = "none" | "sparkle" | "stars" | "smoke";
 
 export type BiaProfile = {
   handle: string;
+  /**
+   * Addresses shown in the card's footer. The owner picks them in the editor;
+   * [] hides the address line entirely. Missing (legacy payloads) = [handle].
+   */
+  cardHandles: string[];
   name: string;
   role: string;
   bio: string;
@@ -384,6 +389,7 @@ export const ICON_OPTIONS: IconName[] = [
 
 export const DEFAULT_PROFILE: BiaProfile = {
   handle: "you",
+  cardHandles: ["you"],
   name: "YOUR NAME",
   role: "creator",
   bio: "one link for everything you do",
@@ -513,6 +519,15 @@ export function mergeProfile(raw: unknown): BiaProfile {
 
   return {
     ...merged,
+    // A payload without the field predates address selection: keep showing the
+    // primary handle. An explicit [] means the owner chose to hide it.
+    cardHandles: Array.isArray(value.cardHandles)
+      ? value.cardHandles
+          .filter((handle): handle is string => typeof handle === "string")
+          .slice(0, 3)
+      : [typeof value.handle === "string" && value.handle
+          ? value.handle
+          : DEFAULT_PROFILE.handle],
     links: (Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links).map(
       (link) => ({
         ...link,
@@ -630,6 +645,7 @@ export function toBiaProfile(demo: DemoProfile): BiaProfile {
   return {
     ...DEFAULT_PROFILE,
     handle: demo.slug,
+    cardHandles: [demo.slug],
     name: demo.name,
     role: demo.role,
     bio: demo.bio,

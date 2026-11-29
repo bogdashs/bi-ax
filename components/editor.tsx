@@ -8,6 +8,8 @@ import {
   CircleDashed,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   GripVertical,
   Image as ImageIcon,
   Lock,
@@ -482,7 +484,7 @@ export function Editor({
   const startProfile = initialProfile
     ? mergeProfile(initialProfile)
     : account
-      ? { ...DEFAULT_PROFILE, handle: "" }
+      ? { ...DEFAULT_PROFILE, handle: "", cardHandles: [] }
       : DEFAULT_PROFILE;
 
   const [profile, setProfile] = useState<BiaProfile>(startProfile);
@@ -1194,6 +1196,11 @@ export function Editor({
       }
 
       setAliases((list) => (list.includes(value) ? list : [...list, value]));
+      // A freshly claimed name is shown in the card by default; the eye can
+      // hide it again. Existing aliases stay the owner's choice.
+      if (!profileRef.current.cardHandles.includes(value)) {
+        patch("cardHandles", [...profileRef.current.cardHandles, value]);
+      }
       setAliasInput("");
       setAliasStatus("empty");
       setAliasMessage("");
@@ -1220,12 +1227,49 @@ export function Editor({
       }
 
       setAliases((list) => list.filter((item) => item !== handle));
+      if (profileRef.current.cardHandles.includes(handle)) {
+        patch(
+          "cardHandles",
+          profileRef.current.cardHandles.filter((item) => item !== handle),
+        );
+      }
       setAliasNotice(t("removed."));
     } catch {
       setAliasError(t("couldn't remove that address."));
     } finally {
       setAliasBusy(false);
     }
+  }
+
+  function toggleCardHandle(handle: string) {
+    patch(
+      "cardHandles",
+      profileRef.current.cardHandles.includes(handle)
+        ? profileRef.current.cardHandles.filter((item) => item !== handle)
+        : [...profileRef.current.cardHandles, handle],
+    );
+  }
+
+  /**
+   * Renaming the primary follows it in the card selection: the address the
+   * owner sees is the one they own, not a stale string. A primary that was
+   * deliberately hidden stays hidden.
+   */
+  function setHandle(value: string) {
+    const current = profileRef.current;
+    const follows =
+      current.cardHandles.length === 0 ||
+      current.cardHandles.includes(current.handle);
+    patch("handle", value);
+    if (!follows || !value) return;
+    patch(
+      "cardHandles",
+      current.cardHandles.length === 0
+        ? [value]
+        : current.cardHandles.map((item) =>
+            item === current.handle ? value : item,
+          ),
+    );
   }
 
   async function copyAlias(handle: string) {
@@ -1714,8 +1758,7 @@ export function Editor({
                           aria-label="handle"
                           value={profile.handle}
                           onChange={(event) =>
-                            patch(
-                              "handle",
+                            setHandle(
                               event.target.value
                                 .toLowerCase()
                                 .replace(/[^a-z0-9-]/g, "")
@@ -1734,7 +1777,7 @@ export function Editor({
                         {!handleOk && (
                           <button
                             type="button"
-                            onClick={() => patch("handle", suggestedHandle)}
+                            onClick={() => setHandle(suggestedHandle)}
                             className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-ink/70 transition-colors hover:bg-white/10 hover:text-ink"
                           >
                             {t("use {handle}", { handle: suggestedHandle })}
@@ -1753,6 +1796,11 @@ export function Editor({
                             <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
                               {t(
                                 "claim up to three usernames — every one opens the same page.",
+                              )}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] leading-relaxed text-faint/80">
+                              {t(
+                                "the eye picks which addresses show in the card footer.",
                               )}
                             </p>
                           </div>
@@ -1775,6 +1823,37 @@ export function Editor({
                                   {t("main")}
                                 </span>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => toggleCardHandle(item.handle)}
+                                aria-pressed={profile.cardHandles.includes(
+                                  item.handle,
+                                )}
+                                title={
+                                  profile.cardHandles.includes(item.handle)
+                                    ? t("hide from card")
+                                    : t("show in card")
+                                }
+                                aria-label={`${
+                                  profile.cardHandles.includes(item.handle)
+                                    ? t("hide from card")
+                                    : t("show in card")
+                                } bi.ax/${item.handle}`}
+                                className={`grid size-7 shrink-0 place-items-center rounded-full transition-colors ${
+                                  profile.cardHandles.includes(item.handle)
+                                    ? "text-accent hover:bg-accent/10"
+                                    : "text-faint hover:bg-white/10 hover:text-ink"
+                                }`}
+                              >
+                                {profile.cardHandles.includes(item.handle) ? (
+                                  <Eye className="size-3.5" strokeWidth={1.9} />
+                                ) : (
+                                  <EyeOff
+                                    className="size-3.5"
+                                    strokeWidth={1.9}
+                                  />
+                                )}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => void copyAlias(item.handle)}

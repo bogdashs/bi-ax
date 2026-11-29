@@ -68,12 +68,29 @@ export default async function HandlePage({ params }: { params: Params }) {
     // jsonb from an older editor (or a hand-seeded row) may miss newer fields;
     // mergeProfile() backfills them before anything reads `links` or `views`.
     const stored = await getProfileByHandle(clean);
-    profile = stored
-      ? mergeProfile({
-          ...stored.profile,
-          views: stored.views + stored.viewsBonus,
-        })
-      : null;
+    if (stored) {
+      const merged = mergeProfile({
+        ...stored.profile,
+        views: stored.views + stored.viewsBonus,
+      });
+      // The owner may have removed an address after selecting it for the card.
+      const owned = new Set(stored.handles);
+      merged.cardHandles = merged.cardHandles.filter((handle) =>
+        owned.has(handle),
+      );
+      // Very old payloads defaulted to the handle stored inside the JSON,
+      // which can be stale after a rename; fall back to the live primary.
+      if (
+        !Array.isArray(stored.profile.cardHandles) &&
+        merged.cardHandles.length === 0 &&
+        stored.handles[0]
+      ) {
+        merged.cardHandles = [stored.handles[0]];
+      }
+      profile = merged;
+    } else {
+      profile = null;
+    }
     banned = Boolean(stored?.bannedAt);
     suspended = stored ? pauseActive(stored) : false;
   } catch (error) {
