@@ -189,6 +189,50 @@ function Mini({ layout }: { layout: CardLayout }) {
           </div>
         </div>
       );
+    case "cover":
+      return (
+        <div className="flex h-full flex-col justify-center gap-2">
+          <span className="h-12 w-full rounded-[7px] border border-ink/10 bg-accent/12" />
+          <div className="flex items-center gap-2">
+            <Dot size={16} accent />
+            <Bar width={48} height={5} />
+          </div>
+          <Pill width={104} />
+        </div>
+      );
+    case "canvas":
+      return (
+        <div className="relative flex h-full items-end rounded-[7px] border border-ink/10 bg-ink/15 p-2.5">
+          <div className="flex items-center gap-2">
+            <Dot size={20} accent />
+            <div className="flex flex-col gap-1">
+              <Bar width={54} height={5} accent />
+              <Bar width={38} height={3} />
+            </div>
+          </div>
+        </div>
+      );
+    case "polaroid":
+      return (
+        <div className="flex h-full items-center justify-center">
+          <div className="w-[78%] rounded-[5px] bg-ink/14 p-1.5 pb-2">
+            <span className="block h-14 w-full rounded-[3px] bg-accent/18" />
+            <Bar width="62%" height={3} />
+          </div>
+        </div>
+      );
+    case "magazine":
+      return (
+        <div className="grid h-full grid-cols-[0.8fr_1.2fr] gap-2">
+          <span className="rounded-[6px] border border-ink/10 bg-accent/12" />
+          <div className="flex flex-col justify-center gap-1.5">
+            <Bar width="72%" height={5} accent />
+            <Bar width="54%" height={3} />
+            <Bar width="80%" height={3} />
+            <Pill width={44} />
+          </div>
+        </div>
+      );
     default:
       return null;
   }

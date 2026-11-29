@@ -21,13 +21,18 @@ export type CardLayout =
   | "split"
   | "bento"
   | "duo"
-  | "ticket";
+  | "ticket"
+  | "cover"
+  | "canvas"
+  | "polaroid"
+  | "magazine";
 export type CardStyle = "glass" | "solid" | "outline" | "minimal";
 export type ProfileFont = "display" | "sans" | "mono" | "custom";
 export type NameEffect = "plain" | "gradient" | "glow" | "glitch" | "shine";
 export type BackgroundEffect = "none" | "stars" | "grid" | "noise" | "orbs";
 export type LinkStyle = "auto" | "pill" | "row" | "block" | "grid" | "icon";
 export type AvatarShape = "circle" | "squircle" | "square";
+export type PhotoFit = "cover" | "contain";
 export type PlayerStyle = "full" | "compact" | "vinyl";
 export type PlayerCorner =
   | "none"
@@ -54,6 +59,14 @@ export type BiaProfile = {
   mediaType: "video" | "image" | "";
   /** "", http url or idb:<key> */
   avatar: string;
+  /** "", http url or idb:<key> — full photo used by the photo layouts. */
+  photo: string;
+  photoFit: PhotoFit;
+  /** 100 = fill, higher zooms into the photo. */
+  photoZoom: number;
+  /** Focal point, percent of the photo box. */
+  photoX: number;
+  photoY: number;
   trackTitle: string;
   trackUrl: string;
   showPlayer: boolean;
@@ -197,6 +210,10 @@ export const LAYOUTS: { id: CardLayout; name: string; hint: string }[] = [
   { id: "bento", name: "bento", hint: "grid of profile tiles" },
   { id: "duo", name: "duo", hint: "two stacked panels" },
   { id: "ticket", name: "ticket", hint: "stub with a perforated divider" },
+  { id: "cover", name: "cover", hint: "full photo band on top" },
+  { id: "canvas", name: "canvas", hint: "photo fills the whole card" },
+  { id: "polaroid", name: "polaroid", hint: "framed photo, caption below" },
+  { id: "magazine", name: "magazine", hint: "editorial photo split" },
 ];
 
 export const CURSORS: { id: CursorMode; name: string; hint: string }[] = [
@@ -373,6 +390,11 @@ export const DEFAULT_PROFILE: BiaProfile = {
   background: VIDEO_PRESET,
   mediaType: "video",
   avatar: "",
+  photo: "",
+  photoFit: "cover",
+  photoZoom: 100,
+  photoX: 50,
+  photoY: 50,
   trackTitle: "night drive — demo loop",
   trackUrl: TRACK_PRESET,
   showPlayer: true,
@@ -483,6 +505,8 @@ export function mergeProfile(raw: unknown): BiaProfile {
   const merged = { ...DEFAULT_PROFILE, ...value };
   const number = (input: unknown, fallback: number) =>
     Number.isFinite(input) ? (input as number) : fallback;
+  const photoFit: PhotoFit =
+    value.photoFit === "contain" ? "contain" : "cover";
 
   return {
     ...merged,
@@ -514,6 +538,12 @@ export function mergeProfile(raw: unknown): BiaProfile {
       typeof value.customFontName === "string"
         ? value.customFontName
         : DEFAULT_PROFILE.customFontName,
+    photo:
+      typeof value.photo === "string" ? value.photo : DEFAULT_PROFILE.photo,
+    photoFit,
+    photoZoom: number(value.photoZoom, DEFAULT_PROFILE.photoZoom),
+    photoX: number(value.photoX, DEFAULT_PROFILE.photoX),
+    photoY: number(value.photoY, DEFAULT_PROFILE.photoY),
     avatarScale: number(value.avatarScale, DEFAULT_PROFILE.avatarScale),
     avatarZoom: number(value.avatarZoom, DEFAULT_PROFILE.avatarZoom),
     avatarX: number(value.avatarX, DEFAULT_PROFILE.avatarX),

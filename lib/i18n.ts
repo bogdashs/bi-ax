@@ -57,6 +57,10 @@ const RU: Record<string, string> = {
   "one link.": "одна ссылка.",
   "all of you.": "весь ты.",
   "10 layouts + audio-reactive cards": "10 макетов + аудио-реактивные карточки",
+  "14 layouts + audio-reactive cards": "14 макетов + аудио-реактивные карточки",
+  "fourteen ways to look": "четырнадцать способов выглядеть",
+  "classic, terminal, poster, cover, canvas, magazine — swap the whole composition without touching your content.":
+    "классика, терминал, постер, обложка, канвас, журнал — меняй всю композицию, не трогая контент.",
   "video, music, socials and a pile of effects on a single page. pick a name — everything after that is switches.":
     "видео, музыка, соцсети и куча эффектов на одной странице. выбери имя — дальше всё на переключателях.",
   "no signup wall": "без стены регистрации",
@@ -451,6 +455,21 @@ const RU: Record<string, string> = {
   "avatar and name for a second, then the page":
     "аватар и имя на секунду, затем страница",
   "avatar size": "размер аватара",
+  "a full photo for the cover, canvas, polaroid and magazine layouts — separate from the avatar.":
+    "большое фото для макетов «обложка», «канвас», «полароид» и «журнал» — отдельно от аватара.",
+  "card photo": "фото карточки",
+  "cover": "обложка",
+  "canvas": "канвас",
+  "polaroid": "полароид",
+  "magazine": "журнал",
+  "fill the frame": "заполнить кадр",
+  "fit the whole photo": "фото целиком",
+  "full photo band on top": "фото-полоса сверху",
+  "photo fills the whole card": "фото на всю карточку",
+  "framed photo, caption below": "фото в рамке с подписью",
+  "editorial photo split": "журнальная раскладка с фото",
+  "photo": "фото",
+  "photo framing": "кадрирование фото",
   "badge labels": "подписи бейджей",
   "bio": "био",
   "blur": "размытие",

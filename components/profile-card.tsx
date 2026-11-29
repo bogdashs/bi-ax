@@ -9,6 +9,7 @@ import { LinkIcon } from "@/components/link-icon";
 import { useTr } from "@/components/locale-provider";
 import { Player } from "@/components/player";
 import { useCustomFont } from "@/components/use-custom-font";
+import { useMediaSrc } from "@/components/use-media-src";
 import {
   formatViews,
   LAYOUTS,
@@ -59,6 +60,10 @@ const NATIVE_LINKS: Record<CardLayout, LinkStyle> = {
   bento: "grid",
   duo: "row",
   ticket: "grid",
+  cover: "row",
+  canvas: "pill",
+  polaroid: "grid",
+  magazine: "row",
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -85,6 +90,53 @@ function avatarProps(profile: BiaProfile, size: number) {
     reactive: profile.audioReact,
     reactStrength: profile.audioReactStrength,
   };
+}
+
+/**
+ * The card photo — a full image that belongs to the card itself, not to the
+ * avatar. Falls back to the avatar so an unset photo never renders an empty
+ * block, and to a palette gradient when neither is uploaded.
+ */
+export function CardPhoto({
+  profile,
+  className = "",
+}: {
+  profile: BiaProfile;
+  className?: string;
+}) {
+  const url = useMediaSrc(profile.photo || profile.avatar);
+  const zoom = clamp(profile.photoZoom || 100, 100, 220) / 100;
+  const fit =
+    profile.photoFit === "contain" ? "object-contain" : "object-cover";
+  const focusX = clamp(profile.photoX ?? 50, 0, 100);
+  const focusY = clamp(profile.photoY ?? 50, 0, 100);
+
+  return (
+    <div className={`overflow-hidden bg-[#0a111d] ${className}`}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt=""
+          aria-hidden="true"
+          className={`h-full w-full ${fit}`}
+          style={{
+            objectPosition: `${focusX}% ${focusY}%`,
+            transform:
+              profile.photoFit === "contain" ? undefined : `scale(${zoom})`,
+          }}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="block h-full w-full"
+          style={{
+            background: `radial-gradient(120% 120% at 30% 0%, oklch(0.5 0.12 ${profile.hueA} / 0.85), transparent 65%), linear-gradient(150deg, oklch(0.3 0.07 ${profile.hueA}), oklch(0.16 0.05 ${profile.hueB}))`,
+          }}
+        />
+      )}
+    </div>
+  );
 }
 
 function ProfileName({
@@ -1081,6 +1133,204 @@ export function ProfileCard({
                 profile={profile}
               />
             </div>
+          </div>
+        )}
+
+        {layout === "cover" && (
+          <div>
+            <div className="relative h-[190px] overflow-hidden sm:h-[230px]">
+              <CardPhoto profile={profile} className="absolute inset-0" />
+              <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+                <div className="min-w-0">
+                  <ProfileName
+                    profile={profile}
+                    className="text-white"
+                    size="lg"
+                  />
+                  <Role
+                    profile={profile}
+                    className="mt-1.5 truncate text-[12.5px] text-white/70"
+                  />
+                </div>
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 46)} />}
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              <BadgeRow profile={profile} />
+
+              <Bio
+                profile={profile}
+                className="mt-3 text-[13.5px] leading-relaxed text-ink/80"
+              />
+
+              {showInlinePlayer && (
+                <div className="mt-4">
+                  <Player
+                    profile={profile}
+                    title={profile.trackTitle}
+                    src={profile.trackUrl}
+                    hueA={profile.hueA}
+                    hueB={profile.hueB}
+                  />
+                </div>
+              )}
+
+              <Links profile={profile} layout={layout} className="mt-4" />
+
+              <Stats
+                className="mt-4 border-t border-line pt-3"
+                profile={profile}
+              />
+            </div>
+          </div>
+        )}
+
+        {layout === "canvas" && (
+          <div className="relative flex min-h-[560px] flex-col justify-end overflow-hidden">
+            <CardPhoto profile={profile} className="absolute inset-0" />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
+
+            <div className="relative p-5 sm:p-7">
+              <div className="flex items-center gap-3">
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 52)} />}
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
+                    @{profile.handle}
+                  </p>
+                  <ProfileName profile={profile} className="mt-1 text-white" />
+                  <Role
+                    profile={profile}
+                    className="mt-1 truncate text-[12.5px] text-white/70"
+                  />
+                </div>
+              </div>
+
+              <BadgeRow profile={profile} className="mt-3" />
+
+              <Bio
+                profile={profile}
+                className="mt-3 max-w-[42ch] text-[13.5px] leading-relaxed text-white/80"
+              />
+
+              {showInlinePlayer && (
+                <div className="mt-4">
+                  <Player
+                    profile={profile}
+                    title={profile.trackTitle}
+                    src={profile.trackUrl}
+                    hueA={profile.hueA}
+                    hueB={profile.hueB}
+                  />
+                </div>
+              )}
+
+              <Links profile={profile} layout={layout} className="mt-4" />
+
+              <Stats
+                className="mt-4 border-t border-white/15 pt-3"
+                profile={profile}
+              />
+            </div>
+          </div>
+        )}
+
+        {layout === "polaroid" && (
+          <div className="p-3 sm:p-4">
+            <div className="rounded-[18px] bg-[#f5f1e8] p-2.5 pb-3 text-[#141a24] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)]">
+              <div className="relative aspect-[16/11] overflow-hidden rounded-[10px] bg-[#d9d3c5]">
+                <CardPhoto profile={profile} className="absolute inset-0" />
+              </div>
+              <div className="flex items-end justify-between gap-3 px-1.5 pt-3">
+                <div className="min-w-0">
+                  <ProfileName
+                    profile={profile}
+                    className="text-[#141a24]"
+                    size="sm"
+                  />
+                  <Role
+                    profile={profile}
+                    className="mt-1 truncate text-[10.5px] uppercase tracking-[0.16em] text-[#5b6270]"
+                  />
+                </div>
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 40)} />}
+              </div>
+            </div>
+
+            <div className="px-1 pt-4">
+              <BadgeRow profile={profile} />
+
+              <Bio
+                profile={profile}
+                className="mt-2.5 text-[13px] leading-relaxed text-ink/75"
+              />
+
+              {showInlinePlayer && (
+                <div className="mt-4">
+                  <Player
+                    profile={profile}
+                    title={profile.trackTitle}
+                    src={profile.trackUrl}
+                    hueA={profile.hueA}
+                    hueB={profile.hueB}
+                  />
+                </div>
+              )}
+
+              <Links profile={profile} layout={layout} className="mt-4" />
+
+              <Stats
+                className="mt-4 border-t border-line pt-3"
+                profile={profile}
+              />
+            </div>
+          </div>
+        )}
+
+        {layout === "magazine" && (
+          <div>
+            <div className="grid sm:grid-cols-[0.85fr_1.15fr]">
+              <div className="relative min-h-[210px] sm:min-h-[320px]">
+                <CardPhoto profile={profile} className="absolute inset-0" />
+              </div>
+
+              <div className="p-5 sm:p-6">
+                <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
+                  issue 01 · @{profile.handle}
+                </p>
+                <ProfileName profile={profile} className="mt-2.5" size="lg" />
+                <Role
+                  profile={profile}
+                  className="mt-1.5 text-[12.5px] text-muted"
+                />
+                <BadgeRow profile={profile} limit={2} className="mt-2" />
+
+                <Bio
+                  profile={profile}
+                  className="mt-3 text-[13px] leading-relaxed text-ink/75"
+                />
+
+                {showInlinePlayer && (
+                  <div className="mt-4">
+                    <Player
+                      profile={profile}
+                      title={profile.trackTitle}
+                      src={profile.trackUrl}
+                      hueA={profile.hueA}
+                      hueB={profile.hueB}
+                    />
+                  </div>
+                )}
+
+                <Links profile={profile} layout={layout} dense className="mt-4" />
+              </div>
+            </div>
+
+            <Stats
+              className="border-t border-line px-5 py-3"
+              profile={profile}
+            />
           </div>
         )}
       </div>

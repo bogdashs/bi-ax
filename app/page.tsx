@@ -16,6 +16,7 @@ import { getDemoViewCounts, getPublicStats } from "@/lib/db/queries";
 import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
+import { LAYOUTS } from "@/lib/profile";
 
 const [mila, kai, nova] = DEMOS;
 
@@ -42,7 +43,7 @@ export default async function HomePage() {
     { value: stats.pages, label: t("pages made") },
     { value: stats.links, label: t("links added") },
     { value: stats.views, label: t("profile views") },
-    { value: 10, label: t("layouts") },
+    { value: LAYOUTS.length, label: t("layouts") },
   ];
 
   const STEPS = [
@@ -96,7 +97,7 @@ export default async function HomePage() {
               <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
                 {t("new")}
               </span>
-              {t("10 layouts + audio-reactive cards")}
+              {t("14 layouts + audio-reactive cards")}
               <ArrowUpRight
                 className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 strokeWidth={2}
@@ -205,11 +206,11 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
                 <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
-                  {t("ten ways to look")}
+                  {t("fourteen ways to look")}
                 </h2>
                 <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-ink/70">
                   {t(
-                    "classic, terminal, poster, bento, ticket — swap the whole composition without touching your content.",
+                    "classic, terminal, poster, cover, canvas, magazine — swap the whole composition without touching your content.",
                   )}
                 </p>
               </div>

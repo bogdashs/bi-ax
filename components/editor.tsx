@@ -8,6 +8,7 @@ import {
   CircleDashed,
   ExternalLink,
   GripVertical,
+  Image as ImageIcon,
   Lock,
   Plus,
   Sparkles,
@@ -22,7 +23,7 @@ import { ClickFxLayer } from "@/components/click-fx";
 import { CursorFx } from "@/components/cursor-fx";
 import { CursorDot, CursorTrailLayer } from "@/components/cursor-trail";
 import { ProfileBackground } from "@/components/profile-background";
-import { ProfileCard } from "@/components/profile-card";
+import { CardPhoto, ProfileCard } from "@/components/profile-card";
 import { LinkIcon } from "@/components/link-icon";
 import { useLocale, useTr } from "@/components/locale-provider";
 import { PlayerDock } from "@/components/player-dock";
@@ -311,6 +312,49 @@ function LayoutPreview({ id }: { id: CardLayout }) {
           </div>
         </div>
       )}
+      {id === "cover" && (
+        <div className="flex w-full flex-col gap-1">
+          <span className="h-6 w-full rounded-[3px] bg-ink/20" />
+          <div className="flex items-center gap-1">
+            <span className="size-3 rounded-full bg-accent/50" />
+            <span className="h-1 w-10 rounded-full bg-ink/30" />
+          </div>
+          <div className="flex gap-1">
+            <span className="h-2 w-full rounded-full bg-ink/15" />
+            <span className="h-2 w-full rounded-full bg-ink/15" />
+          </div>
+        </div>
+      )}
+      {id === "canvas" && (
+        <div className="relative flex h-full w-full items-end rounded-[4px] bg-ink/20 p-1.5">
+          <div className="flex items-center gap-1">
+            <span className="size-3.5 rounded-full bg-accent/60" />
+            <div className="flex flex-col gap-1">
+              <span className="h-1 w-10 rounded-full bg-ink/40" />
+              <span className="h-1 w-7 rounded-full bg-ink/20" />
+            </div>
+          </div>
+        </div>
+      )}
+      {id === "polaroid" && (
+        <div className="w-full rounded-[3px] bg-ink/15 p-1">
+          <div className="h-7 w-full rounded-[2px] bg-ink/25" />
+          <div className="mt-1 flex items-center gap-1">
+            <span className="h-1 w-10 rounded-full bg-ink/30" />
+            <span className="ml-auto size-2.5 rounded-full bg-accent/50" />
+          </div>
+        </div>
+      )}
+      {id === "magazine" && (
+        <div className="grid h-full w-full grid-cols-[0.8fr_1.2fr] gap-1.5">
+          <span className="h-full rounded-[3px] bg-ink/20" />
+          <div className="flex flex-col justify-center gap-1">
+            <span className="h-1.5 w-12 rounded-full bg-ink/30" />
+            <span className="h-1 w-9 rounded-full bg-ink/15" />
+            <span className="mt-0.5 h-2 w-full rounded-[2px] bg-ink/10" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -373,10 +417,11 @@ function mediaErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-type MediaField = "avatar" | "background" | "customFont" | "trackUrl";
+type MediaField = "avatar" | "photo" | "background" | "customFont" | "trackUrl";
 
 const MEDIA_FALLBACK_EXT: Record<MediaField, string> = {
   avatar: "png",
+  photo: "png",
   background: "png",
   customFont: "woff2",
   trackUrl: "mp3",
@@ -391,6 +436,7 @@ const MEDIA_MIGRATIONS: ReadonlyArray<{
   kind: (blob: Blob) => MediaKind;
 }> = [
   { field: "avatar", kind: () => "image" },
+  { field: "photo", kind: () => "image" },
   {
     field: "background",
     kind: (blob) => (blob.type.startsWith("video/") ? "video" : "image"),
@@ -428,6 +474,7 @@ export function Editor({
   const [dirty, setDirty] = useState(false);
   const [mediaError, setMediaError] = useState("");
   const [avatarError, setAvatarError] = useState("");
+  const [photoError, setPhotoError] = useState("");
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -436,6 +483,7 @@ export function Editor({
   const [restorable, setRestorable] = useState<BiaProfile | null>(null);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -787,6 +835,33 @@ export function Editor({
     window.addEventListener("pointercancel", end);
   }
 
+  function startPhotoDrag(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    const move = (pointer: PointerEvent) => {
+      const x = Math.min(
+        100,
+        Math.max(0, ((pointer.clientX - rect.left) / rect.width) * 100),
+      );
+      const y = Math.min(
+        100,
+        Math.max(0, ((pointer.clientY - rect.top) / rect.height) * 100),
+      );
+      patch("photoX", Math.round(x));
+      patch("photoY", Math.round(y));
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
+
   /**
    * Accounts upload to the server so the page looks the same on every device.
    * A demo account has no user record to own a file, so it stays in IndexedDB.
@@ -888,6 +963,41 @@ export function Editor({
     void deleteStoredMedia(previous);
   }
 
+  async function uploadPhoto(file: File) {
+    setPhotoError("");
+
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("pick an image file — png, jpg, webp or gif");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    if (sizeError) {
+      setPhotoError(sizeError);
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const previous = profileRef.current.photo;
+      const ref = await storeFile(file, "image");
+      commit({ ...profileRef.current, photo: ref });
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setPhotoError(
+        mediaErrorMessage(error, "couldn't save the file — try a smaller one"),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearPhoto() {
+    const previous = profileRef.current.photo;
+    commit({ ...profileRef.current, photo: "" });
+    void deleteStoredMedia(previous);
+  }
+
   async function uploadFont(file: File) {
     setFontError("");
 
@@ -975,7 +1085,7 @@ export function Editor({
   function resetProfile() {
     const previous = profileRef.current;
     commit(DEFAULT_PROFILE);
-    [previous.background, previous.avatar, previous.customFont, previous.trackUrl]
+    [previous.background, previous.avatar, previous.photo, previous.customFont, previous.trackUrl]
       .forEach((ref) => {
         void deleteStoredMedia(ref);
       });
@@ -2225,6 +2335,159 @@ export function Editor({
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[14px] text-muted">{t("card photo")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">
+                      {t(
+                        "a full photo for the cover, canvas, polaroid and magazine layouts — separate from the avatar.",
+                      )}
+                    </p>
+
+                    <div className="mt-3 flex items-center gap-3 rounded-[16px] border border-line bg-white/5 p-3">
+                      {profile.photo ? (
+                        <CardPhoto
+                          profile={profile}
+                          className="h-16 w-24 shrink-0 rounded-[10px]"
+                        />
+                      ) : (
+                        <span className="grid h-16 w-24 shrink-0 place-items-center rounded-[10px] border border-line bg-white/5 text-faint">
+                          <ImageIcon className="size-6" strokeWidth={1.5} />
+                        </span>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13.5px] text-muted">
+                          {t("photo")}{" "}
+                          {uploading
+                            ? `· ${t("uploading…")}`
+                            : `· ${t("up to 15 mb")}`}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => photoInput.current?.click()}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[13px] text-ink/75 transition-colors hover:bg-white/10"
+                          >
+                            <Upload className="size-3.5" strokeWidth={2} />
+                            {t("upload")}
+                          </button>
+                          {profile.photo && (
+                            <button
+                              type="button"
+                              onClick={clearPhoto}
+                              className="rounded-full px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:text-ink"
+                            >
+                              {t("reset")}
+                            </button>
+                          )}
+                        </div>
+                        {photoError && (
+                          <p className="mt-1.5 text-[12px] text-red-400">
+                            {photoError}
+                          </p>
+                        )}
+                      </div>
+
+                      <input
+                        ref={photoInput}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadPhoto(file);
+                          event.target.value = "";
+                        }}
+                      />
+                    </div>
+
+                    {profile.photo && (
+                      <div className="mt-3 rounded-[14px] border border-dashed border-line-strong p-3">
+                        <div className="flex items-start gap-4">
+                          <div
+                            onPointerDown={startPhotoDrag}
+                            title="drag to choose the center"
+                            className="relative h-24 w-32 shrink-0 cursor-grab touch-none select-none overflow-hidden rounded-[10px] active:cursor-grabbing"
+                          >
+                            <CardPhoto
+                              profile={profile}
+                              className="absolute inset-0"
+                            />
+                            <span className="pointer-events-none absolute inset-x-4 top-1/2 h-px bg-white/25" />
+                            <span className="pointer-events-none absolute inset-y-4 left-1/2 w-px bg-white/25" />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[13.5px] font-medium">
+                                {t("photo framing")}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  patch("photoZoom", 100);
+                                  patch("photoX", 50);
+                                  patch("photoY", 50);
+                                }}
+                                className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
+                              >
+                                {t("reset")}
+                              </button>
+                            </div>
+
+                            <div className="mt-2 space-y-2">
+                              <Range
+                                label="zoom"
+                                value={profile.photoZoom}
+                                min={100}
+                                max={220}
+                                suffix="%"
+                                onChange={(value) => patch("photoZoom", value)}
+                              />
+                              <Range
+                                label="horizontal"
+                                value={profile.photoX}
+                                min={0}
+                                max={100}
+                                suffix="%"
+                                onChange={(value) => patch("photoX", value)}
+                              />
+                              <Range
+                                label="vertical"
+                                value={profile.photoY}
+                                min={0}
+                                max={100}
+                                suffix="%"
+                                onChange={(value) => patch("photoY", value)}
+                              />
+                            </div>
+
+                            <div className="mt-2 flex gap-1.5">
+                              {(["cover", "contain"] as const).map((fit) => (
+                                <button
+                                  key={fit}
+                                  type="button"
+                                  onClick={() => patch("photoFit", fit)}
+                                  className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${
+                                    profile.photoFit === fit
+                                      ? "border-accent/60 bg-accent/10 text-ink"
+                                      : "border-line bg-white/5 text-muted hover:text-ink"
+                                  }`}
+                                >
+                                  {t(fit === "cover" ? "fill the frame" : "fit the whole photo")}
+                                </button>
+                              ))}
+                            </div>
+
+                            <p className="mt-2 text-[11.5px] text-faint">
+                              {t("or drag the preview to pick the center")}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
