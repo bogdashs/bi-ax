@@ -49,6 +49,7 @@ export type SmtpConfig = {
   user?: string;
   pass?: string;
   from: string;
+  replyTo?: string;
   rejectUnauthorized: boolean;
 };
 
@@ -79,6 +80,9 @@ export function smtpConfig(): SmtpConfig | null {
     pass,
     from:
       process.env.SMTP_FROM?.trim() || "bi.ax <no-reply@bi.axven.xyz>",
+    // A code mail is often answered by mistake; that should reach a human
+    // mailbox instead of the no-reply sink.
+    replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined,
     rejectUnauthorized: bool(
       process.env.SMTP_TLS_REJECT_UNAUTHORIZED,
       true,

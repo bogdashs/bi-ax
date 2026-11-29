@@ -1,5 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import type { Locale } from "@/lib/i18n";
 import { smtpConfig } from "./config";
+import { verificationEmail } from "./templates";
 
 /**
  * One cached transport per process. Credentials only change with a restart,
@@ -35,46 +37,31 @@ function transport(): Transporter {
   return next;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 /**
- * Verification mail. Deliberately plain: transactional providers are happier
- * with a small multipart message than with a marketing template, and the code
- * is the only thing that has to survive.
+ * Verification mail. Kept small and automatic: a relay is less likely to
+ * classify it as bulk, and the headers stop vacation replies from bouncing
+ * back into the app.
  */
 export async function sendVerificationCode(
   to: string,
   code: string,
+  locale: Locale = "en",
 ): Promise<void> {
   const config = smtpConfig();
   if (!config) throw new Error("SMTP is not configured.");
 
-  const safeCode = escapeHtml(code);
+  const mail = verificationEmail(code, locale);
 
   await transport().sendMail({
     from: config.from,
     to,
-    subject: `bi.ax code: ${code}`,
-    text: [
-      `your bi.ax code is ${code}.`,
-      "",
-      "it expires in 10 minutes.",
-      "if you didn't ask for this, ignore the email.",
-    ].join("\n"),
-    html: [
-      '<!doctype html><html><body style="margin:0;padding:24px;background:#0b1220;color:#e8eefc;font-family:ui-sans-serif,system-ui,sans-serif">',
-      '<div style="max-width:420px;margin:0 auto;padding:28px;border:1px solid #24314d;border-radius:20px;background:#111a2e">',
-      '<p style="margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8b9bb8">bi.ax</p>',
-      '<h1 style="margin:0 0 18px;font-size:22px;line-height:1.2">your sign-in code</h1>',
-      `<p style="margin:0 0 18px;font-family:ui-monospace,monospace;font-size:34px;letter-spacing:9px;color:#87fbea">${safeCode}</p>`,
-      '<p style="margin:0;color:#a9b7cf;font-size:14px;line-height:1.6">it expires in 10 minutes.<br>if you didn\'t ask for this, ignore the email.</p>',
-      "</div></body></html>",
-    ].join(""),
+    replyTo: config.replyTo,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+    headers: {
+      "Auto-Submitted": "auto-generated",
+      "X-Auto-Response-Suppress": "All",
+    },
   });
 }

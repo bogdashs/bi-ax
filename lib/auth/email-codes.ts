@@ -13,6 +13,7 @@ import {
   smtpConfigured,
 } from "@/lib/mail/config";
 import { sendVerificationCode } from "@/lib/mail/send";
+import { getLocale } from "@/lib/i18n-server";
 import { hashPassword, verifyPassword } from "./password";
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
@@ -82,7 +83,8 @@ export async function issueRegistrationCode(
   }
 
   try {
-    await sendVerificationCode(email, code);
+    const locale = await getLocale();
+    await sendVerificationCode(email, code, locale);
   } catch (error) {
     console.error("[auth] could not send the email code", error);
     // Do not leave a code the user never received.
