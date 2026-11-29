@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   CircleDashed,
   Copy,
@@ -64,6 +66,9 @@ import {
   type MediaKind,
 } from "@/lib/media-kinds";
 import {
+  ADDRESS_LAYOUTS,
+  ADDRESS_STYLES,
+  addressText,
   AVATAR_RINGS,
   AVATAR_SHAPES,
   BG_EFFECTS,
@@ -1250,6 +1255,16 @@ export function Editor({
     );
   }
 
+  /** Footer order is the owner's order; swap one selected address at a time. */
+  function moveCardHandle(handle: string, delta: number) {
+    const current = [...profileRef.current.cardHandles];
+    const from = current.indexOf(handle);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= current.length) return;
+    [current[from], current[to]] = [current[to], current[from]];
+    patch("cardHandles", current);
+  }
+
   /**
    * Renaming the primary follows it in the card selection: the address the
    * owner sees is the one they own, not a stale string. A primary that was
@@ -1979,6 +1994,166 @@ export function Editor({
                         )}
                       </div>
                     )}
+
+                    <div className="rounded-[16px] border border-line bg-white/5 p-4 sm:col-span-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[13.5px] font-medium">
+                            {t("addresses in the card")}
+                          </p>
+                          <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
+                            {t(
+                              "the footer line is built from the chosen addresses. pick a prefix, style and order — it updates live.",
+                            )}
+                          </p>
+                        </div>
+                        <span className="rounded-full border border-line bg-ink/5 px-2.5 py-1 font-mono text-[10.5px] text-faint">
+                          {profile.cardHandles.length}
+                        </span>
+                      </div>
+
+                      {profile.cardHandles.length === 0 ? (
+                        <p className="mt-3 rounded-[12px] border border-line bg-ink/5 px-3 py-2 text-[12px] leading-relaxed text-faint">
+                          {t(
+                            "no addresses picked — the footer line stays hidden. use the eye above to add one.",
+                          )}
+                        </p>
+                      ) : (
+                        <div className="mt-3 space-y-4">
+                          <Field label="prefix">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {[
+                                { value: "bi.ax/", label: "bi.ax/" },
+                                { value: "@", label: "@" },
+                                { value: "", label: t("none") },
+                              ].map((preset) => (
+                                <button
+                                  key={preset.value || "none"}
+                                  type="button"
+                                  onClick={() =>
+                                    patch("addressPrefix", preset.value)
+                                  }
+                                  aria-pressed={
+                                    profile.addressPrefix === preset.value
+                                  }
+                                  className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${
+                                    profile.addressPrefix === preset.value
+                                      ? "border-accent/60 bg-accent/10 text-ink"
+                                      : "border-line bg-white/5 text-muted hover:text-ink"
+                                  }`}
+                                >
+                                  {preset.label}
+                                </button>
+                              ))}
+                              <input
+                                className="min-w-[120px] flex-1 rounded-full border border-line bg-white/5 px-3 py-1 text-[12.5px] text-ink outline-none placeholder:text-faint focus:border-accent/50"
+                                value={profile.addressPrefix}
+                                placeholder="bi.ax/"
+                                maxLength={24}
+                                aria-label={t("custom prefix")}
+                                onChange={(event) =>
+                                  patch("addressPrefix", event.target.value)
+                                }
+                              />
+                            </div>
+                          </Field>
+
+                          <div>
+                            <p className="text-[13px] text-muted">
+                              {t("address style")}
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {ADDRESS_STYLES.map((style) => (
+                                <button
+                                  key={style.id}
+                                  type="button"
+                                  onClick={() =>
+                                    patch("addressStyle", style.id)
+                                  }
+                                  aria-pressed={
+                                    profile.addressStyle === style.id
+                                  }
+                                  title={t(style.hint)}
+                                  className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${
+                                    profile.addressStyle === style.id
+                                      ? "border-accent/60 bg-accent/10 text-ink"
+                                      : "border-line bg-white/5 text-muted hover:text-ink"
+                                  }`}
+                                >
+                                  {t(style.name)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div>
+                            <p className="text-[13px] text-muted">
+                              {t("address layout")}
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {ADDRESS_LAYOUTS.map((layout) => (
+                                <button
+                                  key={layout.id}
+                                  type="button"
+                                  onClick={() =>
+                                    patch("addressLayout", layout.id)
+                                  }
+                                  aria-pressed={
+                                    profile.addressLayout === layout.id
+                                  }
+                                  title={t(layout.hint)}
+                                  className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${
+                                    profile.addressLayout === layout.id
+                                      ? "border-accent/60 bg-accent/10 text-ink"
+                                      : "border-line bg-white/5 text-muted hover:text-ink"
+                                  }`}
+                                >
+                                  {t(layout.name)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div>
+                            <p className="text-[13px] text-muted">
+                              {t("address order")}
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {profile.cardHandles.map((handle, index) => (
+                                <span
+                                  key={handle}
+                                  className="inline-flex items-center gap-0.5 rounded-full border border-line bg-ink/5 py-1 pl-2.5 pr-1 font-mono text-[11.5px] text-ink/80"
+                                >
+                                  {addressText(profile, handle)}
+                                  <button
+                                    type="button"
+                                    onClick={() => moveCardHandle(handle, -1)}
+                                    disabled={index === 0}
+                                    title={t("move earlier")}
+                                    aria-label={`${t("move earlier")} ${addressText(profile, handle)}`}
+                                    className="grid size-5 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-25"
+                                  >
+                                    <ArrowLeft className="size-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveCardHandle(handle, 1)}
+                                    disabled={
+                                      index === profile.cardHandles.length - 1
+                                    }
+                                    title={t("move later")}
+                                    aria-label={`${t("move later")} ${addressText(profile, handle)}`}
+                                    className="grid size-5 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-25"
+                                  >
+                                    <ArrowRight className="size-3" />
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
                     <Field label="role" className="sm:col-span-2">
                       <input

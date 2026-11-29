@@ -46,6 +46,8 @@ export type ClickFx = "none" | "spark" | "ripple" | "hearts";
 export type CardBorderMode = "off" | "hover" | "always";
 export type AvatarRing = "none" | "dashed" | "double" | "orbit";
 export type CursorTrail = "none" | "sparkle" | "stars" | "smoke";
+export type AddressStyle = "plain" | "mono" | "pills" | "accent";
+export type AddressLayout = "inline" | "stacked";
 
 export type BiaProfile = {
   handle: string;
@@ -54,6 +56,10 @@ export type BiaProfile = {
    * [] hides the address line entirely. Missing (legacy payloads) = [handle].
    */
   cardHandles: string[];
+  /** Text before each address in the footer: "bi.ax/", "@", "" or anything. */
+  addressPrefix: string;
+  addressStyle: AddressStyle;
+  addressLayout: AddressLayout;
   name: string;
   role: string;
   bio: string;
@@ -337,6 +343,26 @@ export const CURSOR_TRAILS: {
   { id: "smoke", name: "smoke", hint: "soft drifting puffs" },
 ];
 
+export const ADDRESS_STYLES: {
+  id: AddressStyle;
+  name: string;
+  hint: string;
+}[] = [
+  { id: "plain", name: "plain", hint: "matches the footer text" },
+  { id: "mono", name: "mono", hint: "address-like" },
+  { id: "pills", name: "pills", hint: "one chip per address" },
+  { id: "accent", name: "accent", hint: "highlighted" },
+];
+
+export const ADDRESS_LAYOUTS: {
+  id: AddressLayout;
+  name: string;
+  hint: string;
+}[] = [
+  { id: "inline", name: "one line", hint: "addresses separated by a dot" },
+  { id: "stacked", name: "stacked", hint: "one address per line" },
+];
+
 export const ICON_OPTIONS: IconName[] = [
   "tiktok",
   "youtube",
@@ -390,6 +416,9 @@ export const ICON_OPTIONS: IconName[] = [
 export const DEFAULT_PROFILE: BiaProfile = {
   handle: "you",
   cardHandles: ["you"],
+  addressPrefix: "bi.ax/",
+  addressStyle: "mono",
+  addressLayout: "inline",
   name: "YOUR NAME",
   role: "creator",
   bio: "one link for everything you do",
@@ -528,6 +557,15 @@ export function mergeProfile(raw: unknown): BiaProfile {
       : [typeof value.handle === "string" && value.handle
           ? value.handle
           : DEFAULT_PROFILE.handle],
+    addressPrefix:
+      typeof value.addressPrefix === "string"
+        ? value.addressPrefix.slice(0, 24)
+        : DEFAULT_PROFILE.addressPrefix,
+    addressStyle: ADDRESS_STYLES.some((style) => style.id === value.addressStyle)
+      ? value.addressStyle!
+      : DEFAULT_PROFILE.addressStyle,
+    addressLayout:
+      value.addressLayout === "stacked" ? "stacked" : DEFAULT_PROFILE.addressLayout,
     links: (Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links).map(
       (link) => ({
         ...link,
@@ -664,6 +702,16 @@ export function toBiaProfile(demo: DemoProfile): BiaProfile {
       icon: link.icon,
     })),
   };
+}
+
+/** Text shown for an address in the card footer and the intro curtain. */
+export function addressText(
+  profile: Pick<BiaProfile, "addressPrefix">,
+  handle: string,
+): string {
+  const prefix =
+    typeof profile.addressPrefix === "string" ? profile.addressPrefix : "bi.ax/";
+  return `${prefix}${handle}`;
 }
 
 export function formatViews(views: number): string {

@@ -11,8 +11,10 @@ import { Player } from "@/components/player";
 import { useCustomFont } from "@/components/use-custom-font";
 import { useMediaSrc } from "@/components/use-media-src";
 import {
+  addressText,
   formatViews,
   LAYOUTS,
+  type AddressStyle,
   type BiaProfile,
   type CardLayout,
   type CardStyle,
@@ -194,6 +196,50 @@ function cardAddresses(profile: BiaProfile): string[] {
   return profile.handle ? [profile.handle] : [];
 }
 
+const ADDRESS_STYLE_CLASS: Record<AddressStyle, string> = {
+  plain: "",
+  mono: "font-mono",
+  pills: "",
+  accent: "text-accent",
+};
+
+function AddressLine({ profile }: { profile: BiaProfile }) {
+  const addresses = cardAddresses(profile);
+  if (addresses.length === 0) return null;
+
+  const style = profile.addressStyle ?? "mono";
+  const stacked = profile.addressLayout === "stacked";
+  const flow = stacked
+    ? "flex flex-col items-start gap-1"
+    : style === "pills"
+      ? "flex flex-wrap items-center gap-1.5"
+      : "break-all";
+
+  return (
+    <span
+      className={`min-w-0 ${flow} ${
+        style === "pills" ? "" : (ADDRESS_STYLE_CLASS[style] ?? "")
+      }`}
+    >
+      {addresses.map((handle, index) =>
+        style === "pills" ? (
+          <span
+            key={handle}
+            className="rounded-full border border-line bg-white/10 px-2 py-0.5"
+          >
+            {addressText(profile, handle)}
+          </span>
+        ) : (
+          <span key={handle}>
+            {!stacked && index > 0 ? " · " : ""}
+            {addressText(profile, handle)}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
 function Stats({
   profile,
   className = "",
@@ -202,7 +248,6 @@ function Stats({
   className?: string;
 }) {
   const t = useTr();
-  const addresses = cardAddresses(profile);
   if (!profile.showStats) return null;
 
   return (
@@ -219,15 +264,7 @@ function Stats({
         <Link2 className="size-3.5" strokeWidth={1.8} />
         {profile.links.length} {t("links")}
       </span>
-      {addresses.length > 0 && (
-        <span className="min-w-0 break-all font-mono">
-          {addresses.map((handle, index) => (
-            <span key={handle}>
-              {index > 0 ? " · " : ""}bi.ax/{handle}
-            </span>
-          ))}
-        </span>
-      )}
+      <AddressLine profile={profile} />
     </div>
   );
 }
@@ -877,7 +914,7 @@ export function ProfileCard({
                 <span className="min-w-0 truncate">
                   {addresses.map((handle, index) => (
                     <span key={handle}>
-                      {index > 0 ? " " : ""}~/bi.ax/{handle}
+                      {index > 0 ? " " : ""}~/{addressText(profile, handle)}
                     </span>
                   ))}
                 </span>

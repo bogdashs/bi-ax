@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
-import type { BiaProfile } from "@/lib/profile";
+import { addressText, type BiaProfile } from "@/lib/profile";
 
 /**
  * Short loading curtain shown before the card. Purely decorative: it never
@@ -69,7 +69,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
         </p>
         {addresses.length > 0 && (
           <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-faint">
-            {addresses.map((handle) => `bi.ax/${handle}`).join(" · ")}
+            {addresses.map((handle) => addressText(profile, handle)).join(" · ")}
           </p>
         )}
 
