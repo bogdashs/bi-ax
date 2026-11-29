@@ -1,9 +1,11 @@
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { BiaProfile } from "@/lib/profile";
+import { MAX_HANDLES } from "@/lib/username";
 import { db } from "./client";
 import {
   demoViews,
   emailCodes,
+  profileHandles,
   profiles,
   profileViews,
   reports,
@@ -106,6 +108,12 @@ export async function createAccount(input: {
       userId: user.id,
       handle: input.handle,
       data: { ...input.profile, handle: input.handle },
+    });
+
+    await tx.insert(profileHandles).values({
+      userId: user.id,
+      handle: input.handle,
+      isPrimary: true,
     });
 
     return user.id;
@@ -211,7 +219,7 @@ export type ProfileLookup = {
 export async function getProfileByHandle(
   handle: string,
 ): Promise<ProfileLookup | null> {
-  const rows = await db()
+  const primary = await db()
     .select({
       userId: profiles.userId,
       data: profiles.data,
@@ -225,7 +233,25 @@ export async function getProfileByHandle(
     .where(eq(profiles.handle, handle))
     .limit(1);
 
-  const row = rows[0];
+  const row =
+    primary[0] ??
+    (
+      await db()
+        .select({
+          userId: profiles.userId,
+          data: profiles.data,
+          views: profiles.views,
+          bannedAt: profiles.bannedAt,
+          banReason: profiles.banReason,
+          suspendedAt: profiles.suspendedAt,
+          suspendReason: profiles.suspendReason,
+        })
+        .from(profileHandles)
+        .innerJoin(profiles, eq(profiles.userId, profileHandles.userId))
+        .where(eq(profileHandles.handle, handle))
+        .limit(1)
+    )[0];
+
   if (!row) return null;
 
   return {
@@ -261,6 +287,80 @@ export async function getHandleForUser(userId: string): Promise<string | null> {
     .limit(1);
 
   return rows[0]?.handle ?? null;
+}
+
+/** Extra addresses (the primary handle lives on `profiles`). */
+export async function getAliasesForUser(userId: string): Promise<string[]> {
+  const rows = await db()
+    .select({ handle: profileHandles.handle })
+    .from(profileHandles)
+    .where(
+      and(
+        eq(profileHandles.userId, userId),
+        eq(profileHandles.isPrimary, false),
+      ),
+    )
+    .orderBy(profileHandles.createdAt);
+
+  return rows.map((row) => row.handle);
+}
+
+/**
+ * Claims one more address for the account. The primary handle is included in
+ * the count, so an account owns at most MAX_HANDLES names.
+ */
+export async function addHandleForUser(
+  userId: string,
+  handle: string,
+): Promise<"ok" | "taken" | "limit" | "primary"> {
+  return db().transaction(async (tx) => {
+    const [profile] = await tx
+      .select({ handle: profiles.handle })
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+
+    if (!profile) return "primary";
+    if (profile.handle === handle) return "primary";
+
+    const owned = await tx
+      .select({ handle: profileHandles.handle })
+      .from(profileHandles)
+      .where(eq(profileHandles.userId, userId));
+
+    if (owned.length >= MAX_HANDLES) return "limit";
+
+    // One table claims every address, so this catches aliases and primaries
+    // alike; the primary key is the final referee for concurrent claims.
+    const [claimed] = await tx
+      .select({ handle: profileHandles.handle })
+      .from(profileHandles)
+      .where(eq(profileHandles.handle, handle))
+      .limit(1);
+
+    if (claimed) return "taken";
+
+    await tx.insert(profileHandles).values({ userId, handle });
+    return "ok";
+  });
+}
+
+export async function removeHandleForUser(
+  userId: string,
+  handle: string,
+): Promise<boolean> {
+  const rows = await db()
+    .delete(profileHandles)
+    .where(
+      and(
+        eq(profileHandles.userId, userId),
+        eq(profileHandles.handle, handle),
+        eq(profileHandles.isPrimary, false),
+      ),
+    )
+    .returning({ handle: profileHandles.handle });
+
+  return rows.length > 0;
 }
 
 /** Authoritative public counter (the jsonb `views` field is legacy). */
@@ -337,13 +437,21 @@ export async function recordProfileView(input: {
 }
 
 export async function isHandleTaken(handle: string): Promise<boolean> {
-  const rows = await db()
+  const primary = await db()
     .select({ handle: profiles.handle })
     .from(profiles)
     .where(eq(profiles.handle, handle))
     .limit(1);
 
-  return rows.length > 0;
+  if (primary.length > 0) return true;
+
+  const alias = await db()
+    .select({ handle: profileHandles.handle })
+    .from(profileHandles)
+    .where(eq(profileHandles.handle, handle))
+    .limit(1);
+
+  return alias.length > 0;
 }
 
 /**
@@ -356,23 +464,50 @@ export async function saveProfileForUser(
   data: BiaProfile,
 ): Promise<void> {
   const payload = JSON.stringify({ ...data, handle });
-  await db()
-    .insert(profiles)
-    .values({
+  await db().transaction(async (tx) => {
+    await tx
+      .insert(profiles)
+      .values({
+        userId,
+        handle,
+        data: { ...data, handle, grantedBadges: [] },
+      })
+      .onConflictDoUpdate({
+        target: profiles.userId,
+        set: {
+          handle,
+          // Badge grants are admin-owned. Keep the stored array instead of the
+          // editor's copy (which may be stale) without clobbering the design.
+          data: sql`jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb))`,
+          updatedAt: new Date(),
+        },
+      });
+
+    // Move the primary claim with the profile, and let a rename land on one of
+    // the account's own aliases. A name owned by someone else fails the unique
+    // index and rolls the whole rename back.
+    await tx
+      .delete(profileHandles)
+      .where(
+        and(
+          eq(profileHandles.userId, userId),
+          eq(profileHandles.isPrimary, true),
+        ),
+      );
+    await tx
+      .delete(profileHandles)
+      .where(
+        and(
+          eq(profileHandles.userId, userId),
+          eq(profileHandles.handle, handle),
+        ),
+      );
+    await tx.insert(profileHandles).values({
       userId,
       handle,
-      data: { ...data, handle, grantedBadges: [] },
-    })
-    .onConflictDoUpdate({
-      target: profiles.userId,
-      set: {
-        handle,
-        // Badge grants are admin-owned. Keep the stored array instead of the
-        // editor's copy (which may be stale) without clobbering the design.
-        data: sql`jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb))`,
-        updatedAt: new Date(),
-      },
+      isPrimary: true,
     });
+  });
 }
 
 export async function getDemoViewCount(slug: string): Promise<number> {
@@ -485,12 +620,14 @@ export async function getProfileOwner(
   handle: string,
 ): Promise<{
   userId: string;
+  handle: string;
   bannedAt: Date | null;
   suspendedAt: Date | null;
 } | null> {
-  const rows = await db()
+  const primary = await db()
     .select({
       userId: profiles.userId,
+      handle: profiles.handle,
       bannedAt: profiles.bannedAt,
       suspendedAt: profiles.suspendedAt,
     })
@@ -498,7 +635,21 @@ export async function getProfileOwner(
     .where(eq(profiles.handle, handle))
     .limit(1);
 
-  return rows[0] ?? null;
+  if (primary[0]) return primary[0];
+
+  const alias = await db()
+    .select({
+      userId: profiles.userId,
+      handle: profiles.handle,
+      bannedAt: profiles.bannedAt,
+      suspendedAt: profiles.suspendedAt,
+    })
+    .from(profileHandles)
+    .innerJoin(profiles, eq(profiles.userId, profileHandles.userId))
+    .where(eq(profileHandles.handle, handle))
+    .limit(1);
+
+  return alias[0] ?? null;
 }
 
 /** Media route guard: hidden pages must not serve their uploads publicly. */

@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { BiaProfile } from "../profile";
 
 export const users = pgTable(
@@ -80,6 +81,34 @@ export const profiles = pgTable(
       .defaultNow(),
   },
   (table) => [index("profiles_handle_idx").on(table.handle)],
+);
+
+/**
+ * Every handle the account owns. The primary handle is also stored on
+ * `profiles.handle` (the public address used in metadata and copy), while extra
+ * aliases live here and open the same profile. Keeping the primary in this
+ * table too gives one unique index for every claim — an alias can never race
+ * with a registration for the same name.
+ */
+export const profileHandles = pgTable(
+  "profile_handles",
+  {
+    handle: text("handle").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** True for the address shown as the profile's main handle. */
+    isPrimary: boolean("is_primary").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("profile_handles_user_idx").on(table.userId),
+    uniqueIndex("profile_handles_primary_idx")
+      .on(table.userId)
+      .where(sql`${table.isPrimary}`),
+  ],
 );
 
 /**
@@ -194,6 +223,7 @@ export const reports = pgTable(
 
 export type UserRow = typeof users.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
+export type ProfileHandleRow = typeof profileHandles.$inferSelect;
 export type ReportRow = typeof reports.$inferSelect;
 export type EmailCodeRow = typeof emailCodes.$inferSelect;
 export type ProfileViewRow = typeof profileViews.$inferSelect;

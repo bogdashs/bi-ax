@@ -113,7 +113,9 @@ export async function POST(request: Request) {
 
   try {
     await createReport({
-      handle,
+      // Reports always point at the canonical address, even when the visitor
+      // found the page through an alias.
+      handle: owner.handle,
       profileUserId: owner.userId,
       reporterUserId: reporter?.id ?? null,
       reason,

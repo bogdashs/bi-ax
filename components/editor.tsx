@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Check,
   CircleDashed,
+  Copy,
   ExternalLink,
   GripVertical,
   Image as ImageIcon,
@@ -33,8 +34,18 @@ import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
 import { LOOKS, type LookPreset } from "@/lib/looks";
 import { getDemo, type IconName } from "@/lib/demos";
 import { FONT_ACCEPT, MAX_FONT_MB, isFontFile } from "@/lib/fonts";
-import { saveProfileAction } from "@/lib/profile-actions";
-import { inspectUsername } from "@/lib/username";
+import {
+  addHandleAction,
+  removeHandleAction,
+  saveProfileAction,
+} from "@/lib/profile-actions";
+import {
+  checkUsername,
+  inspectUsername,
+  MAX_HANDLES,
+  normalizeUsername,
+  type UsernameStatus,
+} from "@/lib/username";
 import {
   checkFileSize,
   deleteMedia,
@@ -448,11 +459,14 @@ const MEDIA_MIGRATIONS: ReadonlyArray<{
 export function Editor({
   mode = "account",
   initialProfile,
+  initialAliases = [],
   admin = false,
 }: {
   /** "account" persists to Postgres; "demo" is legacy and no longer routed. */
   mode?: "account" | "demo";
   initialProfile?: BiaProfile | null;
+  /** Extra handles already claimed by the account (max MAX_HANDLES total). */
+  initialAliases?: string[];
   /** Shows the moderation link in the header. */
   admin?: boolean;
 } = {}) {
@@ -481,6 +495,15 @@ export function Editor({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [saveError, setSaveError] = useState("");
   const [restorable, setRestorable] = useState<BiaProfile | null>(null);
+  const [aliases, setAliases] = useState<string[]>(initialAliases);
+  const [aliasInput, setAliasInput] = useState("");
+  const [aliasStatus, setAliasStatus] = useState<UsernameStatus>("empty");
+  const [aliasMessage, setAliasMessage] = useState("");
+  const [aliasBusy, setAliasBusy] = useState(false);
+  const [aliasNotice, setAliasNotice] = useState("");
+  const [aliasError, setAliasError] = useState("");
+  const [copiedHandle, setCopiedHandle] = useState("");
+  const aliasRequest = useRef(0);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -513,6 +536,54 @@ export function Editor({
       /* keep defaults */
     }
   }, [account]);
+
+  // Renaming the main address onto one of the aliases consumes that alias
+  // server-side; mirror it in the panel.
+  useEffect(() => {
+    setAliases((list) => list.filter((item) => item !== profile.handle));
+  }, [profile.handle]);
+
+  // Live availability for the "add address" field, same endpoint as signup.
+  useEffect(() => {
+    if (!account) return;
+    const ticket = ++aliasRequest.current;
+    const value = normalizeUsername(aliasInput);
+
+    if (!value) {
+      setAliasStatus("empty");
+      setAliasMessage("");
+      return;
+    }
+
+    if (value === profile.handle || aliases.includes(value)) {
+      setAliasStatus("taken");
+      setAliasMessage(t("this is already your address."));
+      return;
+    }
+
+    const local = inspectUsername(value, locale);
+    if (local.status !== "checking") {
+      setAliasStatus(local.status);
+      setAliasMessage(local.message);
+      return;
+    }
+
+    setAliasStatus("checking");
+    setAliasMessage(local.message);
+
+    const timer = window.setTimeout(() => {
+      void checkUsername(value, locale).then((verdict) => {
+        if (ticket !== aliasRequest.current) return;
+        setAliasStatus(verdict.status);
+        setAliasMessage(verdict.message);
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+    // `t` is a fresh function on every render; including it would restart the
+    // debounce on unrelated typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, aliasInput, aliases, profile.handle, locale]);
 
   // The dashboard RSC payload can come back from the client router cache (the
   // browser back button, for example). Re-read the profile so a stale copy can
@@ -1104,6 +1175,70 @@ export function Editor({
     setRestorable(null);
   }
 
+  async function addAlias() {
+    const value = normalizeUsername(aliasInput);
+    if (!account || aliasBusy || aliasStatus !== "available" || !value) return;
+
+    setAliasBusy(true);
+    setAliasError("");
+    setAliasNotice("");
+
+    try {
+      const result = await addHandleAction(value);
+      if (result.error) {
+        setAliasError(result.error);
+        return;
+      }
+
+      setAliases((list) => (list.includes(value) ? list : [...list, value]));
+      setAliasInput("");
+      setAliasStatus("empty");
+      setAliasMessage("");
+      setAliasNotice(t("added — it opens your page now."));
+    } catch {
+      setAliasError(t("couldn't save — try again."));
+    } finally {
+      setAliasBusy(false);
+    }
+  }
+
+  async function removeAlias(handle: string) {
+    if (!account || aliasBusy) return;
+
+    setAliasBusy(true);
+    setAliasError("");
+    setAliasNotice("");
+
+    try {
+      const result = await removeHandleAction(handle);
+      if (result.error) {
+        setAliasError(result.error);
+        return;
+      }
+
+      setAliases((list) => list.filter((item) => item !== handle));
+      setAliasNotice(t("removed."));
+    } catch {
+      setAliasError(t("couldn't remove that address."));
+    } finally {
+      setAliasBusy(false);
+    }
+  }
+
+  async function copyAlias(handle: string) {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/${handle}`,
+      );
+      setCopiedHandle(handle);
+      window.setTimeout(() => {
+        setCopiedHandle((current) => (current === handle ? "" : current));
+      }, 1600);
+    } catch {
+      setCopiedHandle("");
+    }
+  }
+
   /** Save first, then navigate — otherwise the unload can cancel the request. */
   async function openPage(event: React.MouseEvent<HTMLAnchorElement>) {
     if (!handleOk) {
@@ -1157,6 +1292,14 @@ export function Editor({
     profile.playerCorner && profile.playerCorner !== "none"
       ? (profile.playerCorner as Exclude<PlayerCorner, "none">)
       : null;
+
+  // The primary address is the one the editor saves in `profile.handle`;
+  // aliases are extra claims that open the same page.
+  const addresses = [
+    { handle: profile.handle, primary: true },
+    ...aliases.map((handle) => ({ handle, primary: false })),
+  ].filter((item) => Boolean(item.handle));
+  const canAddAlias = addresses.length < MAX_HANDLES;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
@@ -1588,6 +1731,164 @@ export function Editor({
                         )}
                       </p>
                     </Field>
+
+                    {account && (
+                      <div className="rounded-[16px] border border-line bg-white/5 p-4 sm:col-span-2">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="text-[13.5px] font-medium">
+                              {t("your addresses")}
+                            </p>
+                            <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
+                              {t(
+                                "claim up to three usernames — every one opens the same page.",
+                              )}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-line bg-ink/5 px-2.5 py-1 font-mono text-[10.5px] text-faint">
+                            {addresses.length}/{MAX_HANDLES}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 space-y-1.5">
+                          {addresses.map((item) => (
+                            <div
+                              key={item.handle}
+                              className="flex items-center gap-2 rounded-[12px] border border-line bg-ink/5 px-3 py-2"
+                            >
+                              <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink/85">
+                                bi.ax/{item.handle}
+                              </span>
+                              {item.primary && (
+                                <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.08em] text-accent">
+                                  {t("main")}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => void copyAlias(item.handle)}
+                                title={t("copy")}
+                                aria-label={`${t("copy")} bi.ax/${item.handle}`}
+                                className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink"
+                              >
+                                {copiedHandle === item.handle ? (
+                                  <Check
+                                    className="size-3.5 text-ok"
+                                    strokeWidth={2.4}
+                                  />
+                                ) : (
+                                  <Copy className="size-3.5" strokeWidth={1.9} />
+                                )}
+                              </button>
+                              <a
+                                href={`/${item.handle}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={t("open")}
+                                aria-label={`${t("open")} bi.ax/${item.handle}`}
+                                className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink"
+                              >
+                                <ExternalLink
+                                  className="size-3.5"
+                                  strokeWidth={1.9}
+                                />
+                              </a>
+                              {!item.primary && (
+                                <button
+                                  type="button"
+                                  onClick={() => void removeAlias(item.handle)}
+                                  disabled={aliasBusy}
+                                  title={t("remove")}
+                                  aria-label={`${t("remove")} bi.ax/${item.handle}`}
+                                  className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-red-400/10 hover:text-red-400 disabled:opacity-40"
+                                >
+                                  <Trash2
+                                    className="size-3.5"
+                                    strokeWidth={1.9}
+                                  />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {canAddAlias ? (
+                          <div className="mt-3">
+                            <div className="flex items-center gap-2">
+                              <div
+                                className={`flex min-w-0 flex-1 items-center gap-1 rounded-[12px] border bg-white/5 px-3 py-2 ${
+                                  aliasStatus === "available"
+                                    ? "border-ok/50"
+                                    : "border-line"
+                                }`}
+                              >
+                                <span className="font-mono text-[12.5px] text-faint">
+                                  bi.ax/
+                                </span>
+                                <input
+                                  className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+                                  aria-label={t("another name")}
+                                  value={aliasInput}
+                                  onChange={(event) => {
+                                    setAliasNotice("");
+                                    setAliasError("");
+                                    setAliasInput(
+                                      event.target.value
+                                        .toLowerCase()
+                                        .replace(/[^a-z0-9-]/g, "")
+                                        .slice(0, 20),
+                                    );
+                                  }}
+                                  placeholder={t("another name")}
+                                  autoComplete="off"
+                                  autoCapitalize="none"
+                                  spellCheck={false}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => void addAlias()}
+                                disabled={
+                                  aliasBusy || aliasStatus !== "available"
+                                }
+                                className="shrink-0 rounded-full border border-accent/60 bg-accent/10 px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:bg-white/5 disabled:text-faint"
+                              >
+                                {aliasBusy ? t("saving…") : t("claim")}
+                              </button>
+                            </div>
+                            {aliasInput.trim() !== "" && aliasMessage && (
+                              <p
+                                className={`mt-1.5 text-[12px] ${
+                                  aliasStatus === "available"
+                                    ? "text-ok"
+                                    : aliasStatus === "checking"
+                                      ? "text-faint"
+                                      : "text-err"
+                                }`}
+                              >
+                                {aliasMessage}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-[12px] text-faint">
+                            {t(
+                              "three addresses is the limit — remove one to free a slot.",
+                            )}
+                          </p>
+                        )}
+
+                        {(aliasError || aliasNotice) && (
+                          <p
+                            className={`mt-2 text-[12px] ${
+                              aliasError ? "text-err" : "text-ok"
+                            }`}
+                          >
+                            {aliasError || aliasNotice}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <Field label="role" className="sm:col-span-2">
                       <input

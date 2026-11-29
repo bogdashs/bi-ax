@@ -482,6 +482,22 @@ const RU: Record<string, string> = {
   "card glow, avatar halo and cursor breathe with the track":
     "свечение карточки, аура аватара и курсор дышат в такт треку",
   "card width": "ширина карточки",
+  "your addresses": "твои адреса",
+  "claim up to three usernames — every one opens the same page.":
+    "займи до трёх юзернеймов — каждый открывает ту же страницу.",
+  "main": "основной",
+  "copy": "копировать",
+  "open": "открыть",
+  "remove": "убрать",
+  "another name": "ещё имя",
+  "this is already your address.": "это уже твой адрес.",
+  "added — it opens your page now.":
+    "добавлено — адрес уже открывает твою страницу.",
+  "removed.": "удалено.",
+  "three addresses is the limit — remove one to free a slot.":
+    "три адреса — это лимит. убери один, чтобы освободить слот.",
+  "couldn't remove that address.": "не получилось убрать этот адрес.",
+  "couldn't save — try again.": "не получилось сохранить — попробуй ещё раз.",
   "color strength": "сила цвета",
   "custom cursor dot": "свой курсор-точка",
   "darken background": "затемнить фон",

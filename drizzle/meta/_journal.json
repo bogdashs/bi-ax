@@ -57,6 +57,13 @@
       "when": 1795888717071,
       "tag": "0007_colossal_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795966486660,
+      "tag": "0008_boring_thing",
+      "breakpoints": true
     }
   ]
 }

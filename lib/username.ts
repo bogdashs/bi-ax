@@ -2,6 +2,8 @@ import { tr, type Locale } from "@/lib/i18n";
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 20;
+/** The main address plus two aliases. */
+export const MAX_HANDLES = 3;
 
 /**
  * Адреса, которые заняты самим приложением. Валидация обязательна:

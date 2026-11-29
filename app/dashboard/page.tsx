@@ -2,7 +2,11 @@ import { redirect } from "next/navigation";
 import { Editor } from "@/components/editor";
 import { isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
-import { getProfileBanForUser, getProfileForUser } from "@/lib/db/queries";
+import {
+  getAliasesForUser,
+  getProfileBanForUser,
+  getProfileForUser,
+} from "@/lib/db/queries";
 import { getTr } from "@/lib/i18n-server";
 import { ABUSE_EMAIL } from "@/lib/reports";
 
@@ -19,6 +23,7 @@ export default async function DashboardPage() {
 
   const t = await getTr();
   let profile = null;
+  let aliases: string[] = [];
   let ban = {
     bannedAt: null as Date | null,
     banReason: null as string | null,
@@ -31,6 +36,12 @@ export default async function DashboardPage() {
     ban = await getProfileBanForUser(user.id);
   } catch (error) {
     console.error("[dashboard] profile load failed", error);
+  }
+
+  try {
+    aliases = await getAliasesForUser(user.id);
+  } catch (error) {
+    console.error("[dashboard] alias load failed", error);
   }
 
   return (
@@ -76,6 +87,7 @@ export default async function DashboardPage() {
       <Editor
         mode="account"
         initialProfile={profile}
+        initialAliases={aliases}
         admin={isAdminEmail(user.email)}
       />
     </>
