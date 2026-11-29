@@ -5,6 +5,7 @@ const NAV = [
   { href: "/privacy", label: "конфиденциальность" },
   { href: "/terms", label: "соглашение" },
   { href: "/cookies", label: "cookie" },
+  { href: "/abuse", label: "жалобы" },
 ];
 
 /** Общая обёртка юридических страниц: один вид, одна навигация. */

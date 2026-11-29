@@ -17,7 +17,6 @@ import { PlayerGate } from "@/components/player-gate";
 import { PlayerGateContext } from "@/components/player-gate-context";
 import { LEGAL } from "@/lib/legal";
 import type { BiaProfile, EnterEffect, PlayerCorner } from "@/lib/profile";
-import { ABUSE_EMAIL } from "@/lib/reports";
 
 const ENTER_CLASS: Record<EnterEffect, string> = {
   none: "",
@@ -134,43 +133,45 @@ export function ProfileStage({
               <ProfileCard profile={profile} />
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+            <Link
+              href="/"
+              className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
+            >
+              <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
+              {t("made with bi.ax")}
+            </Link>
+          </div>
+
+          {/* Legal belongs at the page edge: it must stay reachable, but it must
+              not compete with the card. */}
+          <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-faint/70 sm:justify-between">
+            <span
+              className="rounded border border-line px-1.5 py-0.5 font-mono text-[9px]"
+              title="возрастная маркировка по 436-ФЗ"
+            >
+              {LEGAL.contentRating}
+            </span>
+            <nav className="flex items-center gap-3">
               <Link
-                href="/"
-                className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
+                href="/terms"
+                className="transition-colors duration-200 hover:text-ink"
               >
-                <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
-                {t("made with bi.ax")}
+                {t("terms")}
               </Link>
-              <span aria-hidden="true" className="text-faint/50">
-                ·
-              </span>
               <Link
                 href="/privacy"
-                className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
+                className="transition-colors duration-200 hover:text-ink"
               >
                 {t("privacy")}
               </Link>
               <Link
-                href="/terms"
-                className="text-[11px] text-faint/80 transition-colors duration-200 hover:text-ink"
+                href="/abuse"
+                className="transition-colors duration-200 hover:text-ink"
               >
-                {t("terms")}
+                {t("abuse")}
               </Link>
-              <span
-                className="rounded border border-line px-1.5 py-0.5 font-mono text-[9.5px] text-faint/80"
-                title="возрастная маркировка по 436-ФЗ"
-              >
-                {LEGAL.contentRating}
-              </span>
-              <a
-                href={`mailto:${ABUSE_EMAIL}`}
-                className="font-mono text-[10.5px] text-faint/80 transition-colors duration-200 hover:text-ink"
-              >
-                {ABUSE_EMAIL}
-              </a>
-            </div>
-          </div>
+            </nav>
+          </footer>
         </div>
 
         {floatPlayer && corner && (

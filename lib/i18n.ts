@@ -39,6 +39,8 @@ const RU: Record<string, string> = {
   "views": "просмотров",
   "links": "ссылок",
   "report": "жалоба",
+  "abuse": "жалобы",
+  "abuse and copyright": "жалобы и авторские права",
   "copied": "скопировано",
   "Copy page link": "Скопировать ссылку на страницу",
   "report this page": "пожаловаться на страницу",

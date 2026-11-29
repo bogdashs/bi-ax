@@ -454,12 +454,12 @@ export default async function HomePage() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-5 text-[11.5px] text-faint">
           <span>
             {t("abuse, copyright & takedowns —")}{" "}
-            <a
-              href="mailto:abuse@axven.xyz"
-              className="font-mono text-muted transition-colors hover:text-white"
+            <Link
+              href="/abuse"
+              className="text-muted underline-offset-4 transition-colors hover:text-white hover:underline"
             >
-              abuse@axven.xyz
-            </a>
+              {t("abuse")}
+            </Link>
           </span>
           <span className="flex items-center gap-3">
             <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">

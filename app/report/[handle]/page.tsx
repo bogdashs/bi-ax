@@ -217,6 +217,13 @@ export default async function ReportPage({
       </form>
 
       <Link
+        href="/abuse"
+        className="mt-4 text-center text-[12px] text-faint transition-colors hover:text-ink/80"
+      >
+        {t("abuse and copyright")}
+      </Link>
+
+      <Link
         href={`/${clean}`}
         className="mt-5 text-center text-[12.5px] text-faint transition-colors hover:text-ink/80"
       >
