@@ -6,6 +6,7 @@ import { LEGAL } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "пользовательское соглашение",
   description: "Правила использования bi.ax: аккаунт, контент, модерация.",
+  robots: { index: false, follow: true },
 };
 
 export default function TermsPage() {
@@ -195,8 +196,6 @@ export default function TermsPage() {
       <h2>12. Контакты</h2>
       <p>
         {LEGAL.operatorName}, {LEGAL.operatorStatus}, ИНН {LEGAL.operatorInn}
-        <br />
-        Адрес для обращений: {LEGAL.operatorAddress}
         <br />
         Электронная почта:{" "}
         <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>

@@ -5,6 +5,7 @@ import { LEGAL } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "cookie и хранилище",
   description: "Какие cookie и локальные данные использует bi.ax.",
+  robots: { index: false, follow: true },
 };
 
 const ROWS = [

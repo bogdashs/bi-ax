@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "политика конфиденциальности",
   description:
     "Какие данные собирает bi.ax, зачем, где хранит и как их удалить.",
+  // The document must stay reachable, but it has no business being a search
+  // result: it lists the operator's name and tax number.
+  robots: { index: false, follow: true },
 };
 
 export default function PrivacyPage() {
@@ -32,8 +35,7 @@ export default function PrivacyPage() {
       <p>
         Оператор: {LEGAL.operatorName}, применяющий специальный налоговый режим
         «Налог на профессиональный доход» (самозанятый), ИНН{" "}
-        {LEGAL.operatorInn}, адрес для обращений: {LEGAL.operatorAddress}.
-        Контакт по вопросам персональных данных:{" "}
+        {LEGAL.operatorInn}. Контакт по вопросам персональных данных:{" "}
         <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>.
       </p>
 
@@ -239,8 +241,6 @@ export default function PrivacyPage() {
       <h2>12. Контакты</h2>
       <p>
         {LEGAL.operatorName}, {LEGAL.operatorStatus}, ИНН {LEGAL.operatorInn}
-        <br />
-        Адрес для обращений: {LEGAL.operatorAddress}
         <br />
         Электронная почта:{" "}
         <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>
