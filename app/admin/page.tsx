@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminUnlock } from "@/components/admin-unlock";
+import { ReportGroup } from "@/components/report-group";
 import {
+  acknowledgeAllLogAction,
+  acknowledgeLogAction,
+  approveBanRequestAction,
   banAction,
+  dismissExpiredPauseAction,
   grantBadgeAction,
   lockAdminAction,
+  rejectBanRequestAction,
   reportStatusAction,
+  resetViewsBonusAction,
   revokeBadgeAction,
+  setRoleAction,
   suspendAction,
   unbanAction,
   unsuspendAction,
@@ -14,11 +22,21 @@ import {
 import { BADGES } from "@/lib/badges";
 import { getAdminUser, isAdminUnlocked } from "@/lib/auth/admin";
 import {
-  listOpenReports,
+  getOpenBanRequestUserIds,
+  getPauseCounts,
+  getReportCounts,
+  listModerationLog,
+  listModerators,
+  listOpenBanRequests,
   listProfilesForAdmin,
+  listReports,
+  listUnacknowledgedModerationLog,
+  type AdminBanRequest,
   type AdminProfile,
   type AdminReport,
+  type ModerationLogEntry,
 } from "@/lib/db/queries";
+import { moderationLabel, pauseActive, pauseExpired } from "@/lib/moderation";
 import { ABUSE_EMAIL, reportReasonLabel } from "@/lib/reports";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +60,175 @@ const BTN_WARN =
 const FIELD =
   "min-w-0 flex-1 rounded-full border border-line bg-[#0b1220]/70 px-3.5 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-faint/70 focus:border-accent/50 sm:w-[190px]";
 
-export default async function AdminPage() {
+const PILL =
+  "rounded-full border border-line bg-ink/5 px-2 py-0.5 font-mono text-[10.5px] text-faint";
+
+type ReportsTab = "open" | "resolved" | "dismissed" | "all";
+
+function isReportsTab(value: string | undefined): value is ReportsTab {
+  return (
+    value === "open" ||
+    value === "resolved" ||
+    value === "dismissed" ||
+    value === "all"
+  );
+}
+
+/** Reports arrive newest-first; one entry per page, latest first inside. */
+function groupReports(rows: AdminReport[]): AdminReport[][] {
+  const map = new Map<string, AdminReport[]>();
+  for (const row of rows) {
+    const list = map.get(row.handle);
+    if (list) list.push(row);
+    else map.set(row.handle, [row]);
+  }
+  return [...map.values()];
+}
+
+function Snapshot({ entry }: { entry: ModerationLogEntry }) {
+  const snapshot = entry.snapshot;
+  if (!snapshot) return null;
+
+  return (
+    <details className="mt-2 rounded-[12px] border border-line bg-[#0b1220]/40 px-3 py-2">
+      <summary className="cursor-pointer text-[11.5px] text-faint">
+        page snapshot at pause time
+      </summary>
+      <div className="mt-2 space-y-1 text-[12px] leading-relaxed text-muted">
+        <p>
+          <span className="text-ink/80">{snapshot.name || "no name"}</span>
+          {snapshot.role ? ` · ${snapshot.role}` : ""}
+        </p>
+        {snapshot.bio && (
+          <p className="whitespace-pre-wrap break-words">{snapshot.bio}</p>
+        )}
+        <p className="font-mono text-[10.5px] text-faint">
+          {snapshot.links.length} link{snapshot.links.length === 1 ? "" : "s"}
+        </p>
+        {snapshot.links.length > 0 && (
+          <ul className="space-y-0.5">
+            {snapshot.links.map((link, index) => (
+              <li key={`${link.url}-${index}`} className="truncate">
+                <span className="text-ink/70">{link.label || "link"}</span>{" "}
+                <span className="font-mono text-[10.5px] text-faint">
+                  {link.url}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function InboxRow({ entry }: { entry: ModerationLogEntry }) {
+  return (
+    <article className="rounded-[18px] border border-amber-400/30 bg-amber-400/5 p-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="font-display text-[15.5px] font-semibold tracking-[-0.02em]">
+          @{entry.actorHandle || "unknown"}
+        </span>
+        <span className="text-[12.5px] text-amber-200/90">
+          {moderationLabel(entry.action)}
+        </span>
+        {entry.targetHandle && (
+          <Link
+            href={`/${entry.targetHandle}`}
+            target="_blank"
+            className="font-mono text-[11.5px] text-ink/75 hover:text-accent"
+          >
+            bi.ax/{entry.targetHandle}
+          </Link>
+        )}
+        <time
+          dateTime={entry.createdAt.toISOString()}
+          className="font-mono text-[10.5px] text-faint"
+        >
+          {WHEN.format(entry.createdAt)}
+        </time>
+      </div>
+
+      {entry.reason && (
+        <p className="mt-1.5 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-muted">
+          {entry.reason}
+        </p>
+      )}
+
+      {entry.suspendedUntil && (
+        <p className="mt-1 font-mono text-[10.5px] text-amber-200/70">
+          until {WHEN.format(entry.suspendedUntil)}
+        </p>
+      )}
+
+      <Snapshot entry={entry} />
+
+      <form action={acknowledgeLogAction} className="mt-2.5">
+        <input type="hidden" name="id" value={entry.id} />
+        <button type="submit" className={BTN}>
+          seen
+        </button>
+      </form>
+    </article>
+  );
+}
+
+function BanRequestCard({ request }: { request: AdminBanRequest }) {
+  return (
+    <article className="rounded-[18px] border border-err/30 bg-err/5 p-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <Link
+          href={`/${request.handle}`}
+          target="_blank"
+          className="font-display text-[16px] font-semibold tracking-[-0.02em] hover:text-accent"
+        >
+          @{request.handle}
+        </Link>
+        <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+          block request
+        </span>
+        <span className="text-[12px] text-faint">
+          from @{request.requestedByHandle ?? "a moderator"}
+        </span>
+        <time
+          dateTime={request.createdAt.toISOString()}
+          className="font-mono text-[10.5px] text-faint"
+        >
+          {WHEN.format(request.createdAt)}
+        </time>
+      </div>
+
+      {request.reason ? (
+        <p className="mt-1.5 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-muted">
+          {request.reason}
+        </p>
+      ) : (
+        <p className="mt-1.5 text-[12.5px] text-faint">no reason given.</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <form action={approveBanRequestAction}>
+          <input type="hidden" name="id" value={request.id} />
+          <button type="submit" className={BTN_DANGER}>
+            approve block
+          </button>
+        </form>
+        <form action={rejectBanRequestAction}>
+          <input type="hidden" name="id" value={request.id} />
+          <button type="submit" className={BTN}>
+            reject
+          </button>
+        </form>
+      </div>
+    </article>
+  );
+}
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reports?: string }>;
+}) {
   const admin = await getAdminUser();
   // A stranger sees a plain 404: /admin should not exist for them.
   if (!admin) notFound();
@@ -52,14 +238,46 @@ export default async function AdminPage() {
     return <AdminUnlock />;
   }
 
+  const params = await searchParams;
+  const tab: ReportsTab = isReportsTab(params.reports)
+    ? params.reports
+    : "open";
+
   let profiles: AdminProfile[] = [];
-  let reports: AdminReport[] = [];
+  let openReports: AdminReport[] = [];
+  let tabReports: AdminReport[] = [];
+  let requests: AdminBanRequest[] = [];
+  let mods: { userId: string; handle: string; email: string }[] = [];
+  let log: ModerationLogEntry[] = [];
+  let inbox: ModerationLogEntry[] = [];
+  let pauseCounts: Record<string, number> = {};
+  let reportCounts: Record<string, number> = {};
+  let requestUsers = new Set<string>();
   let failed = false;
 
   try {
-    [profiles, reports] = await Promise.all([
+    [
+      profiles,
+      openReports,
+      tabReports,
+      requests,
+      mods,
+      log,
+      inbox,
+      pauseCounts,
+      reportCounts,
+      requestUsers,
+    ] = await Promise.all([
       listProfilesForAdmin(),
-      listOpenReports(),
+      listReports("open"),
+      tab === "open" ? listReports("open") : listReports(tab),
+      listOpenBanRequests(),
+      listModerators(),
+      listModerationLog(40),
+      listUnacknowledgedModerationLog(30),
+      getPauseCounts(),
+      getReportCounts(),
+      getOpenBanRequestUserIds(),
     ]);
   } catch (error) {
     console.error("[admin] could not load moderation data", error);
@@ -67,15 +285,22 @@ export default async function AdminPage() {
   }
 
   const openByHandle = new Map<string, number>();
-  for (const report of reports) {
+  for (const report of openReports) {
     openByHandle.set(report.handle, (openByHandle.get(report.handle) ?? 0) + 1);
   }
 
   const banned = profiles.filter((profile) => profile.bannedAt).length;
-  const suspended = profiles.filter(
-    (profile) => !profile.bannedAt && profile.suspendedAt,
+  const paused = profiles.filter(
+    (profile) => !profile.bannedAt && pauseActive(profile),
   ).length;
-  const live = profiles.length - banned - suspended;
+  const live = profiles.length - banned - paused;
+  const expired = profiles.filter(
+    (profile) => !profile.bannedAt && pauseExpired(profile),
+  );
+  const openGroups = groupReports(openReports);
+  const tabGroups = groupReports(tabReports);
+  const needsCall =
+    requests.length > 0 || inbox.length > 0 || expired.length > 0;
 
   return (
     <main className="mx-auto w-full max-w-[980px] px-5 py-10">
@@ -94,6 +319,9 @@ export default async function AdminPage() {
           <Link href="/dashboard" className={BTN}>
             editor
           </Link>
+          <Link href="/mod" className={BTN}>
+            mod view
+          </Link>
           <form action={lockAdminAction}>
             <button type="submit" className={BTN}>
               lock
@@ -108,15 +336,14 @@ export default async function AdminPage() {
       <h1 className="mt-10 font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.03em]">
         moderation
       </h1>
-      <p className="mt-3 max-w-[620px] text-[13.5px] leading-relaxed text-muted">
-        pause hides a page temporarily but keeps its files reachable; block
-        replaces the page and stops its uploads from being served as well.
-        unpause and unblock restore everything, and badge grants are separate
-        from the ones a page earns itself.
+      <p className="mt-3 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
+        moderators can pause a page for 24 hours, ask you to block it, close
+        reports, and take one +15 views perk. only you can block, unblock,
+        grant badges or change roles. every action below is logged.
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
-        {profiles.length} pages · {live} live · {suspended} paused · {banned}{" "}
-        blocked · {reports.length} open reports
+        {profiles.length} pages · {live} live · {paused} paused · {banned}{" "}
+        blocked · {openReports.length} open reports · {mods.length} moderators
       </p>
 
       {failed && (
@@ -125,82 +352,242 @@ export default async function AdminPage() {
         </p>
       )}
 
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-            open reports
+      <section className="mt-8">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em]">
+            moderators
           </h2>
           <span className="font-mono text-[11px] text-faint">
-            {reports.length}
+            {mods.length}
           </span>
         </div>
 
-        {reports.length === 0 ? (
-          <p className="mt-3 rounded-[16px] border border-line bg-white/5 px-4 py-4 text-[13px] text-faint">
-            nothing open right now.
+        {mods.length === 0 ? (
+          <p className="mt-2 text-[12.5px] text-faint">
+            nobody yet — grant the role from a page below.
           </p>
         ) : (
-          <div className="mt-3 space-y-3">
-            {reports.map((report) => (
-              <article
-                key={report.id}
-                className="rounded-[20px] border border-line bg-white/5 p-4"
+          <div className="mt-2 flex flex-wrap gap-2">
+            {mods.map((mod) => (
+              <form
+                key={mod.userId}
+                action={setRoleAction}
+                className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 py-1 pl-3 pr-1"
               >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="font-mono text-[11.5px] text-ink/80">
+                  @{mod.handle}
+                </span>
+                <input type="hidden" name="handle" value={mod.handle} />
+                <input type="hidden" name="role" value="user" />
+                <button
+                  type="submit"
+                  className="rounded-full px-2 py-0.5 text-[11px] text-faint transition-colors hover:bg-white/10 hover:text-err"
+                >
+                  revoke
+                </button>
+              </form>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {needsCall && (
+        <section className="mt-10">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
+              needs your call
+            </h2>
+            {inbox.length > 0 && (
+              <form action={acknowledgeAllLogAction}>
+                <button type="submit" className={BTN}>
+                  mark all seen
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="mt-3 space-y-3">
+            {requests.map((request) => (
+              <BanRequestCard key={request.id} request={request} />
+            ))}
+
+            {expired.map((profile) => (
+              <article
+                key={`expired-${profile.userId}`}
+                className="rounded-[18px] border border-line bg-white/5 p-4"
+              >
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <Link
-                    href={`/${report.handle}`}
+                    href={`/${profile.handle}`}
                     target="_blank"
-                    className="font-display text-[17px] font-semibold tracking-[-0.02em] hover:text-accent"
+                    className="font-display text-[15.5px] font-semibold tracking-[-0.02em] hover:text-accent"
                   >
-                    @{report.handle}
+                    @{profile.handle}
                   </Link>
-                  <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10.5px] font-semibold text-accent">
-                    {reportReasonLabel(report.reason)}
+                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
+                    pause expired
                   </span>
-                  <time
-                    dateTime={report.createdAt.toISOString()}
-                    className="font-mono text-[10.5px] text-faint"
-                  >
-                    {WHEN.format(report.createdAt)}
-                  </time>
+                  <span className="text-[12px] text-faint">
+                    the page is live again — block it or dismiss.
+                  </span>
                 </div>
 
-                {report.details && (
-                  <p className="mt-2 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted">
-                    {report.details}
+                {profile.suspendReason && (
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
+                    reason: {profile.suspendReason}
                   </p>
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <form action={banAction}>
-                    <input type="hidden" name="handle" value={report.handle} />
+                  <form action={banAction} className="flex items-center gap-2">
                     <input
                       type="hidden"
+                      name="handle"
+                      value={profile.handle}
+                    />
+                    <input
                       name="reason"
-                      value={reportReasonLabel(report.reason)}
+                      maxLength={200}
+                      placeholder="block reason"
+                      className={FIELD}
                     />
                     <button type="submit" className={BTN_DANGER}>
-                      block page
+                      block
                     </button>
                   </form>
-
-                  <form action={reportStatusAction}>
-                    <input type="hidden" name="id" value={report.id} />
-                    <input type="hidden" name="status" value="resolved" />
-                    <button type="submit" className={BTN}>
-                      mark handled
-                    </button>
-                  </form>
-
-                  <form action={reportStatusAction}>
-                    <input type="hidden" name="id" value={report.id} />
-                    <input type="hidden" name="status" value="dismissed" />
+                  <form action={dismissExpiredPauseAction}>
+                    <input
+                      type="hidden"
+                      name="handle"
+                      value={profile.handle}
+                    />
                     <button type="submit" className={BTN}>
                       dismiss
                     </button>
                   </form>
                 </div>
               </article>
+            ))}
+
+            {inbox
+              .filter((entry) => entry.action !== "ban_request")
+              .map((entry) => (
+                <InboxRow key={entry.id} entry={entry} />
+              ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-10">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">
+            reports
+          </h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(["open", "resolved", "dismissed"] as ReportsTab[]).map((value) => (
+              <Link
+                key={value}
+                href={`/admin?reports=${value}`}
+                className={`rounded-full px-3 py-1 text-[11.5px] transition-colors ${
+                  tab === value
+                    ? "bg-accent/15 text-accent"
+                    : "text-faint hover:bg-white/5 hover:text-ink/80"
+                }`}
+              >
+                {value}
+              </Link>
+            ))}
+            <span className="ml-1 font-mono text-[11px] text-faint">
+              {tabReports.length}
+            </span>
+          </div>
+        </div>
+
+        {tabGroups.length === 0 ? (
+          <p className="mt-3 rounded-[16px] border border-line bg-white/5 px-4 py-4 text-[13px] text-faint">
+            nothing {tab === "all" ? "here" : `in ${tab}`} right now.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {tabGroups.map((group) => (
+              <ReportGroup
+                key={group[0].handle}
+                handle={group[0].handle}
+                reports={group}
+              >
+                {tab === "open" ? (
+                  <>
+                    <form
+                      action={suspendAction}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="hidden"
+                        name="handle"
+                        value={group[0].handle}
+                      />
+                      <input
+                        type="hidden"
+                        name="reason"
+                        value={reportReasonLabel(group[0].reason)}
+                      />
+                      <button type="submit" className={BTN_WARN}>
+                        pause
+                      </button>
+                    </form>
+
+                    <form action={banAction}>
+                      <input
+                        type="hidden"
+                        name="handle"
+                        value={group[0].handle}
+                      />
+                      <input
+                        type="hidden"
+                        name="reason"
+                        value={reportReasonLabel(group[0].reason)}
+                      />
+                      <button type="submit" className={BTN_DANGER}>
+                        block page
+                      </button>
+                    </form>
+
+                    <form action={reportStatusAction}>
+                      <input
+                        type="hidden"
+                        name="handle"
+                        value={group[0].handle}
+                      />
+                      <input type="hidden" name="status" value="resolved" />
+                      <button type="submit" className={BTN}>
+                        mark handled
+                      </button>
+                    </form>
+
+                    <form action={reportStatusAction}>
+                      <input
+                        type="hidden"
+                        name="handle"
+                        value={group[0].handle}
+                      />
+                      <input type="hidden" name="status" value="dismissed" />
+                      <button type="submit" className={BTN}>
+                        dismiss
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <p className="text-[11.5px] text-faint">
+                    {group[0].status} by{" "}
+                    {group[0].resolvedByHandle
+                      ? `@${group[0].resolvedByHandle}`
+                      : "someone"}{" "}
+                    {group[0].resolvedAt
+                      ? `· ${WHEN.format(group[0].resolvedAt)}`
+                      : ""}
+                  </p>
+                )}
+              </ReportGroup>
             ))}
           </div>
         )}
@@ -229,91 +616,148 @@ export default async function AdminPage() {
               const availableBadges = BADGES.filter(
                 (badge) => !grantedIds.includes(badge.id),
               );
+              const open = openByHandle.get(profile.handle) ?? 0;
+              const pauses = pauseCounts[profile.userId] ?? 0;
+              const reports = reportCounts[profile.userId] ?? 0;
+              const active = pauseActive(profile);
+              const expiredPause = pauseExpired(profile);
+              const requested = requestUsers.has(profile.userId);
 
               return (
-              <div key={profile.userId} className="p-4">
-                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <Link
-                        href={`/${profile.handle}`}
-                        target="_blank"
-                        className="font-display text-[17px] font-semibold tracking-[-0.02em] hover:text-accent"
-                      >
-                        @{profile.handle}
-                      </Link>
-                      {profile.bannedAt ? (
-                        <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
-                          blocked
-                        </span>
-                      ) : profile.suspendedAt ? (
-                        <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
-                          paused
-                        </span>
-                      ) : (
-                        <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ok">
-                          live
-                        </span>
+                <div key={profile.userId} className="p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <Link
+                          href={`/${profile.handle}`}
+                          target="_blank"
+                          className="font-display text-[17px] font-semibold tracking-[-0.02em] hover:text-accent"
+                        >
+                          @{profile.handle}
+                        </Link>
+
+                        {profile.bannedAt ? (
+                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+                            blocked
+                          </span>
+                        ) : active ? (
+                          <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
+                            paused
+                          </span>
+                        ) : expiredPause ? (
+                          <span className="rounded-full border border-amber-400/30 bg-amber-400/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300/80">
+                            pause expired
+                          </span>
+                        ) : (
+                          <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ok">
+                            live
+                          </span>
+                        )}
+
+                        {profile.role === "moderator" && (
+                          <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
+                            mod
+                          </span>
+                        )}
+
+                        {open > 0 && (
+                          <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                            {open} open report{open === 1 ? "" : "s"}
+                          </span>
+                        )}
+
+                        {requested && (
+                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+                            block requested
+                          </span>
+                        )}
+
+                        {(pauses > 0 || reports > 0) && (
+                          <span className={PILL}>
+                            paused {pauses}× · {reports} report
+                            {reports === 1 ? "" : "s"}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 break-all font-mono text-[11px] text-faint">
+                        {profile.email} · {profile.views} views
+                        {profile.viewsBonus > 0
+                          ? ` (+${profile.viewsBonus} bonus)`
+                          : ""}{" "}
+                        · updated {WHEN.format(profile.updatedAt)}
+                      </p>
+
+                      {profile.bannedAt && (
+                        <p className="mt-1 text-[12px] text-err/90">
+                          blocked {WHEN.format(profile.bannedAt)}
+                          {profile.banReason ? ` — ${profile.banReason}` : ""}
+                        </p>
                       )}
-                      {openByHandle.has(profile.handle) && (
-                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                          {openByHandle.get(profile.handle)} report
-                          {(openByHandle.get(profile.handle) ?? 0) === 1
-                            ? ""
-                            : "s"}
-                        </span>
+                      {!profile.bannedAt && active && (
+                        <p className="mt-1 text-[12px] text-amber-300/90">
+                          paused {WHEN.format(profile.suspendedAt as Date)}
+                          {profile.suspendReason
+                            ? ` — ${profile.suspendReason}`
+                            : ""}
+                          {profile.suspendUntil
+                            ? ` · until ${WHEN.format(profile.suspendUntil)}`
+                            : " · indefinite"}
+                        </p>
                       )}
                     </div>
 
-                    <p className="mt-1 break-all font-mono text-[11px] text-faint">
-                      {profile.email} · updated{" "}
-                      {WHEN.format(profile.updatedAt)}
-                    </p>
+                    <div className="w-full space-y-2 sm:w-auto sm:min-w-[260px]">
+                      {profile.bannedAt ? (
+                        <form action={unbanAction}>
+                          <input
+                            type="hidden"
+                            name="handle"
+                            value={profile.handle}
+                          />
+                          <button type="submit" className={BTN}>
+                            unblock
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          {active && (
+                            <form action={unsuspendAction}>
+                              <input
+                                type="hidden"
+                                name="handle"
+                                value={profile.handle}
+                              />
+                              <button type="submit" className={BTN_WARN}>
+                                restore page
+                              </button>
+                            </form>
+                          )}
 
-                    {profile.bannedAt && (
-                      <p className="mt-1 text-[12px] text-err/90">
-                        blocked {WHEN.format(profile.bannedAt)}
-                        {profile.banReason ? ` — ${profile.banReason}` : ""}
-                      </p>
-                    )}
-                    {!profile.bannedAt && profile.suspendedAt && (
-                      <p className="mt-1 text-[12px] text-amber-300/90">
-                        paused {WHEN.format(profile.suspendedAt)}
-                        {profile.suspendReason
-                          ? ` — ${profile.suspendReason}`
-                          : ""}
-                      </p>
-                    )}
-                  </div>
+                          {!active && (
+                            <form
+                              action={suspendAction}
+                              className="flex items-center gap-2"
+                            >
+                              <input
+                                type="hidden"
+                                name="handle"
+                                value={profile.handle}
+                              />
+                              <input
+                                name="reason"
+                                maxLength={200}
+                                placeholder="pause reason (optional)"
+                                className={FIELD}
+                              />
+                              <button type="submit" className={BTN_WARN}>
+                                pause
+                              </button>
+                            </form>
+                          )}
 
-                  <div className="w-full space-y-2 sm:w-auto sm:min-w-[260px]">
-                    {profile.bannedAt ? (
-                      <form action={unbanAction}>
-                        <input
-                          type="hidden"
-                          name="handle"
-                          value={profile.handle}
-                        />
-                        <button type="submit" className={BTN}>
-                          unblock
-                        </button>
-                      </form>
-                    ) : (
-                      <>
-                        {profile.suspendedAt ? (
-                          <form action={unsuspendAction}>
-                            <input
-                              type="hidden"
-                              name="handle"
-                              value={profile.handle}
-                            />
-                            <button type="submit" className={BTN_WARN}>
-                              restore page
-                            </button>
-                          </form>
-                        ) : (
                           <form
-                            action={suspendAction}
+                            action={banAction}
                             className="flex items-center gap-2"
                           >
                             <input
@@ -324,107 +768,168 @@ export default async function AdminPage() {
                             <input
                               name="reason"
                               maxLength={200}
-                              placeholder="pause reason (optional)"
+                              placeholder="block reason (optional)"
                               className={FIELD}
                             />
-                            <button type="submit" className={BTN_WARN}>
-                              pause
+                            <button type="submit" className={BTN_DANGER}>
+                              block
                             </button>
                           </form>
-                        )}
 
-                        <form
-                          action={banAction}
-                          className="flex items-center gap-2"
-                        >
-                          <input
-                            type="hidden"
-                            name="handle"
-                            value={profile.handle}
-                          />
-                          <input
-                            name="reason"
-                            maxLength={200}
-                            placeholder="block reason (optional)"
-                            className={FIELD}
-                          />
-                          <button type="submit" className={BTN_DANGER}>
-                            block
-                          </button>
-                        </form>
-                      </>
-                    )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <form action={setRoleAction}>
+                              <input
+                                type="hidden"
+                                name="handle"
+                                value={profile.handle}
+                              />
+                              <input
+                                type="hidden"
+                                name="role"
+                                value={
+                                  profile.role === "moderator"
+                                    ? "user"
+                                    : "moderator"
+                                }
+                              />
+                              <button type="submit" className={BTN}>
+                                {profile.role === "moderator"
+                                  ? "remove moderator"
+                                  : "make moderator"}
+                              </button>
+                            </form>
 
-                    <details className="rounded-[14px] border border-line bg-[#0b1220]/40 px-3 py-2">
-                      <summary className="cursor-pointer text-[12px] text-muted">
-                        badges · {grantedIds.length} granted by admin
-                      </summary>
-
-                      {grantedIds.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {grantedIds.map((id) => {
-                            const badge = BADGES.find((item) => item.id === id);
-                            if (!badge) return null;
-                            return (
-                              <form key={id} action={revokeBadgeAction}>
+                            {profile.viewsBonus > 0 && (
+                              <form action={resetViewsBonusAction}>
                                 <input
                                   type="hidden"
                                   name="handle"
                                   value={profile.handle}
                                 />
-                                <input
-                                  type="hidden"
-                                  name="badge"
-                                  value={id}
-                                />
-                                <button
-                                  type="submit"
-                                  title="revoke"
-                                  className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent transition-colors hover:bg-accent/20"
-                                >
-                                  {badge.label}
-                                  <span aria-hidden="true">×</span>
+                                <button type="submit" className={BTN}>
+                                  reset +{profile.viewsBonus} views
                                 </button>
                               </form>
-                            );
-                          })}
-                        </div>
+                            )}
+                          </div>
+                        </>
                       )}
 
-                      {availableBadges.length > 0 ? (
-                        <form
-                          action={grantBadgeAction}
-                          className="mt-2 flex items-center gap-2"
-                        >
-                          <input
-                            type="hidden"
-                            name="handle"
-                            value={profile.handle}
-                          />
-                          <select name="badge" className={FIELD}>
-                            {availableBadges.map((badge) => (
-                              <option key={badge.id} value={badge.id}>
-                                {badge.label} · {badge.tier}
-                              </option>
-                            ))}
-                          </select>
-                          <button type="submit" className={BTN}>
-                            grant
-                          </button>
-                        </form>
-                      ) : (
-                        <p className="mt-2 text-[11.5px] text-faint">
-                          every badge is already granted.
-                        </p>
-                      )}
-                    </details>
+                      <details className="rounded-[14px] border border-line bg-[#0b1220]/40 px-3 py-2">
+                        <summary className="cursor-pointer text-[12px] text-muted">
+                          badges · {grantedIds.length} granted by admin
+                        </summary>
+
+                        {grantedIds.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {grantedIds.map((id) => {
+                              const badge = BADGES.find(
+                                (item) => item.id === id,
+                              );
+                              if (!badge) return null;
+                              return (
+                                <form key={id} action={revokeBadgeAction}>
+                                  <input
+                                    type="hidden"
+                                    name="handle"
+                                    value={profile.handle}
+                                  />
+                                  <input
+                                    type="hidden"
+                                    name="badge"
+                                    value={id}
+                                  />
+                                  <button
+                                    type="submit"
+                                    title="revoke"
+                                    className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent transition-colors hover:bg-accent/20"
+                                  >
+                                    {badge.label}
+                                    <span aria-hidden="true">×</span>
+                                  </button>
+                                </form>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {availableBadges.length > 0 ? (
+                          <form
+                            action={grantBadgeAction}
+                            className="mt-2 flex items-center gap-2"
+                          >
+                            <input
+                              type="hidden"
+                              name="handle"
+                              value={profile.handle}
+                            />
+                            <select name="badge" className={FIELD}>
+                              {availableBadges.map((badge) => (
+                                <option key={badge.id} value={badge.id}>
+                                  {badge.label} · {badge.tier}
+                                </option>
+                              ))}
+                            </select>
+                            <button type="submit" className={BTN}>
+                              grant
+                            </button>
+                          </form>
+                        ) : (
+                          <p className="mt-2 text-[11.5px] text-faint">
+                            every badge is already granted.
+                          </p>
+                        )}
+                      </details>
+                    </div>
                   </div>
                 </div>
-              </div>
               );
             })}
           </div>
         )}
+      </section>
+
+      <section className="mt-10">
+        <details>
+          <summary className="cursor-pointer font-display text-[18px] font-semibold tracking-[-0.02em]">
+            recent moderation log
+          </summary>
+          {log.length === 0 ? (
+            <p className="mt-3 text-[12.5px] text-faint">nothing yet.</p>
+          ) : (
+            <ul className="mt-3 space-y-1.5">
+              {log.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-[10px] px-2 py-1 text-[12px] text-muted odd:bg-white/[0.02]"
+                >
+                  <time
+                    dateTime={entry.createdAt.toISOString()}
+                    className="font-mono text-[10.5px] text-faint"
+                  >
+                    {WHEN.format(entry.createdAt)}
+                  </time>
+                  <span className="text-ink/80">
+                    @{entry.actorHandle || "unknown"}
+                  </span>
+                  <span>{moderationLabel(entry.action)}</span>
+                  {entry.targetHandle && (
+                    <Link
+                      href={`/${entry.targetHandle}`}
+                      target="_blank"
+                      className="font-mono text-[11px] text-faint hover:text-accent"
+                    >
+                      @{entry.targetHandle}
+                    </Link>
+                  )}
+                  {entry.reason && (
+                    <span className="text-faint">— {entry.reason}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
       </section>
 
       <footer className="mt-12 border-t border-line pt-5 text-[12px] text-faint">

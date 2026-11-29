@@ -1,10 +1,7 @@
-import {
-  createHmac,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-} from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { getHandleForUser, getUserRole } from "@/lib/db/queries";
+import type { ModerationActor } from "@/lib/db/queries";
 import { getSessionUser, type SessionUser } from "./session";
 
 /**
@@ -30,6 +27,41 @@ export async function getAdminUser(): Promise<SessionUser | null> {
 
   const user = await getSessionUser();
   return user && isAdminEmail(user.email) ? user : null;
+}
+
+/* ── moderators ─────────────────────────────────────────────────────────── */
+
+/**
+ * Moderators are stored on `users.role`. Admins pass this check too, so the
+ * /mod page can be shared without special-casing the operator.
+ */
+export async function isModeratorUser(userId: string): Promise<boolean> {
+  try {
+    return (await getUserRole(userId)) === "moderator";
+  } catch (error) {
+    console.error("[auth] role lookup failed", error);
+    return false;
+  }
+}
+
+export async function getModeratorUser(): Promise<SessionUser | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  if (isAdminEmail(user.email)) return user;
+  return (await isModeratorUser(user.id)) ? user : null;
+}
+
+/** Name shown in the audit trail; falls back to the email local part. */
+export async function moderationActor(
+  user: SessionUser,
+): Promise<ModerationActor> {
+  let handle = "";
+  try {
+    handle = (await getHandleForUser(user.id)) ?? "";
+  } catch {
+    /* the log should still be written */
+  }
+  return { id: user.id, handle: handle || user.email.split("@")[0] };
 }
 
 /* ── extra password ─────────────────────────────────────────────────────── */

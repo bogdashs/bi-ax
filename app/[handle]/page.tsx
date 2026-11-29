@@ -4,6 +4,7 @@ import { PublicProfile } from "@/components/public-profile";
 import { SuspendedProfile } from "@/components/suspended-profile";
 import { getDemoViewCount, getProfileByHandle } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
+import { pauseActive } from "@/lib/moderation";
 import {
   mergeProfile,
   toBiaProfile,
@@ -68,10 +69,13 @@ export default async function HandlePage({ params }: { params: Params }) {
     // mergeProfile() backfills them before anything reads `links` or `views`.
     const stored = await getProfileByHandle(clean);
     profile = stored
-      ? mergeProfile({ ...stored.profile, views: stored.views })
+      ? mergeProfile({
+          ...stored.profile,
+          views: stored.views + stored.viewsBonus,
+        })
       : null;
     banned = Boolean(stored?.bannedAt);
-    suspended = Boolean(stored?.suspendedAt);
+    suspended = stored ? pauseActive(stored) : false;
   } catch (error) {
     // A database outage should render "still free", not a stack trace.
     console.error("[profile] lookup failed", error);

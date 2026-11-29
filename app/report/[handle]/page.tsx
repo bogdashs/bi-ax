@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTr } from "@/lib/i18n-server";
 import { getProfileOwner } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
+import { pauseActive } from "@/lib/moderation";
 import {
   ABUSE_EMAIL,
   REPORT_DETAILS_MAX,
@@ -91,15 +92,16 @@ export default async function ReportPage({
   }
 
   const owner = await getProfileOwner(clean).catch(() => null);
+  const ownerPaused = owner ? pauseActive(owner) : false;
 
-  if (!owner || owner.bannedAt || owner.suspendedAt) {
+  if (!owner || owner.bannedAt || ownerPaused) {
     return (
       <Shell>
         <h1 className="mt-10 font-display text-[34px] font-semibold leading-[0.95] tracking-[-0.03em]">
           {t("can't report this")}
         </h1>
         <p className="mt-4 text-[14px] leading-relaxed text-muted">
-          {owner?.bannedAt || owner?.suspendedAt
+          {owner?.bannedAt || ownerPaused
             ? t("this page is already unavailable.")
             : t("this page doesn't exist (anymore).")}
         </p>

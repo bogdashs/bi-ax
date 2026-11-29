@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Editor } from "@/components/editor";
-import { isAdminEmail } from "@/lib/auth/admin";
+import { getModeratorUser, isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   getAliasesForUser,
@@ -8,6 +8,7 @@ import {
   getProfileForUser,
 } from "@/lib/db/queries";
 import { getTr } from "@/lib/i18n-server";
+import { pauseActive } from "@/lib/moderation";
 import { ABUSE_EMAIL } from "@/lib/reports";
 
 export const metadata = { title: "editor" };
@@ -29,6 +30,7 @@ export default async function DashboardPage() {
     banReason: null as string | null,
     suspendedAt: null as Date | null,
     suspendReason: null as string | null,
+    suspendUntil: null as Date | null,
   };
 
   try {
@@ -43,6 +45,10 @@ export default async function DashboardPage() {
   } catch (error) {
     console.error("[dashboard] alias load failed", error);
   }
+
+  const admin = isAdminEmail(user.email);
+  const moderator = Boolean(await getModeratorUser());
+  const paused = !ban.bannedAt && pauseActive(ban);
 
   return (
     <>
@@ -71,7 +77,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {!ban.bannedAt && ban.suspendedAt && (
+      {paused && (
         <div className="mx-auto w-full max-w-[1280px] px-5 pt-4">
           <div className="rounded-[16px] border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-[12.5px] leading-relaxed text-ink/85">
             <p className="font-semibold">{t("your public page is paused.")}</p>
@@ -79,7 +85,9 @@ export default async function DashboardPage() {
               {ban.suspendReason
                 ? `${t("reason:")} ${ban.suspendReason}`
                 : t("it is hidden from visitors for now.")}{" "}
-              {t("everything you saved is still here.")}
+              {ban.suspendUntil
+                ? t("a moderator paused it for a day — it comes back on its own.")
+                : t("everything you saved is still here.")}
             </p>
           </div>
         </div>
@@ -88,7 +96,8 @@ export default async function DashboardPage() {
         mode="account"
         initialProfile={profile}
         initialAliases={aliases}
-        admin={isAdminEmail(user.email)}
+        admin={admin}
+        moderator={moderator}
       />
     </>
   );

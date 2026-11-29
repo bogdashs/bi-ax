@@ -1,10 +1,13 @@
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { BiaProfile } from "@/lib/profile";
+import type { ModerationSnapshot } from "@/lib/moderation";
 import { MAX_HANDLES } from "@/lib/username";
 import { db } from "./client";
 import {
+  banRequests,
   demoViews,
   emailCodes,
+  moderationLog,
   profileHandles,
   profiles,
   profileViews,
@@ -211,9 +214,13 @@ export type ProfileLookup = {
   /** Lighter than a ban: hidden temporarily, still counted as an account. */
   suspendedAt: Date | null;
   suspendReason: string | null;
+  /** Null = indefinite admin pause. */
+  suspendUntil: Date | null;
   /** Owner and the authoritative server-side view counter. */
   userId: string;
   views: number;
+  /** Perk added by a moderator; display only, never part of `views`. */
+  viewsBonus: number;
 };
 
 export async function getProfileByHandle(
@@ -224,10 +231,12 @@ export async function getProfileByHandle(
       userId: profiles.userId,
       data: profiles.data,
       views: profiles.views,
+      viewsBonus: profiles.viewsBonus,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
       suspendedAt: profiles.suspendedAt,
       suspendReason: profiles.suspendReason,
+      suspendUntil: profiles.suspendUntil,
     })
     .from(profiles)
     .where(eq(profiles.handle, handle))
@@ -241,10 +250,12 @@ export async function getProfileByHandle(
           userId: profiles.userId,
           data: profiles.data,
           views: profiles.views,
+          viewsBonus: profiles.viewsBonus,
           bannedAt: profiles.bannedAt,
           banReason: profiles.banReason,
           suspendedAt: profiles.suspendedAt,
           suspendReason: profiles.suspendReason,
+          suspendUntil: profiles.suspendUntil,
         })
         .from(profileHandles)
         .innerJoin(profiles, eq(profiles.userId, profileHandles.userId))
@@ -260,8 +271,10 @@ export async function getProfileByHandle(
     banReason: row.banReason,
     suspendedAt: row.suspendedAt,
     suspendReason: row.suspendReason,
+    suspendUntil: row.suspendUntil,
     userId: row.userId,
     views: row.views,
+    viewsBonus: row.viewsBonus,
   };
 }
 
@@ -269,13 +282,17 @@ export async function getProfileForUser(
   userId: string,
 ): Promise<BiaProfile | null> {
   const rows = await db()
-    .select({ data: profiles.data, views: profiles.views })
+    .select({
+      data: profiles.data,
+      views: profiles.views,
+      viewsBonus: profiles.viewsBonus,
+    })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
   const row = rows[0];
-  return row ? { ...row.data, views: row.views } : null;
+  return row ? { ...row.data, views: row.views + row.viewsBonus } : null;
 }
 
 /** Cheap header lookup: just the public handle for a signed-in account. */
@@ -366,12 +383,13 @@ export async function removeHandleForUser(
 /** Authoritative public counter (the jsonb `views` field is legacy). */
 export async function getProfileViewCount(userId: string): Promise<number> {
   const rows = await db()
-    .select({ views: profiles.views })
+    .select({ views: profiles.views, viewsBonus: profiles.viewsBonus })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
-  return rows[0]?.views ?? 0;
+  const row = rows[0];
+  return row ? row.views + row.viewsBonus : 0;
 }
 
 export type PublicStats = {
@@ -419,20 +437,22 @@ export async function recordProfileView(input: {
 
     if (!inserted.length) {
       const rows = await tx
-        .select({ views: profiles.views })
+        .select({ views: profiles.views, viewsBonus: profiles.viewsBonus })
         .from(profiles)
         .where(eq(profiles.userId, input.userId))
         .limit(1);
-      return rows[0]?.views ?? 0;
+      const row = rows[0];
+      return row ? row.views + row.viewsBonus : 0;
     }
 
     const rows = await tx
       .update(profiles)
       .set({ views: sql`${profiles.views} + 1` })
       .where(eq(profiles.userId, input.userId))
-      .returning({ views: profiles.views });
+      .returning({ views: profiles.views, viewsBonus: profiles.viewsBonus });
 
-    return rows[0]?.views ?? 0;
+    const row = rows[0];
+    return row ? row.views + row.viewsBonus : 0;
   });
 }
 
@@ -589,6 +609,7 @@ export type ProfileBan = {
   banReason: string | null;
   suspendedAt: Date | null;
   suspendReason: string | null;
+  suspendUntil: Date | null;
 };
 
 export async function getProfileBanForUser(
@@ -600,6 +621,7 @@ export async function getProfileBanForUser(
       banReason: profiles.banReason,
       suspendedAt: profiles.suspendedAt,
       suspendReason: profiles.suspendReason,
+      suspendUntil: profiles.suspendUntil,
     })
     .from(profiles)
     .where(eq(profiles.userId, userId))
@@ -611,6 +633,7 @@ export async function getProfileBanForUser(
       banReason: null,
       suspendedAt: null,
       suspendReason: null,
+      suspendUntil: null,
     }
   );
 }
@@ -623,6 +646,8 @@ export async function getProfileOwner(
   handle: string;
   bannedAt: Date | null;
   suspendedAt: Date | null;
+  suspendReason: string | null;
+  suspendUntil: Date | null;
 } | null> {
   const primary = await db()
     .select({
@@ -630,6 +655,8 @@ export async function getProfileOwner(
       handle: profiles.handle,
       bannedAt: profiles.bannedAt,
       suspendedAt: profiles.suspendedAt,
+      suspendReason: profiles.suspendReason,
+      suspendUntil: profiles.suspendUntil,
     })
     .from(profiles)
     .where(eq(profiles.handle, handle))
@@ -643,6 +670,8 @@ export async function getProfileOwner(
       handle: profiles.handle,
       bannedAt: profiles.bannedAt,
       suspendedAt: profiles.suspendedAt,
+      suspendReason: profiles.suspendReason,
+      suspendUntil: profiles.suspendUntil,
     })
     .from(profileHandles)
     .innerJoin(profiles, eq(profiles.userId, profileHandles.userId))
@@ -653,13 +682,16 @@ export async function getProfileOwner(
 }
 
 /** Media route guard: hidden pages must not serve their uploads publicly. */
-export async function getProfileModerationByUser(
-  userId: string,
-): Promise<{ bannedAt: Date | null; suspendedAt: Date | null } | null> {
+export async function getProfileModerationByUser(userId: string): Promise<{
+  bannedAt: Date | null;
+  suspendedAt: Date | null;
+  suspendUntil: Date | null;
+} | null> {
   const rows = await db()
     .select({
       bannedAt: profiles.bannedAt,
       suspendedAt: profiles.suspendedAt,
+      suspendUntil: profiles.suspendUntil,
     })
     .from(profiles)
     .where(eq(profiles.userId, userId))
@@ -682,10 +714,15 @@ export type AdminProfile = {
   userId: string;
   handle: string;
   email: string;
+  /** "user" | "moderator"; admins are env-based and also show as user here. */
+  role: string;
   bannedAt: Date | null;
   banReason: string | null;
   suspendedAt: Date | null;
   suspendReason: string | null;
+  suspendUntil: Date | null;
+  views: number;
+  viewsBonus: number;
   /** JSON payload, needed for the admin-granted badges. */
   data: BiaProfile;
   updatedAt: Date;
@@ -697,10 +734,14 @@ export async function listProfilesForAdmin(): Promise<AdminProfile[]> {
       userId: profiles.userId,
       handle: profiles.handle,
       email: users.email,
+      role: users.role,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
       suspendedAt: profiles.suspendedAt,
       suspendReason: profiles.suspendReason,
+      suspendUntil: profiles.suspendUntil,
+      views: profiles.views,
+      viewsBonus: profiles.viewsBonus,
       data: profiles.data,
       updatedAt: profiles.updatedAt,
     })
@@ -716,10 +757,19 @@ export type AdminReport = {
   details: string;
   status: string;
   createdAt: Date;
+  resolvedAt: Date | null;
+  resolvedByHandle: string | null;
 };
 
-export async function listOpenReports(): Promise<AdminReport[]> {
-  return db()
+/**
+ * The admin panel groups reports by page, so the query returns every row in
+ * the requested state and the page does the grouping. Volumes are tiny.
+ */
+export async function listReports(
+  status: "open" | "resolved" | "dismissed" | "all" = "open",
+  limit = 300,
+): Promise<AdminReport[]> {
+  const rows = await db()
     .select({
       id: reports.id,
       handle: reports.handle,
@@ -727,20 +777,63 @@ export async function listOpenReports(): Promise<AdminReport[]> {
       details: reports.details,
       status: reports.status,
       createdAt: reports.createdAt,
+      resolvedAt: reports.resolvedAt,
+      resolvedByHandle: profiles.handle,
     })
     .from(reports)
-    .where(eq(reports.status, "open"))
-    .orderBy(desc(reports.createdAt));
+    .leftJoin(profiles, eq(profiles.userId, reports.resolvedBy))
+    .where(status === "all" ? undefined : eq(reports.status, status))
+    .orderBy(desc(reports.createdAt))
+    .limit(limit);
+
+  return rows;
+}
+
+export type ModerationActor = { id: string; handle: string };
+
+/**
+ * Append-only trail. Admin-written events start acknowledged (nobody needs to
+ * tell the admin about their own click); moderator events land in the inbox.
+ */
+export async function logModeration(input: {
+  actor: ModerationActor;
+  action: string;
+  targetUserId?: string | null;
+  targetHandle?: string;
+  reason?: string;
+  snapshot?: ModerationSnapshot | null;
+  suspendedUntil?: Date | null;
+  acknowledged?: boolean;
+}): Promise<void> {
+  try {
+    await db()
+      .insert(moderationLog)
+      .values({
+        actorUserId: input.actor.id,
+        actorHandle: input.actor.handle,
+        action: input.action,
+        targetUserId: input.targetUserId ?? null,
+        targetHandle: input.targetHandle ?? "",
+        reason: input.reason ?? "",
+        snapshot: input.snapshot ?? null,
+        suspendedUntil: input.suspendedUntil ?? null,
+        acknowledgedAt: input.acknowledged ? new Date() : null,
+      });
+  } catch (error) {
+    // A missing log line must never undo the moderation action itself.
+    console.error("[moderation] log write failed", error);
+  }
 }
 
 /**
- * Bans a page by handle and closes its open reports in the same transaction.
- * The account keeps working, the public page stops rendering and its uploads
- * stop being served to visitors.
+ * Bans a page by user id and closes its open reports and block requests in the
+ * same transaction. The account keeps working, the public page stops
+ * rendering and its uploads stop being served to visitors.
  */
-export async function banProfileByHandle(
-  handle: string,
+export async function banProfileByUser(
+  userId: string,
   reason: string,
+  actor: ModerationActor,
 ): Promise<boolean> {
   return db().transaction(async (tx) => {
     const rows = await tx
@@ -751,54 +844,632 @@ export async function banProfileByHandle(
         // A ban supersedes a pause; keeping both would make the UI ambiguous.
         suspendedAt: null,
         suspendReason: null,
+        suspendUntil: null,
+        suspendedBy: null,
       })
-      .where(eq(profiles.handle, handle))
-      .returning({ userId: profiles.userId });
+      .where(eq(profiles.userId, userId))
+      .returning({ handle: profiles.handle });
 
-    if (!rows.length) return false;
+    const target = rows[0];
+    if (!target) return false;
 
     await tx
       .update(reports)
-      .set({ status: "resolved" })
-      .where(and(eq(reports.handle, handle), eq(reports.status, "open")));
+      .set({
+        status: "resolved",
+        resolvedAt: new Date(),
+        resolvedBy: actor.id,
+      })
+      .where(
+        and(
+          eq(reports.profileUserId, userId),
+          eq(reports.status, "open"),
+        ),
+      );
+
+    await tx
+      .update(banRequests)
+      .set({
+        status: "approved",
+        resolvedAt: new Date(),
+        resolvedBy: actor.id,
+      })
+      .where(
+        and(
+          eq(banRequests.profileUserId, userId),
+          eq(banRequests.status, "open"),
+        ),
+      );
+
+    await tx.insert(moderationLog).values({
+      actorUserId: actor.id,
+      actorHandle: actor.handle,
+      action: "ban",
+      targetUserId: userId,
+      targetHandle: target.handle,
+      reason,
+      acknowledgedAt: new Date(),
+    });
 
     return true;
   });
 }
 
-export async function unbanProfileByHandle(handle: string): Promise<boolean> {
+/** Admin entry point; resolves aliases before banning the page itself. */
+export async function banProfileByHandle(
+  handle: string,
+  reason: string,
+  actor: ModerationActor,
+): Promise<boolean> {
+  const owner = await getProfileOwner(handle);
+  if (!owner) return false;
+  return banProfileByUser(owner.userId, reason, actor);
+}
+
+export async function unbanProfileByHandle(
+  handle: string,
+  actor: ModerationActor,
+): Promise<boolean> {
   const rows = await db()
     .update(profiles)
     .set({ bannedAt: null, banReason: null })
     .where(eq(profiles.handle, handle))
-    .returning({ userId: profiles.userId });
+    .returning({ userId: profiles.userId, handle: profiles.handle });
+
+  const target = rows[0];
+  if (!target) return false;
+
+  await logModeration({
+    actor,
+    action: "unban",
+    targetUserId: target.userId,
+    targetHandle: target.handle,
+    acknowledged: true,
+  });
+
+  return true;
+}
+
+/**
+ * Applies a pause. `until === null` is an indefinite admin pause; a date is a
+ * moderator pause that stops applying on its own.
+ */
+export async function pauseProfile(input: {
+  userId: string;
+  handle: string;
+  reason: string;
+  until: Date | null;
+  actor: ModerationActor;
+  snapshot?: ModerationSnapshot | null;
+  acknowledged?: boolean;
+}): Promise<boolean> {
+  return db().transaction(async (tx) => {
+    const rows = await tx
+      .update(profiles)
+      .set({
+        suspendedAt: new Date(),
+        suspendReason: input.reason || null,
+        suspendUntil: input.until,
+        suspendedBy: input.actor.id,
+      })
+      .where(eq(profiles.userId, input.userId))
+      .returning({ handle: profiles.handle });
+
+    const target = rows[0];
+    if (!target) return false;
+
+    await tx.insert(moderationLog).values({
+      actorUserId: input.actor.id,
+      actorHandle: input.actor.handle,
+      action: "pause",
+      targetUserId: input.userId,
+      targetHandle: target.handle,
+      reason: input.reason || "",
+      snapshot: input.snapshot ?? null,
+      suspendedUntil: input.until,
+      acknowledgedAt: input.acknowledged ? new Date() : null,
+    });
+
+    return true;
+  });
+}
+
+export async function unpauseProfile(input: {
+  userId: string;
+  actor: ModerationActor;
+  acknowledged?: boolean;
+}): Promise<boolean> {
+  return db().transaction(async (tx) => {
+    const rows = await tx
+      .update(profiles)
+      .set({
+        suspendedAt: null,
+        suspendReason: null,
+        suspendUntil: null,
+        suspendedBy: null,
+      })
+      .where(eq(profiles.userId, input.userId))
+      .returning({ handle: profiles.handle });
+
+    const target = rows[0];
+    if (!target) return false;
+
+    await tx.insert(moderationLog).values({
+      actorUserId: input.actor.id,
+      actorHandle: input.actor.handle,
+      action: "unpause",
+      targetUserId: input.userId,
+      targetHandle: target.handle,
+      acknowledgedAt: input.acknowledged ? new Date() : null,
+    });
+
+    return true;
+  });
+}
+
+/** Drops an expired pause once the admin has seen the reminder. */
+export async function clearPause(userId: string): Promise<void> {
+  await db()
+    .update(profiles)
+    .set({
+      suspendedAt: null,
+      suspendReason: null,
+      suspendUntil: null,
+      suspendedBy: null,
+    })
+    .where(eq(profiles.userId, userId));
+}
+
+/** True when this page was paused by anyone within the repeat window. */
+export async function wasPausedRecently(
+  userId: string,
+  windowMs: number,
+): Promise<boolean> {
+  const rows = await db()
+    .select({ id: moderationLog.id })
+    .from(moderationLog)
+    .where(
+      and(
+        eq(moderationLog.targetUserId, userId),
+        eq(moderationLog.action, "pause"),
+        gt(moderationLog.createdAt, new Date(Date.now() - windowMs)),
+      ),
+    )
+    .limit(1);
 
   return rows.length > 0;
 }
 
-export async function suspendProfileByHandle(
-  handle: string,
-  reason: string,
-): Promise<boolean> {
-  const rows = await db()
-    .update(profiles)
-    .set({ suspendedAt: new Date(), suspendReason: reason || null })
-    .where(eq(profiles.handle, handle))
-    .returning({ userId: profiles.userId });
+/* ── block requests (moderator → admin) ─────────────────────────────────── */
 
-  return rows.length > 0;
+export async function requestBan(input: {
+  userId: string;
+  handle: string;
+  reason: string;
+  actor: ModerationActor;
+}): Promise<"created" | "exists"> {
+  const inserted = await db()
+    .insert(banRequests)
+    .values({
+      profileUserId: input.userId,
+      handle: input.handle,
+      requestedBy: input.actor.id,
+      reason: input.reason,
+    })
+    .onConflictDoNothing()
+    .returning({ id: banRequests.id });
+
+  if (!inserted.length) return "exists";
+
+  await logModeration({
+    actor: input.actor,
+    action: "ban_request",
+    targetUserId: input.userId,
+    targetHandle: input.handle,
+    reason: input.reason,
+  });
+
+  return "created";
 }
 
-export async function unsuspendProfileByHandle(
+export type AdminBanRequest = {
+  id: string;
+  profileUserId: string | null;
+  handle: string;
+  reason: string;
+  status: string;
+  createdAt: Date;
+  requestedByHandle: string | null;
+  resolvedAt: Date | null;
+};
+
+export async function listOpenBanRequests(): Promise<AdminBanRequest[]> {
+  return db()
+    .select({
+      id: banRequests.id,
+      profileUserId: banRequests.profileUserId,
+      handle: banRequests.handle,
+      reason: banRequests.reason,
+      status: banRequests.status,
+      createdAt: banRequests.createdAt,
+      requestedByHandle: profiles.handle,
+      resolvedAt: banRequests.resolvedAt,
+    })
+    .from(banRequests)
+    .leftJoin(profiles, eq(profiles.userId, banRequests.requestedBy))
+    .where(eq(banRequests.status, "open"))
+    .orderBy(desc(banRequests.createdAt));
+}
+
+export async function listBanRequestsForUser(
+  userId: string,
+): Promise<AdminBanRequest[]> {
+  return db()
+    .select({
+      id: banRequests.id,
+      profileUserId: banRequests.profileUserId,
+      handle: banRequests.handle,
+      reason: banRequests.reason,
+      status: banRequests.status,
+      createdAt: banRequests.createdAt,
+      requestedByHandle: profiles.handle,
+      resolvedAt: banRequests.resolvedAt,
+    })
+    .from(banRequests)
+    .leftJoin(profiles, eq(profiles.userId, banRequests.requestedBy))
+    .where(eq(banRequests.requestedBy, userId))
+    .orderBy(desc(banRequests.createdAt))
+    .limit(20);
+}
+
+/** Approves a request by banning its page; the ban closes the request too. */
+export async function approveBanRequest(
+  id: string,
+  actor: ModerationActor,
+): Promise<boolean> {
+  const rows = await db()
+    .select({
+      profileUserId: banRequests.profileUserId,
+      handle: banRequests.handle,
+      reason: banRequests.reason,
+    })
+    .from(banRequests)
+    .where(and(eq(banRequests.id, id), eq(banRequests.status, "open")))
+    .limit(1);
+
+  const request = rows[0];
+  if (!request?.profileUserId) return false;
+
+  const banned = await banProfileByUser(
+    request.profileUserId,
+    request.reason,
+    actor,
+  );
+  if (!banned) return false;
+
+  await logModeration({
+    actor,
+    action: "ban_approved",
+    targetUserId: request.profileUserId,
+    targetHandle: request.handle,
+    reason: request.reason,
+    acknowledged: true,
+  });
+
+  return true;
+}
+
+export async function rejectBanRequest(
+  id: string,
+  actor: ModerationActor,
+): Promise<boolean> {
+  const rows = await db()
+    .update(banRequests)
+    .set({
+      status: "rejected",
+      resolvedAt: new Date(),
+      resolvedBy: actor.id,
+    })
+    .where(and(eq(banRequests.id, id), eq(banRequests.status, "open")))
+    .returning({
+      profileUserId: banRequests.profileUserId,
+      handle: banRequests.handle,
+      reason: banRequests.reason,
+    });
+
+  const request = rows[0];
+  if (!request) return false;
+
+  await logModeration({
+    actor,
+    action: "ban_rejected",
+    targetUserId: request.profileUserId,
+    targetHandle: request.handle,
+    reason: request.reason,
+    acknowledged: true,
+  });
+
+  return true;
+}
+
+/* ── the +15 views perk ─────────────────────────────────────────────────── */
+
+/** One-time only: the update matches while the bonus is still zero. */
+export async function grantViewsBonus(
+  userId: string,
+  amount: number,
+  actor: ModerationActor,
+): Promise<"ok" | "already"> {
+  const rows = await db()
+    .update(profiles)
+    .set({ viewsBonus: amount })
+    .where(and(eq(profiles.userId, userId), eq(profiles.viewsBonus, 0)))
+    .returning({ handle: profiles.handle });
+
+  const target = rows[0];
+  if (!target) return "already";
+
+  await logModeration({
+    actor,
+    action: "views_bonus",
+    targetUserId: userId,
+    targetHandle: target.handle,
+    reason: `+${amount}`,
+  });
+
+  return "ok";
+}
+
+export async function resetViewsBonusByHandle(
   handle: string,
+  actor: ModerationActor,
 ): Promise<boolean> {
   const rows = await db()
     .update(profiles)
-    .set({ suspendedAt: null, suspendReason: null })
+    .set({ viewsBonus: 0 })
     .where(eq(profiles.handle, handle))
     .returning({ userId: profiles.userId });
 
-  return rows.length > 0;
+  const target = rows[0];
+  if (!target) return false;
+
+  await logModeration({
+    actor,
+    action: "views_bonus_reset",
+    targetUserId: target.userId,
+    targetHandle: handle,
+    acknowledged: true,
+  });
+
+  return true;
+}
+
+/* ── moderator role ─────────────────────────────────────────────────────── */
+
+export async function getUserRole(userId: string): Promise<string> {
+  const rows = await db()
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  return rows[0]?.role ?? "user";
+}
+
+export async function setUserRole(
+  userId: string,
+  role: "user" | "moderator",
+): Promise<void> {
+  await db().update(users).set({ role }).where(eq(users.id, userId));
+}
+
+export async function listModerators(): Promise<
+  { userId: string; handle: string; email: string }[]
+> {
+  return db()
+    .select({
+      userId: users.id,
+      handle: profiles.handle,
+      email: users.email,
+    })
+    .from(users)
+    .innerJoin(profiles, eq(profiles.userId, users.id))
+    .where(eq(users.role, "moderator"))
+    .orderBy(users.email);
+}
+
+/** Admin action helper: a handle resolves to the account that owns it. */
+export async function getAccountByHandle(
+  handle: string,
+): Promise<{ userId: string; handle: string; email: string } | null> {
+  const rows = await db()
+    .select({
+      userId: profiles.userId,
+      handle: profiles.handle,
+      email: users.email,
+    })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(eq(profiles.handle, handle))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+
+/* ── the admin feed ─────────────────────────────────────────────────────── */
+
+export type ModerationLogEntry = {
+  id: string;
+  actorHandle: string;
+  action: string;
+  targetUserId: string | null;
+  targetHandle: string;
+  reason: string;
+  snapshot: ModerationSnapshot | null;
+  suspendedUntil: Date | null;
+  acknowledgedAt: Date | null;
+  createdAt: Date;
+};
+
+export async function listModerationLog(
+  limit = 60,
+): Promise<ModerationLogEntry[]> {
+  return db()
+    .select({
+      id: moderationLog.id,
+      actorHandle: moderationLog.actorHandle,
+      action: moderationLog.action,
+      targetUserId: moderationLog.targetUserId,
+      targetHandle: moderationLog.targetHandle,
+      reason: moderationLog.reason,
+      snapshot: moderationLog.snapshot,
+      suspendedUntil: moderationLog.suspendedUntil,
+      acknowledgedAt: moderationLog.acknowledgedAt,
+      createdAt: moderationLog.createdAt,
+    })
+    .from(moderationLog)
+    .orderBy(desc(moderationLog.createdAt))
+    .limit(limit);
+}
+
+export async function listUnacknowledgedModerationLog(
+  limit = 40,
+): Promise<ModerationLogEntry[]> {
+  return db()
+    .select({
+      id: moderationLog.id,
+      actorHandle: moderationLog.actorHandle,
+      action: moderationLog.action,
+      targetUserId: moderationLog.targetUserId,
+      targetHandle: moderationLog.targetHandle,
+      reason: moderationLog.reason,
+      snapshot: moderationLog.snapshot,
+      suspendedUntil: moderationLog.suspendedUntil,
+      acknowledgedAt: moderationLog.acknowledgedAt,
+      createdAt: moderationLog.createdAt,
+    })
+    .from(moderationLog)
+    .where(isNull(moderationLog.acknowledgedAt))
+    .orderBy(desc(moderationLog.createdAt))
+    .limit(limit);
+}
+
+export async function acknowledgeModerationLog(id: string): Promise<void> {
+  await db()
+    .update(moderationLog)
+    .set({ acknowledgedAt: new Date() })
+    .where(eq(moderationLog.id, id));
+}
+
+export async function acknowledgeAllModerationLog(): Promise<void> {
+  await db()
+    .update(moderationLog)
+    .set({ acknowledgedAt: new Date() })
+    .where(isNull(moderationLog.acknowledgedAt));
+}
+
+/** Pause counts per profile, for the repeat-offender hint. */
+export async function getPauseCounts(): Promise<Record<string, number>> {
+  const rows = await db()
+    .select({
+      userId: moderationLog.targetUserId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(moderationLog)
+    .where(eq(moderationLog.action, "pause"))
+    .groupBy(moderationLog.targetUserId);
+
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.userId) out[row.userId] = Number(row.count);
+  }
+  return out;
+}
+
+/** Total report count per profile, including closed ones. */
+export async function getReportCounts(): Promise<Record<string, number>> {
+  const rows = await db()
+    .select({
+      userId: reports.profileUserId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(reports)
+    .groupBy(reports.profileUserId);
+
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.userId) out[row.userId] = Number(row.count);
+  }
+  return out;
+}
+
+/** Used by both panels: which pages already have an open block request. */
+export async function getOpenBanRequestUserIds(): Promise<Set<string>> {
+  const rows = await db()
+    .select({ userId: banRequests.profileUserId })
+    .from(banRequests)
+    .where(eq(banRequests.status, "open"));
+
+  return new Set(
+    rows.map((row) => row.userId).filter((id): id is string => Boolean(id)),
+  );
+}
+
+export async function getViewsBonusForUser(userId: string): Promise<number> {
+  const rows = await db()
+    .select({ viewsBonus: profiles.viewsBonus })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+
+  return rows[0]?.viewsBonus ?? 0;
+}
+
+/** Pages paused (by anyone) inside the repeat window. */
+export async function getRecentlyPausedUserIds(
+  windowMs: number,
+): Promise<Set<string>> {
+  const rows = await db()
+    .select({ userId: moderationLog.targetUserId })
+    .from(moderationLog)
+    .where(
+      and(
+        eq(moderationLog.action, "pause"),
+        gt(moderationLog.createdAt, new Date(Date.now() - windowMs)),
+      ),
+    )
+    .groupBy(moderationLog.targetUserId);
+
+  return new Set(
+    rows.map((row) => row.userId).filter((id): id is string => Boolean(id)),
+  );
+}
+
+/** Closes every open report for one page in a single click. */
+export async function setReportsStatusForHandle(
+  handle: string,
+  status: "resolved" | "dismissed",
+  actor: ModerationActor,
+  acknowledged = true,
+): Promise<number> {
+  const rows = await db()
+    .update(reports)
+    .set({ status, resolvedAt: new Date(), resolvedBy: actor.id })
+    .where(and(eq(reports.handle, handle), eq(reports.status, "open")))
+    .returning({ id: reports.id, profileUserId: reports.profileUserId });
+
+  if (!rows.length) return 0;
+
+  await logModeration({
+    actor,
+    action: status === "resolved" ? "report_resolved" : "report_dismissed",
+    targetUserId: rows[0].profileUserId,
+    targetHandle: handle,
+    reason: `${rows.length} report${rows.length === 1 ? "" : "s"}`,
+    acknowledged,
+  });
+
+  return rows.length;
 }
 
 /** Admin badge grants live in the profile payload; they are server-owned. */
@@ -859,6 +1530,28 @@ export async function revokeBadgeByHandle(
 export async function setReportStatus(
   id: string,
   status: "resolved" | "dismissed",
-): Promise<void> {
-  await db().update(reports).set({ status }).where(eq(reports.id, id));
+  actor: ModerationActor,
+  acknowledged = true,
+): Promise<boolean> {
+  const rows = await db()
+    .update(reports)
+    .set({ status, resolvedAt: new Date(), resolvedBy: actor.id })
+    .where(eq(reports.id, id))
+    .returning({
+      handle: reports.handle,
+      profileUserId: reports.profileUserId,
+    });
+
+  const target = rows[0];
+  if (!target) return false;
+
+  await logModeration({
+    actor,
+    action: status === "resolved" ? "report_resolved" : "report_dismissed",
+    targetUserId: target.profileUserId,
+    targetHandle: target.handle,
+    acknowledged,
+  });
+
+  return true;
 }

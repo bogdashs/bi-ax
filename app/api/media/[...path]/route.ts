@@ -1,5 +1,6 @@
 import { getSessionUser } from "@/lib/auth/session";
 import { getProfileModerationByUser } from "@/lib/db/queries";
+import { pauseActive } from "@/lib/moderation";
 import { deleteUpload, openUpload, uploadStream } from "@/lib/uploads";
 
 export const runtime = "nodejs";
@@ -60,7 +61,7 @@ export async function GET(request: Request, context: Context) {
   // owner keeps access so the editor can still preview and clear files.
   try {
     const moderation = await getProfileModerationByUser(ownerId);
-    if (moderation?.bannedAt || moderation?.suspendedAt) {
+    if (moderation?.bannedAt || (moderation && pauseActive(moderation))) {
       const user = await getSessionUser();
       if (user?.id !== ownerId) {
         return new Response("not found", { status: 404 });

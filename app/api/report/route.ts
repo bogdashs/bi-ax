@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { clientKey, rateLimit } from "@/lib/auth/rate-limit";
 import { createReport, getProfileOwner } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
+import { pauseActive } from "@/lib/moderation";
 import {
   isReportReason,
   REPORT_DETAILS_MAX,
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
   }
 
   if (!owner) return fail(404, "missing", "unknown page.");
-  if (owner.bannedAt || owner.suspendedAt) {
+  if (owner.bannedAt || pauseActive(owner)) {
     return fail(409, "banned", "this page is already unavailable.");
   }
 

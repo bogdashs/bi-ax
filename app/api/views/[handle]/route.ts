@@ -10,6 +10,7 @@ import {
   recordProfileView,
 } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
+import { pauseActive } from "@/lib/moderation";
 import { normalizeUsername } from "@/lib/username";
 
 export const dynamic = "force-dynamic";
@@ -86,7 +87,7 @@ export async function POST(
     return NextResponse.json({ views: 0 }, { status: 503 });
   }
 
-  if (!owner || owner.bannedAt || owner.suspendedAt) {
+  if (!owner || owner.bannedAt || pauseActive(owner)) {
     return NextResponse.json({ views: 0 }, { status: 404 });
   }
 

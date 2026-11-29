@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { BiaProfile } from "../profile";
+import type { ModerationSnapshot } from "../moderation";
 
 export const users = pgTable(
   "users",
@@ -24,6 +25,11 @@ export const users = pgTable(
     /** Proof of the registration consent; null for accounts made before it. */
     consentAt: timestamp("consent_at", { withTimezone: true }),
     consentVersion: text("consent_version"),
+    /**
+     * "user" or "moderator". Admins are not stored here: they come from
+     * ADMIN_EMAILS, so losing a moderator row can never lock the operator out.
+     */
+    role: text("role").notNull().default("user"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -67,12 +73,23 @@ export const profiles = pgTable(
      * deliberately not trusted for the public counter.
      */
     views: integer("views").notNull().default(0),
+    /**
+     * A one-time perk a moderator can add to their own page. Kept apart from
+     * `views` so the real counter and the landing totals stay honest.
+     */
+    viewsBonus: integer("views_bonus").notNull().default(0),
     /** Set by an admin; a banned profile renders the suspension page. */
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     banReason: text("ban_reason"),
     /** Temporarily hidden: the public page pauses, but the account stays live. */
     suspendedAt: timestamp("suspended_at", { withTimezone: true }),
     suspendReason: text("suspend_reason"),
+    /** Null = an admin paused the page indefinitely; a date = it expires by itself. */
+    suspendUntil: timestamp("suspend_until", { withTimezone: true }),
+    /** Who applied the pause (a moderator, or the admin). */
+    suspendedBy: uuid("suspended_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -211,6 +228,11 @@ export const reports = pgTable(
     details: text("details").notNull().default(""),
     /** "open" | "resolved" | "dismissed" */
     status: text("status").notNull().default("open"),
+    /** Who closed it and when; both null while it is open. */
+    resolvedBy: uuid("resolved_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -221,10 +243,83 @@ export const reports = pgTable(
   ],
 );
 
+/**
+ * A moderator cannot block a page; they file a request and the admin decides.
+ * The partial unique index guarantees at most one open request per page.
+ */
+export const banRequests = pgTable(
+  "ban_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileUserId: uuid("profile_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** Snapshot: the owner may rename before the admin gets to it. */
+    handle: text("handle").notNull(),
+    requestedBy: uuid("requested_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    reason: text("reason").notNull().default(""),
+    /** "open" | "approved" | "rejected" */
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+  },
+  (table) => [
+    index("ban_requests_status_idx").on(table.status),
+    index("ban_requests_profile_idx").on(table.profileUserId),
+    uniqueIndex("ban_requests_open_idx")
+      .on(table.profileUserId)
+      .where(sql`${table.status} = 'open'`),
+  ],
+);
+
+/**
+ * One row per moderation action, for two jobs: the admin feed ("a moderator
+ * paused @x") and the repeat-offender hint on a profile ("paused 3 times").
+ * `snapshot` is the page as it looked when the pause happened.
+ */
+export const moderationLog = pgTable(
+  "moderation_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** Kept after the account is gone, so the trail stays readable. */
+    actorHandle: text("actor_handle").notNull().default(""),
+    action: text("action").notNull(),
+    targetUserId: uuid("target_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    targetHandle: text("target_handle").notNull().default(""),
+    reason: text("reason").notNull().default(""),
+    snapshot: jsonb("snapshot").$type<ModerationSnapshot | null>(),
+    /** Set for pauses; null for admin pauses and every other action. */
+    suspendedUntil: timestamp("suspended_until", { withTimezone: true }),
+    /** Null until the admin has seen this event in the inbox. */
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("moderation_log_created_idx").on(table.createdAt),
+    index("moderation_log_target_idx").on(table.targetUserId),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
 export type ProfileHandleRow = typeof profileHandles.$inferSelect;
 export type ReportRow = typeof reports.$inferSelect;
+export type BanRequestRow = typeof banRequests.$inferSelect;
+export type ModerationLogRow = typeof moderationLog.$inferSelect;
 export type EmailCodeRow = typeof emailCodes.$inferSelect;
 export type ProfileViewRow = typeof profileViews.$inferSelect;
 export type DemoViewRow = typeof demoViews.$inferSelect;
