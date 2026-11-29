@@ -22,17 +22,20 @@ import {
   getAccountByHandle,
   getProfileOwner,
   grantBadgeByHandle,
+  grantTeamTagByHandle,
   logModeration,
   pauseProfile,
   rejectBanRequest,
-  resetViewsBonusByHandle,
+  resetHandleBonusByHandle,
   revokeBadgeByHandle,
+  revokeTeamTagByHandle,
   setReportsStatusForHandle,
   setUserRole,
   unbanProfileByHandle,
   unpauseProfile,
 } from "@/lib/db/queries";
 import { BADGES } from "@/lib/badges";
+import { TEAM_TAG_RE } from "@/lib/profile";
 import { getTr } from "@/lib/i18n-server";
 
 const HANDLE_RE = /^[a-z0-9-]{3,20}$/;
@@ -166,6 +169,34 @@ export async function unsuspendAction(formData: FormData): Promise<void> {
   refresh(handle);
 }
 
+export async function grantTeamTagAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  const tag = String(formData.get("tag") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!HANDLE_RE.test(handle)) return;
+  if (!TEAM_TAG_RE.test(tag)) return;
+
+  await grantTeamTagByHandle(handle, tag);
+  refresh(handle);
+}
+
+export async function revokeTeamTagAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const handle = handleFrom(formData);
+  const tag = String(formData.get("tag") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!HANDLE_RE.test(handle)) return;
+  if (!TEAM_TAG_RE.test(tag)) return;
+
+  await revokeTeamTagByHandle(handle, tag);
+  refresh(handle);
+}
+
 export async function grantBadgeAction(formData: FormData): Promise<void> {
   await requireAdmin();
 
@@ -283,7 +314,7 @@ export async function rejectBanRequestAction(
   revalidatePath("/mod");
 }
 
-export async function resetViewsBonusAction(
+export async function resetHandleBonusAction(
   formData: FormData,
 ): Promise<void> {
   const admin = await requireAdmin();
@@ -291,7 +322,7 @@ export async function resetViewsBonusAction(
   const handle = handleFrom(formData);
   if (!HANDLE_RE.test(handle)) return;
 
-  await resetViewsBonusByHandle(handle, await moderationActor(admin));
+  await resetHandleBonusByHandle(handle, await moderationActor(admin));
   refresh(handle);
 }
 

@@ -74,10 +74,11 @@ export const profiles = pgTable(
      */
     views: integer("views").notNull().default(0),
     /**
-     * A one-time perk a curator can add to their own page. Kept apart from
-     * `views` so the real counter and the landing totals stay honest.
+     * Extra address slots a curator can take for their own page. The column
+     * keeps its legacy `views_bonus` name so the perk swap needs no migration;
+     * it is never added to the real view counter any more.
      */
-    viewsBonus: integer("views_bonus").notNull().default(0),
+    handleBonus: integer("views_bonus").notNull().default(0),
     /** Set by an admin; a banned profile renders the suspension page. */
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     banReason: text("ban_reason"),
@@ -260,7 +261,7 @@ export const banRequests = pgTable(
       onDelete: "set null",
     }),
     reason: text("reason").notNull().default(""),
-    /** "open" | "approved" | "rejected" */
+    /** "open" | "approved" | "rejected" | "unbanned" */
     status: text("status").notNull().default("open"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

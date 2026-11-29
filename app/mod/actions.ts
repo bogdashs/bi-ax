@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/auth/rate-limit";
 import {
   getProfileByHandle,
   getProfileOwner,
-  grantViewsBonus,
+  grantHandleBonus,
   logModeration,
   pauseProfile,
   requestBan,
@@ -19,7 +19,7 @@ import {
   MOD_ACTIONS_PER_HOUR,
   MOD_PAUSE_MS,
   MOD_REPEAT_WINDOW_MS,
-  MOD_VIEWS_BONUS,
+  MOD_HANDLE_BONUS,
   pauseActive,
   type ModerationSnapshot,
 } from "@/lib/moderation";
@@ -205,12 +205,12 @@ export async function modReportStatusAction(formData: FormData): Promise<void> {
   back(status === "resolved" ? "report-handled" : "report-dismissed");
 }
 
-/** One-time perk. The real counter is untouched. */
-export async function modViewsBonusAction(): Promise<void> {
+/** One-time perk: extra address slots, not views. */
+export async function modHandleBonusAction(): Promise<void> {
   const mod = await requireCurator();
   const actor = await moderationActor(mod);
 
-  const result = await grantViewsBonus(mod.id, MOD_VIEWS_BONUS, actor);
+  const result = await grantHandleBonus(mod.id, MOD_HANDLE_BONUS, actor);
   refresh(actor.handle);
   back(result === "ok" ? "bonus" : "bonus-taken");
 }

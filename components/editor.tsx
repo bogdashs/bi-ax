@@ -79,6 +79,7 @@ import {
   CURSOR_TRAILS,
   DEFAULT_PROFILE,
   ENTER_EFFECTS,
+  hasTeamTag,
   ICON_OPTIONS,
   LAYOUTS,
   LINK_STYLES,
@@ -467,14 +468,17 @@ export function Editor({
   mode = "account",
   initialProfile,
   initialAliases = [],
+  handleLimit = MAX_HANDLES,
   admin = false,
   curator = false,
 }: {
   /** "account" persists to Postgres; "demo" is legacy and no longer routed. */
   mode?: "account" | "demo";
   initialProfile?: BiaProfile | null;
-  /** Extra handles already claimed by the account (max MAX_HANDLES total). */
+  /** Extra handles already claimed by the account. */
   initialAliases?: string[];
+  /** Base limit plus the curator perk, computed on the server. */
+  handleLimit?: number;
   /** Shows the moderation link in the header. */
   admin?: boolean;
   /** Shows the /mod link for a stored curator role. */
@@ -1361,7 +1365,7 @@ export function Editor({
     { handle: profile.handle, primary: true },
     ...aliases.map((handle) => ({ handle, primary: false })),
   ].filter((item) => Boolean(item.handle));
-  const canAddAlias = addresses.length < MAX_HANDLES;
+  const canAddAlias = addresses.length < handleLimit;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
@@ -1810,7 +1814,8 @@ export function Editor({
                             </p>
                             <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
                               {t(
-                                "claim up to three usernames — every one opens the same page.",
+                                "claim up to {max} usernames — every one opens the same page.",
+                                { max: handleLimit },
                               )}
                             </p>
                             <p className="mt-0.5 text-[11.5px] leading-relaxed text-faint/80">
@@ -1820,7 +1825,7 @@ export function Editor({
                             </p>
                           </div>
                           <span className="rounded-full border border-line bg-ink/5 px-2.5 py-1 font-mono text-[10.5px] text-faint">
-                            {addresses.length}/{MAX_HANDLES}
+                            {addresses.length}/{handleLimit}
                           </span>
                         </div>
 
@@ -1978,7 +1983,8 @@ export function Editor({
                         ) : (
                           <p className="mt-3 text-[12px] text-faint">
                             {t(
-                              "three addresses is the limit — remove one to free a slot.",
+                              "you have used all {max} address slots — remove one to free a slot.",
+                              { max: handleLimit },
                             )}
                           </p>
                         )}
@@ -3617,6 +3623,22 @@ export function Editor({
                         disabled={!profile.showBadges}
                         onChange={(value) => patch("badgeLabels", value)}
                       />
+                      <Switch
+                        label="blue check"
+                        hint={
+                          hasTeamTag(profile)
+                            ? "next to your name — hover says you are an official representative"
+                            : "the bi.ax team grants this tag"
+                        }
+                        checked={profile.showVerified && hasTeamTag(profile)}
+                        disabled={!hasTeamTag(profile)}
+                        onChange={(value) => patch("showVerified", value)}
+                      />
+                      {hasTeamTag(profile) && (
+                        <p className="-mt-1 px-4 font-mono text-[11px] text-faint">
+                          {t("team tags")}: {profile.teamTags.join(" · ")}
+                        </p>
+                      )}
                       <Switch
                         label="stats row"
                         checked={profile.showStats}

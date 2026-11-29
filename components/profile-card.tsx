@@ -10,9 +10,11 @@ import { useTr } from "@/components/locale-provider";
 import { Player } from "@/components/player";
 import { useCustomFont } from "@/components/use-custom-font";
 import { useMediaSrc } from "@/components/use-media-src";
+import { VerifiedCheck } from "@/components/verified-check";
 import {
   addressText,
   formatViews,
+  hasTeamTag,
   LAYOUTS,
   type AddressStyle,
   type BiaProfile,
@@ -150,18 +152,27 @@ function ProfileName({
   className?: string;
   size?: keyof typeof NAME_SIZE;
 }) {
+  const t = useTr();
   const effectClass =
     profile.nameEffect === "plain"
       ? ""
       : NAME_EFFECT_CLASS[profile.nameEffect];
   const scale = clamp(profile.nameScale || 1, 0.8, 1.4);
+  const fontSize = Math.round(NAME_SIZE[size] * scale);
+  const verified = profile.showVerified && hasTeamTag(profile);
 
   return (
     <h1
-      className={`truncate font-semibold leading-none tracking-[-0.02em] ${effectClass} ${className}`}
-      style={{ fontSize: Math.round(NAME_SIZE[size] * scale) }}
+      className={`flex min-w-0 max-w-full items-center gap-1.5 font-semibold leading-none tracking-[-0.02em] ${effectClass} ${className}`}
+      style={{ fontSize }}
     >
-      {profile.name}
+      <span className="truncate">{profile.name}</span>
+      {verified && (
+        <VerifiedCheck
+          size={Math.max(13, Math.round(fontSize * 0.48))}
+          label={t("official bi.ax representative")}
+        />
+      )}
     </h1>
   );
 }

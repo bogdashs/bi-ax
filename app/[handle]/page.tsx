@@ -71,7 +71,7 @@ export default async function HandlePage({ params }: { params: Params }) {
     if (stored) {
       const merged = mergeProfile({
         ...stored.profile,
-        views: stored.views + stored.viewsBonus,
+        views: stored.views,
       });
       // The owner may have removed an address after selecting it for the card.
       const owned = new Set(stored.handles);

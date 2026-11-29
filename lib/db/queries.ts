@@ -221,8 +221,8 @@ export type ProfileLookup = {
   /** Primary handle first, then aliases. */
   handles: string[];
   views: number;
-  /** Perk added by a curator; display only, never part of `views`. */
-  viewsBonus: number;
+  /** Extra address slots from the curator perk; never part of `views`. */
+  handleBonus: number;
 };
 
 export async function getProfileByHandle(
@@ -234,7 +234,7 @@ export async function getProfileByHandle(
       handle: profiles.handle,
       data: profiles.data,
       views: profiles.views,
-      viewsBonus: profiles.viewsBonus,
+      handleBonus: profiles.handleBonus,
       bannedAt: profiles.bannedAt,
       banReason: profiles.banReason,
       suspendedAt: profiles.suspendedAt,
@@ -254,7 +254,7 @@ export async function getProfileByHandle(
           handle: profiles.handle,
           data: profiles.data,
           views: profiles.views,
-          viewsBonus: profiles.viewsBonus,
+          handleBonus: profiles.handleBonus,
           bannedAt: profiles.bannedAt,
           banReason: profiles.banReason,
           suspendedAt: profiles.suspendedAt,
@@ -288,7 +288,7 @@ export async function getProfileByHandle(
       ...owned.map((item) => item.handle).filter((h) => h !== row.handle),
     ],
     views: row.views,
-    viewsBonus: row.viewsBonus,
+    handleBonus: row.handleBonus,
   };
 }
 
@@ -299,14 +299,25 @@ export async function getProfileForUser(
     .select({
       data: profiles.data,
       views: profiles.views,
-      viewsBonus: profiles.viewsBonus,
+      handleBonus: profiles.handleBonus,
     })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
   const row = rows[0];
-  return row ? { ...row.data, views: row.views + row.viewsBonus } : null;
+  return row ? { ...row.data, views: row.views } : null;
+}
+
+/** Base address limit plus the curator perk. */
+export async function getHandleLimitForUser(userId: string): Promise<number> {
+  const rows = await db()
+    .select({ handleBonus: profiles.handleBonus })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+
+  return MAX_HANDLES + (rows[0]?.handleBonus ?? 0);
 }
 
 /** Cheap header lookup: just the public handle for a signed-in account. */
@@ -338,7 +349,7 @@ export async function getAliasesForUser(userId: string): Promise<string[]> {
 
 /**
  * Claims one more address for the account. The primary handle is included in
- * the count, so an account owns at most MAX_HANDLES names.
+ * the count, so an account owns at most MAX_HANDLES + the curator perk.
  */
 export async function addHandleForUser(
   userId: string,
@@ -346,7 +357,10 @@ export async function addHandleForUser(
 ): Promise<"ok" | "taken" | "limit" | "primary"> {
   return db().transaction(async (tx) => {
     const [profile] = await tx
-      .select({ handle: profiles.handle })
+      .select({
+        handle: profiles.handle,
+        handleBonus: profiles.handleBonus,
+      })
       .from(profiles)
       .where(eq(profiles.userId, userId))
       .limit(1);
@@ -359,7 +373,7 @@ export async function addHandleForUser(
       .from(profileHandles)
       .where(eq(profileHandles.userId, userId));
 
-    if (owned.length >= MAX_HANDLES) return "limit";
+    if (owned.length >= MAX_HANDLES + profile.handleBonus) return "limit";
 
     // One table claims every address, so this catches aliases and primaries
     // alike; the primary key is the final referee for concurrent claims.
@@ -397,13 +411,13 @@ export async function removeHandleForUser(
 /** Authoritative public counter (the jsonb `views` field is legacy). */
 export async function getProfileViewCount(userId: string): Promise<number> {
   const rows = await db()
-    .select({ views: profiles.views, viewsBonus: profiles.viewsBonus })
+    .select({ views: profiles.views })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
   const row = rows[0];
-  return row ? row.views + row.viewsBonus : 0;
+  return row ? row.views : 0;
 }
 
 export type PublicStats = {
@@ -451,22 +465,22 @@ export async function recordProfileView(input: {
 
     if (!inserted.length) {
       const rows = await tx
-        .select({ views: profiles.views, viewsBonus: profiles.viewsBonus })
+        .select({ views: profiles.views })
         .from(profiles)
         .where(eq(profiles.userId, input.userId))
         .limit(1);
       const row = rows[0];
-      return row ? row.views + row.viewsBonus : 0;
+      return row ? row.views : 0;
     }
 
     const rows = await tx
       .update(profiles)
       .set({ views: sql`${profiles.views} + 1` })
       .where(eq(profiles.userId, input.userId))
-      .returning({ views: profiles.views, viewsBonus: profiles.viewsBonus });
+      .returning({ views: profiles.views });
 
     const row = rows[0];
-    return row ? row.views + row.viewsBonus : 0;
+    return row ? row.views : 0;
   });
 }
 
@@ -504,15 +518,20 @@ export async function saveProfileForUser(
       .values({
         userId,
         handle,
-        data: { ...data, handle, grantedBadges: [] },
+        data: { ...data, handle, grantedBadges: [], teamTags: [] },
       })
       .onConflictDoUpdate({
         target: profiles.userId,
         set: {
           handle,
-          // Badge grants are admin-owned. Keep the stored array instead of the
-          // editor's copy (which may be stale) without clobbering the design.
-          data: sql`jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb))`,
+          // Badge and team-tag grants are admin-owned. Keep the stored arrays
+          // instead of the editor's copy (which may be stale) without
+          // clobbering the design.
+          data: sql`jsonb_set(
+            jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb)),
+            '{teamTags}',
+            coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb)
+          )`,
           updatedAt: new Date(),
         },
       });
@@ -736,7 +755,7 @@ export type AdminProfile = {
   suspendReason: string | null;
   suspendUntil: Date | null;
   views: number;
-  viewsBonus: number;
+  handleBonus: number;
   /** JSON payload, needed for the admin-granted badges. */
   data: BiaProfile;
   updatedAt: Date;
@@ -755,7 +774,7 @@ export async function listProfilesForAdmin(): Promise<AdminProfile[]> {
       suspendReason: profiles.suspendReason,
       suspendUntil: profiles.suspendUntil,
       views: profiles.views,
-      viewsBonus: profiles.viewsBonus,
+      handleBonus: profiles.handleBonus,
       data: profiles.data,
       updatedAt: profiles.updatedAt,
     })
@@ -932,6 +951,23 @@ export async function unbanProfileByHandle(
 
   const target = rows[0];
   if (!target) return false;
+
+  // An approved request used to stay "page blocked" in the curator panel even
+  // after the admin lifted the ban. Mark it as unbanned so history matches the
+  // live page state.
+  await db()
+    .update(banRequests)
+    .set({
+      status: "unbanned",
+      resolvedAt: new Date(),
+      resolvedBy: actor.id,
+    })
+    .where(
+      and(
+        eq(banRequests.profileUserId, target.userId),
+        eq(banRequests.status, "approved"),
+      ),
+    );
 
   await logModeration({
     actor,
@@ -1206,18 +1242,18 @@ export async function rejectBanRequest(
   return true;
 }
 
-/* ── the +15 views perk ─────────────────────────────────────────────────── */
+/* ── the +15 address slots perk ─────────────────────────────────────────── */
 
 /** One-time only: the update matches while the bonus is still zero. */
-export async function grantViewsBonus(
+export async function grantHandleBonus(
   userId: string,
   amount: number,
   actor: ModerationActor,
 ): Promise<"ok" | "already"> {
   const rows = await db()
     .update(profiles)
-    .set({ viewsBonus: amount })
-    .where(and(eq(profiles.userId, userId), eq(profiles.viewsBonus, 0)))
+    .set({ handleBonus: amount })
+    .where(and(eq(profiles.userId, userId), eq(profiles.handleBonus, 0)))
     .returning({ handle: profiles.handle });
 
   const target = rows[0];
@@ -1234,13 +1270,13 @@ export async function grantViewsBonus(
   return "ok";
 }
 
-export async function resetViewsBonusByHandle(
+export async function resetHandleBonusByHandle(
   handle: string,
   actor: ModerationActor,
 ): Promise<boolean> {
   const rows = await db()
     .update(profiles)
-    .set({ viewsBonus: 0 })
+    .set({ handleBonus: 0 })
     .where(eq(profiles.handle, handle))
     .returning({ userId: profiles.userId });
 
@@ -1429,14 +1465,14 @@ export async function getOpenBanRequestUserIds(): Promise<Set<string>> {
   );
 }
 
-export async function getViewsBonusForUser(userId: string): Promise<number> {
+export async function getHandleBonusForUser(userId: string): Promise<number> {
   const rows = await db()
-    .select({ viewsBonus: profiles.viewsBonus })
+    .select({ handleBonus: profiles.handleBonus })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
 
-  return rows[0]?.viewsBonus ?? 0;
+  return rows[0]?.handleBonus ?? 0;
 }
 
 /** Pages paused (by anyone) inside the repeat window. */
@@ -1531,6 +1567,59 @@ export async function revokeBadgeByHandle(
             coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb)
           ) as t(v)
           where v <> ${badgeId}
+        )
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+/** Team tags are admin-issued and unlock the blue check. */
+export async function grantTeamTagByHandle(
+  handle: string,
+  tag: string,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(
+        ${profiles.data},
+        '{teamTags}',
+        (
+          select coalesce(jsonb_agg(distinct v), '[]'::jsonb)
+          from jsonb_array_elements_text(
+            coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb)
+              || to_jsonb(${tag}::text)
+          ) as t(v)
+        )
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.handle, handle))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+export async function revokeTeamTagByHandle(
+  handle: string,
+  tag: string,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(
+        ${profiles.data},
+        '{teamTags}',
+        (
+          select coalesce(jsonb_agg(v), '[]'::jsonb)
+          from jsonb_array_elements_text(
+            coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb)
+          ) as t(v)
+          where v <> ${tag}
         )
       )`,
       updatedAt: new Date(),

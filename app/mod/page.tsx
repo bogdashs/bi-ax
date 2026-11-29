@@ -2,26 +2,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportGroup } from "@/components/report-group";
 import {
+  modHandleBonusAction,
   modPauseAction,
   modReportStatusAction,
   modRequestBanAction,
   modUnpauseAction,
-  modViewsBonusAction,
 } from "./actions";
 import { getCuratorUser, moderationActor } from "@/lib/auth/admin";
 import { getTr } from "@/lib/i18n-server";
 import {
   getOpenBanRequestUserIds,
+  getHandleBonusForUser,
   getProfileOwner,
   getRecentlyPausedUserIds,
-  getViewsBonusForUser,
   listBanRequestsForUser,
   listReports,
   type AdminReport,
 } from "@/lib/db/queries";
 import {
+  MOD_HANDLE_BONUS,
   MOD_REPEAT_WINDOW_MS,
-  MOD_VIEWS_BONUS,
   pauseActive,
   pauseExpired,
 } from "@/lib/moderation";
@@ -60,8 +60,8 @@ const NOTICES: Record<string, string> = {
   restored: "page restored.",
   "report-handled": "reports marked handled.",
   "report-dismissed": "reports dismissed.",
-  bonus: "+15 views added to your page.",
-  "bonus-taken": "you already took the views bonus.",
+  bonus: "+15 address slots added to your page.",
+  "bonus-taken": "you already took the address-slot bonus.",
   reason: "add a reason first.",
   unavailable: "that page is not available.",
   "not-paused": "the page is not paused.",
@@ -106,7 +106,7 @@ export default async function ModPage({
       await Promise.all([
         listReports("open"),
         listBanRequestsForUser(mod.id),
-        getViewsBonusForUser(mod.id),
+        getHandleBonusForUser(mod.id),
         getOpenBanRequestUserIds(),
         getRecentlyPausedUserIds(MOD_REPEAT_WINDOW_MS),
       ]);
@@ -187,19 +187,23 @@ export default async function ModPage({
       <section className="mt-8 rounded-[18px] border border-line bg-white/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[13px] font-medium">{t("the +15 views perk")}</p>
+            <p className="text-[13px] font-medium">
+              {t("the +15 address slots perk")}
+            </p>
             <p className="mt-0.5 text-[12px] text-faint">
-              {t("one time, on your own page, on top of the real counter.")}
+              {t(
+                "one time, on your own page — 15 more usernames you can claim.",
+              )}
             </p>
           </div>
           {bonus > 0 ? (
             <span className="rounded-full border border-ok/30 bg-ok/10 px-3 py-1.5 text-[12px] text-ok">
-              {t("taken · +{count} views", { count: bonus })}
+              {t("taken · +{count} addresses", { count: bonus })}
             </span>
           ) : (
-            <form action={modViewsBonusAction}>
+            <form action={modHandleBonusAction}>
               <button type="submit" className={BTN}>
-                {t("add +{count} views", { count: MOD_VIEWS_BONUS })}
+                {t("add +{count} addresses", { count: MOD_HANDLE_BONUS })}
               </button>
             </form>
           )}
@@ -236,8 +240,10 @@ export default async function ModPage({
                   {request.status === "open"
                     ? t("waiting for the admin")
                     : request.status === "approved"
-                      ? t("approved — page blocked")
-                      : t("rejected")}
+                      ? t("approved — block was applied")
+                      : request.status === "unbanned"
+                        ? t("approved — page later unblocked")
+                        : t("rejected")}
                 </span>
                 <time
                   dateTime={request.createdAt.toISOString()}

@@ -104,12 +104,17 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - An elapsed pause is simply inactive: `pauseActive()` in `lib/moderation.ts`
   is the only check public pages and the media route should use. Do not write
   a cron job for it.
+- The blue check is gated by admin-issued `teamTags` in `profiles.data` (like
+  `grantedBadges`, server-owned and preserved by `saveProfileForUser`). The
+  owner's `showVerified` toggle defaults to false; the check renders only when
+  both are present. Hover text marks the owner as an official representative.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
   are written pre-acknowledged; curator actions show up as "needs your call".
-- `profiles.views_bonus` is a one-time +15 perk a curator can take for their
-  own page. It is added on top of the real `profiles.views` for display only —
-  the landing totals and `profile_views` stay honest.
+- `profiles.views_bonus` (exposed as `handleBonus` in Drizzle) is a one-time
+  +15 address-slot perk a curator can take for their own page. It only raises
+  the `MAX_HANDLES` limit — it is never added to `profiles.views`, so counters
+  stay honest.
 
 ## Auth
 

@@ -10,8 +10,8 @@ export const MOD_PAUSE_MS = 24 * 60 * 60 * 1000;
 /** Guardian cap: one compromised curator session cannot clear the site. */
 export const MOD_ACTIONS_PER_HOUR = 15;
 
-/** Once per account, a curator may add this many views to their own page. */
-export const MOD_VIEWS_BONUS = 15;
+/** Once per account, a curator may add this many address slots to their page. */
+export const MOD_HANDLE_BONUS = 15;
 
 /** How far back a second pause on the same page counts as a repeat. */
 export const MOD_REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -87,8 +87,8 @@ export const MODERATION_LABELS: Record<string, string> = {
   ban_cancelled: "withdrew a block request",
   report_resolved: "marked a report handled",
   report_dismissed: "dismissed a report",
-  views_bonus: "took the +15 views",
-  views_bonus_reset: "reset a views bonus",
+  views_bonus: "took the +15 address slots",
+  views_bonus_reset: "reset an address-slot bonus",
   role_granted: "made someone a curator",
   role_revoked: "removed curator rights",
   pause_expired_seen: "saw an expired pause",

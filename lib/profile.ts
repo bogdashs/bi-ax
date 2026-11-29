@@ -100,6 +100,13 @@ export type BiaProfile = {
   pinnedBadges: string[];
   /** Badge ids granted by an admin. Server-owned: the editor never edits it. */
   grantedBadges: string[];
+  /**
+   * Special team tags granted by an admin. Server-owned, like grantedBadges;
+   * holding at least one unlocks the blue check. The editor only reads them.
+   */
+  teamTags: string[];
+  /** Show the blue check. Off by default; requires at least one team tag. */
+  showVerified: boolean;
 
   // — card composition —
   linkStyle: LinkStyle;
@@ -343,6 +350,14 @@ export const CURSOR_TRAILS: {
   { id: "smoke", name: "smoke", hint: "soft drifting puffs" },
 ];
 
+/** Team tags are lowercase, short and admin-issued. */
+export const TEAM_TAG_RE = /^[a-z0-9-]{1,20}$/;
+
+/** Holding any team tag makes the owner eligible for the blue check. */
+export function hasTeamTag(profile: Pick<BiaProfile, "teamTags">): boolean {
+  return Array.isArray(profile.teamTags) && profile.teamTags.length > 0;
+}
+
 export const ADDRESS_STYLES: {
   id: AddressStyle;
   name: string;
@@ -456,6 +471,8 @@ export const DEFAULT_PROFILE: BiaProfile = {
   showViews: true,
   pinnedBadges: [],
   grantedBadges: [],
+  teamTags: [],
+  showVerified: false,
 
   linkStyle: "auto",
   cursorHue: -1,
@@ -586,6 +603,15 @@ export function mergeProfile(raw: unknown): BiaProfile {
           (id): id is string => typeof id === "string",
         )
       : DEFAULT_PROFILE.grantedBadges,
+    teamTags: Array.isArray(value.teamTags)
+      ? value.teamTags
+          .filter(
+            (tag): tag is string =>
+              typeof tag === "string" && TEAM_TAG_RE.test(tag),
+          )
+          .slice(0, 12)
+      : DEFAULT_PROFILE.teamTags,
+    showVerified: value.showVerified === true,
     customFont:
       typeof value.customFont === "string"
         ? value.customFont

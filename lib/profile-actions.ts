@@ -8,6 +8,7 @@ import {
   isUniqueViolation,
   addHandleForUser,
   getAliasesForUser,
+  getHandleBonusForUser,
   getHandleForUser,
   removeHandleForUser,
   saveProfileForUser,
@@ -87,7 +88,8 @@ export async function addHandleAction(raw: string): Promise<SaveResult> {
   try {
     const result = await addHandleForUser(user.id, handle);
     if (result === "limit") {
-      return { error: `you can claim up to ${MAX_HANDLES} usernames.` };
+      const limit = MAX_HANDLES + (await getHandleBonusForUser(user.id));
+      return { error: `you can claim up to ${limit} usernames.` };
     }
     if (result === "primary") {
       return { error: "this is already your address." };

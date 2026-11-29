@@ -4,12 +4,14 @@ import { getCuratorUser, isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   getAliasesForUser,
+  getHandleLimitForUser,
   getProfileBanForUser,
   getProfileForUser,
 } from "@/lib/db/queries";
 import { getTr } from "@/lib/i18n-server";
 import { pauseActive } from "@/lib/moderation";
 import { ABUSE_EMAIL } from "@/lib/reports";
+import { MAX_HANDLES } from "@/lib/username";
 
 export const metadata = { title: "editor" };
 
@@ -25,6 +27,7 @@ export default async function DashboardPage() {
   const t = await getTr();
   let profile = null;
   let aliases: string[] = [];
+  let handleLimit = MAX_HANDLES;
   let ban = {
     bannedAt: null as Date | null,
     banReason: null as string | null,
@@ -42,6 +45,7 @@ export default async function DashboardPage() {
 
   try {
     aliases = await getAliasesForUser(user.id);
+    handleLimit = await getHandleLimitForUser(user.id);
   } catch (error) {
     console.error("[dashboard] alias load failed", error);
   }
@@ -96,6 +100,7 @@ export default async function DashboardPage() {
         mode="account"
         initialProfile={profile}
         initialAliases={aliases}
+        handleLimit={handleLimit}
         admin={admin}
         curator={curator}
       />

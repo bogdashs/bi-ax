@@ -9,11 +9,13 @@ import {
   banAction,
   dismissExpiredPauseAction,
   grantBadgeAction,
+  grantTeamTagAction,
   lockAdminAction,
   rejectBanRequestAction,
   reportStatusAction,
-  resetViewsBonusAction,
+  resetHandleBonusAction,
   revokeBadgeAction,
+  revokeTeamTagAction,
   setRoleAction,
   suspendAction,
   unbanAction,
@@ -374,7 +376,7 @@ export default async function AdminPage({
       </h1>
       <p className="mt-3 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
         {t(
-          "curators can pause a page for 24 hours, ask you to block it, close reports, and take one +15 views perk. only you can block, unblock, grant badges or change roles. every action below is logged.",
+          "curators can pause a page for 24 hours, ask you to block it, close reports, and take one +15 address slots perk. only you can block, unblock, grant badges or change roles. every action below is logged.",
         )}
       </p>
       <p className="mt-2 font-mono text-[11px] text-faint">
@@ -657,6 +659,9 @@ export default async function AdminPage({
               const availableBadges = BADGES.filter(
                 (badge) => !grantedIds.includes(badge.id),
               );
+              const teamTags = Array.isArray(profile.data.teamTags)
+                ? profile.data.teamTags
+                : [];
               const open = openByHandle.get(profile.handle) ?? 0;
               const pauses = pauseCounts[profile.userId] ?? 0;
               const reports = reportCounts[profile.userId] ?? 0;
@@ -727,8 +732,8 @@ export default async function AdminPage({
 
                       <p className="mt-1 break-all font-mono text-[11px] text-faint">
                         {profile.email} · {profile.views} {t("views")}
-                        {profile.viewsBonus > 0
-                          ? ` (+${profile.viewsBonus} ${t("bonus")})`
+                        {profile.handleBonus > 0
+                          ? ` (+${profile.handleBonus} ${t("address slots")})`
                           : ""}{" "}
                         · {t("updated")} {WHEN.format(profile.updatedAt)}
                       </p>
@@ -844,16 +849,16 @@ export default async function AdminPage({
                               </button>
                             </form>
 
-                            {profile.viewsBonus > 0 && (
-                              <form action={resetViewsBonusAction}>
+                            {profile.handleBonus > 0 && (
+                              <form action={resetHandleBonusAction}>
                                 <input
                                   type="hidden"
                                   name="handle"
                                   value={profile.handle}
                                 />
                                 <button type="submit" className={BTN}>
-                                  {t("reset +{count} views", {
-                                    count: profile.viewsBonus,
+                                  {t("reset +{count} address slots", {
+                                    count: profile.handleBonus,
                                   })}
                                 </button>
                               </form>
@@ -928,6 +933,64 @@ export default async function AdminPage({
                             {t("every badge is already granted.")}
                           </p>
                         )}
+                      </details>
+
+                      <details className="rounded-[14px] border border-line bg-[#0b1220]/40 px-3 py-2">
+                        <summary className="cursor-pointer text-[12px] text-muted">
+                          {t("team tags · {count} granted by admin", {
+                            count: teamTags.length,
+                          })}
+                        </summary>
+                        <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
+                          {t(
+                            "a team tag unlocks the blue check. the owner can hide the check, but only you can grant or revoke the tag.",
+                          )}
+                        </p>
+
+                        {teamTags.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {teamTags.map((tag) => (
+                              <form key={tag} action={revokeTeamTagAction}>
+                                <input
+                                  type="hidden"
+                                  name="handle"
+                                  value={profile.handle}
+                                />
+                                <input type="hidden" name="tag" value={tag} />
+                                <button
+                                  type="submit"
+                                  title={t("revoke")}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[#1d9bf0]/50 bg-[#1d9bf0]/10 px-2 py-1 font-mono text-[11px] text-[#1d9bf0] transition-colors hover:bg-[#1d9bf0]/20"
+                                >
+                                  {tag}
+                                  <span aria-hidden="true">×</span>
+                                </button>
+                              </form>
+                            ))}
+                          </div>
+                        )}
+
+                        <form
+                          action={grantTeamTagAction}
+                          className="mt-2 flex items-center gap-2"
+                        >
+                          <input
+                            type="hidden"
+                            name="handle"
+                            value={profile.handle}
+                          />
+                          <input
+                            name="tag"
+                            className={FIELD}
+                            placeholder={t("tag")}
+                            maxLength={20}
+                            pattern="[a-z0-9-]{1,20}"
+                            required
+                          />
+                          <button type="submit" className={BTN}>
+                            {t("grant")}
+                          </button>
+                        </form>
                       </details>
                     </div>
                   </div>

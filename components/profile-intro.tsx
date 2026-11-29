@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { addressText, type BiaProfile } from "@/lib/profile";
+import { useTr } from "@/components/locale-provider";
+import { VerifiedCheck } from "@/components/verified-check";
+import { addressText, hasTeamTag, type BiaProfile } from "@/lib/profile";
 
 /**
  * Short loading curtain shown before the card. Purely decorative: it never
  * blocks the page for long and is skipped for reduced-motion visitors.
  */
 export function ProfileIntro({ profile }: { profile: BiaProfile }) {
+  const t = useTr();
   const [phase, setPhase] = useState<"in" | "out" | "done">("in");
   const addresses = Array.isArray(profile.cardHandles)
     ? profile.cardHandles.filter(Boolean)
     : [profile.handle];
+  const verified = profile.showVerified && hasTeamTag(profile);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -64,8 +68,14 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
           reactive={profile.audioReact}
           reactStrength={profile.audioReactStrength}
         />
-        <p className="mt-4 font-display text-[24px] font-semibold leading-none tracking-[-0.02em]">
-          {profile.name}
+        <p className="mt-4 flex items-center gap-1.5 font-display text-[24px] font-semibold leading-none tracking-[-0.02em]">
+          <span className="max-w-[70vw] truncate">{profile.name}</span>
+          {verified && (
+            <VerifiedCheck
+              size={14}
+              label={t("official bi.ax representative")}
+            />
+          )}
         </p>
         {addresses.length > 0 && (
           <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-faint">
