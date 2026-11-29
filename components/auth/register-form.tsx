@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
+import { CodeInput } from "@/components/auth/code-input";
 import { HandleField } from "@/components/auth/handle-field";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
 import { useTr } from "@/components/locale-provider";
@@ -237,19 +238,26 @@ export function RegisterForm({
             <label htmlFor="register-code" className={labelClass}>
               {emailMode === "smtp" ? t("code from the email") : t("access code")}
             </label>
-            <input
-              id="register-code"
-              name="code"
-              inputMode={emailMode === "smtp" ? "numeric" : "text"}
-              autoComplete={emailMode === "smtp" ? "one-time-code" : "off"}
-              spellCheck={false}
-              placeholder={emailMode === "smtp" ? "000000" : t("access code")}
-              maxLength={emailMode === "smtp" ? 6 : 64}
-              required
-              className={`${inputClass} font-mono ${
-                emailMode === "smtp" ? "tracking-[0.35em]" : ""
-              }`}
-            />
+            {emailMode === "smtp" ? (
+              <CodeInput
+                id="register-code"
+                name="code"
+                ariaLabel={t("code from the email")}
+                error={state.error ?? requestError}
+              />
+            ) : (
+              <input
+                id="register-code"
+                name="code"
+                inputMode="text"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t("access code")}
+                maxLength={64}
+                required
+                className={`${inputClass} font-mono`}
+              />
+            )}
             {emailMode === "smtp" ? (
               <p className="mt-1.5 pl-1 text-[11.5px] leading-relaxed text-faint">
                 {t("we sent a 6-digit code to")}{" "}

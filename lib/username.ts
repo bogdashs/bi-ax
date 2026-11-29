@@ -15,6 +15,8 @@ export const RESERVED_USERNAMES = new Set([
   "me",
   "new", "edit", "create", "delete", "verify", "reset", "search", "explore",
   "report", "abuse",
+  // account recovery routes
+  "forgot", "delete-account", "account-deleted",
   // content & legal
   "about", "blog", "docs", "help", "support", "pricing", "terms", "privacy",
   "legal", "press", "careers", "status", "team", "official",

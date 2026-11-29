@@ -8,10 +8,15 @@ import { tr } from "@/lib/i18n";
 
 export const metadata = { title: "log in" };
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reset?: string }>;
+}) {
   // Already signed in? No reason to show the form again.
   if (await getSessionUser()) redirect("/dashboard");
 
+  const { reset } = await searchParams;
   const locale = await getLocale();
   const t = (text: string) => tr(locale, text);
 
@@ -44,7 +49,13 @@ export default async function LoginPage() {
           {t("your page is where you left it.")}
         </p>
 
-        <LoginForm />
+        <LoginForm
+          notice={
+            reset
+              ? t("password updated — log in with the new one.")
+              : undefined
+          }
+        />
 
         <div className="mt-6 border-t border-line pt-4 text-center">
           <p className="text-[11.5px] leading-relaxed text-faint">

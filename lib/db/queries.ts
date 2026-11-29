@@ -32,6 +32,50 @@ export async function getAccountByEmail(email: string): Promise<Account | null> 
   return rows[0] ?? null;
 }
 
+export async function getAccountById(id: string): Promise<Account | null> {
+  const rows = await db()
+    .select({
+      id: users.id,
+      email: users.email,
+      passwordHash: users.passwordHash,
+    })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+
+/** Called only after a reset link was verified. */
+export async function updatePassword(
+  userId: string,
+  passwordHash: string,
+): Promise<void> {
+  await db()
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+}
+
+/** A password change must invalidate every other signed-in device. */
+export async function deleteSessionsForUser(userId: string): Promise<void> {
+  await db().delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/**
+ * Deletes the account. Profiles, sessions and views follow via `on delete
+ * cascade`; uploads on disk are removed by the caller. Returns false when the
+ * row was already gone, so a replayed link cannot report success.
+ */
+export async function deleteAccount(userId: string): Promise<boolean> {
+  const rows = await db()
+    .delete(users)
+    .where(eq(users.id, userId))
+    .returning({ id: users.id });
+
+  return rows.length > 0;
+}
+
 /**
  * Creates the user and their first profile in one transaction. Throws with
  * Postgres code 23505 when the email or handle is already taken.

@@ -537,6 +537,82 @@ const RU: Record<string, string> = {
   "uploading…": "загружаем…",
   "up to 15 mb": "до 15 МБ",
   "Editor sections": "Разделы редактора",
+
+  /* ── password reset & account deletion ──────────────────────────────── */
+  "forgot password?": "забыл пароль?",
+  "we'll email you a link to choose a new password.":
+    "пришлём на почту ссылку — там выберешь новый пароль.",
+  "if an account exists for that address, a link is on its way. it works for 30 minutes.":
+    "если на этот адрес есть аккаунт, ссылка уже летит. она действует 30 минут.",
+  "didn't get it? check spam, or ask for a new link in a couple of minutes.":
+    "не пришло? проверь спам или запроси новую ссылку через пару минут.",
+  "back to log in": "вернуться ко входу",
+  "send the link": "отправить ссылку",
+  "email delivery is off here, so the link can't be sent.":
+    "отправка почты здесь выключена, поэтому ссылка не уйдёт.",
+  "this link is invalid or has expired.":
+    "ссылка недействительна или истекла.",
+  "request a new one — it only takes a minute.":
+    "запроси новую — это займёт минуту.",
+  "request a new link": "запросить новую ссылку",
+  "new password": "новый пароль",
+  "pick something you haven't used before.":
+    "выбери то, что ещё не использовал.",
+  "repeat the password": "повтори пароль",
+  "passwords don't match.": "пароли не совпадают.",
+  "save the new password": "сохранить новый пароль",
+  "every other signed-in device is logged out after the change.":
+    "после смены пароля все остальные устройства разлогинятся.",
+  "this link has already been used or has expired.":
+    "эта ссылка уже использована или истекла.",
+  "couldn't save the new password — try again.":
+    "не вышло сохранить пароль — попробуй ещё раз.",
+  "password updated — log in with the new one.":
+    "пароль обновлён — войди с новым.",
+  "delete your account": "удаление аккаунта",
+  "delete account": "удалить аккаунт",
+  "the email link is the last confirmation. nothing is removed until you open it.":
+    "письмо — последнее подтверждение. ничего не удалится, пока не откроешь ссылку.",
+  "your public page and its links": "публичная страница и все ссылки",
+  "every uploaded image, video, track and font":
+    "все загруженные картинки, видео, треки и шрифты",
+  "the account itself — signing in stops working":
+    "сам аккаунт — вход перестанет работать",
+  "changed your mind? just close this page.":
+    "передумал? просто закрой страницу.",
+  "check your inbox — the deletion link is on its way.":
+    "проверь почту — ссылка на удаление уже летит.",
+  "the link works once and expires in an hour.":
+    "ссылка одноразовая и действует час.",
+  "we'll email a confirmation link to":
+    "пришлём ссылку для подтверждения на",
+  "send the confirmation link": "отправить ссылку",
+  "confirm deletion": "подтверди удаление",
+  "one click and the account is gone for good.":
+    "один клик — и аккаунта не станет.",
+  "this is permanent: the page, the links and every uploaded file are removed immediately.":
+    "это навсегда: страница, ссылки и все файлы удалятся сразу.",
+  "delete everything": "удалить всё",
+  "deleting…": "удаляем…",
+  "keep my account": "оставить аккаунт",
+  "request a new one from your account page.":
+    "запроси новую на странице аккаунта.",
+  "account deleted.": "аккаунт удалён.",
+  "the page, the links and every uploaded file are gone. thanks for trying bi.ax.":
+    "страница, ссылки и все файлы удалены. спасибо, что попробовал bi.ax.",
+  "back to the start": "на главную",
+  "log in to delete your account.": "войди, чтобы удалить аккаунт.",
+  "couldn't prepare the link — try again.":
+    "не вышло подготовить ссылку — попробуй ещё раз.",
+  "couldn't delete the account — try again.":
+    "не вышло удалить аккаунт — попробуй ещё раз.",
+
+  /* ── closed beta ─────────────────────────────────────────────────────── */
+  "registration is closed for now.": "регистрация пока закрыта.",
+  "we're letting people in with invite codes. if you want one, write to":
+    "мы пускаем по инвайт-кодам. если нужен код — напиши на",
+  "next: enter the access code you were given, then accept the terms.":
+    "дальше: введи код доступа и прими условия.",
 };
 
 export function tr(

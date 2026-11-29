@@ -1111,6 +1111,12 @@ export function Editor({
             {t("open page")}
             <ExternalLink className="size-3.5" strokeWidth={2} />
           </Link>
+          <Link
+            href="/delete-account"
+            className="rounded-full px-3.5 py-2 text-[13.5px] text-faint transition-colors hover:text-err"
+          >
+            {t("delete account")}
+          </Link>
           <a
             href="/api/logout"
             className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"

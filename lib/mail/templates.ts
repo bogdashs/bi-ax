@@ -9,7 +9,8 @@ import type { Locale } from "@/lib/i18n";
  * - no external images, fonts or tracking pixels: a code email must survive
  *   blocked images and should not report anything to a third party;
  * - a real text/plain alternative next to the HTML, not a stub;
- * - the preheader carries the code, because that is the line clients show.
+ * - the preheader carries the code or the action, because that is the line
+ *   clients show.
  */
 
 function escapeHtml(value: string): string {
@@ -32,6 +33,7 @@ type LayoutInput = {
   heading: string;
   lines: string[];
   code?: string;
+  cta?: { label: string; url: string };
   footnote: string;
 };
 
@@ -42,6 +44,7 @@ function layout({
   heading,
   lines,
   code,
+  cta,
   footnote,
 }: LayoutInput): string {
   const text = lines
@@ -59,6 +62,17 @@ function layout({
            </td>
          </tr>
        </table>`
+    : "";
+
+  const button = cta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">
+         <tr>
+           <td style="border-radius:999px;background:#87fbea">
+             <a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:15px;font-weight:600;color:#08121f;text-decoration:none">${escapeHtml(cta.label)}</a>
+           </td>
+         </tr>
+       </table>
+       <p style="margin:0 0 18px;font-family:${FONT};font-size:11.5px;line-height:1.6;color:#6d7c96;word-break:break-all">${escapeHtml(cta.url)}</p>`
     : "";
 
   return `<!doctype html>
@@ -81,6 +95,7 @@ function layout({
             <p style="margin:0 0 18px;font-family:${FONT};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8b9bb8">bi.ax</p>
             <h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.25;color:#e8eefc">${escapeHtml(heading)}</h1>
             ${codeBlock}
+            ${button}
             ${text}
             <p style="margin:16px 0 0;padding-top:16px;border-top:1px solid #24314d;font-family:${FONT};font-size:12px;line-height:1.6;color:#8b9bb8">${escapeHtml(footnote)}</p>
           </td>
@@ -93,6 +108,10 @@ function layout({
 </body>
 </html>`;
 }
+
+export type EmailBody = { subject: string; text: string; html: string };
+
+/* ── verification code ──────────────────────────────────────────────────── */
 
 const EN = {
   subject: "your bi.ax code",
@@ -115,8 +134,6 @@ const RU = {
   ],
   footnote: "если вы ничего не запрашивали, просто проигнорируйте письмо.",
 };
-
-export type EmailBody = { subject: string; text: string; html: string };
 
 export function verificationEmail(code: string, locale: Locale): EmailBody {
   const copy = locale === "ru" ? RU : EN;
@@ -141,6 +158,118 @@ export function verificationEmail(code: string, locale: Locale): EmailBody {
       heading: copy.heading,
       lines: copy.lines,
       code,
+      footnote: copy.footnote,
+    }),
+  };
+}
+
+/* ── password reset ─────────────────────────────────────────────────────── */
+
+const RESET_EN = {
+  subject: "reset your bi.ax password",
+  heading: "choose a new password",
+  preheader: "the link works once and expires in 30 minutes",
+  lines: [
+    "someone asked to reset the password for the bi.ax account on this address.",
+    "the link is single-use and expires in 30 minutes.",
+    "if it wasn't you, ignore this email — your password stays the same.",
+  ],
+  cta: "choose a new password",
+  footnote: "we never ask for your password by email.",
+};
+
+const RESET_RU = {
+  subject: "сброс пароля bi.ax",
+  heading: "новый пароль",
+  preheader: "ссылка одноразовая и действует 30 минут",
+  lines: [
+    "кто-то запросил сброс пароля для аккаунта bi.ax на этот адрес.",
+    "ссылка одноразовая и действует 30 минут.",
+    "если это был не ты — проигнорируй письмо, пароль останется прежним.",
+  ],
+  cta: "выбрать новый пароль",
+  footnote: "мы никогда не спрашиваем пароль по почте.",
+};
+
+export function resetPasswordEmail(url: string, locale: Locale): EmailBody {
+  const copy = locale === "ru" ? RESET_RU : RESET_EN;
+
+  return {
+    subject: copy.subject,
+    text: [
+      copy.heading,
+      "",
+      ...copy.lines,
+      "",
+      `${copy.cta}: ${url}`,
+      "",
+      copy.footnote,
+      "",
+      "bi.axven.xyz",
+    ].join("\n"),
+    html: layout({
+      locale,
+      title: copy.subject,
+      preheader: copy.preheader,
+      heading: copy.heading,
+      lines: copy.lines,
+      cta: { label: copy.cta, url },
+      footnote: copy.footnote,
+    }),
+  };
+}
+
+/* ── account deletion ───────────────────────────────────────────────────── */
+
+const DELETE_EN = {
+  subject: "delete your bi.ax account",
+  heading: "confirm account deletion",
+  preheader: "this link permanently deletes your account and files",
+  lines: [
+    "the link deletes your bi.ax account, your page, your links and every uploaded file.",
+    "it is single-use and expires in 60 minutes. this cannot be undone.",
+    "if it wasn't you, ignore this email — nothing changes.",
+  ],
+  cta: "delete my account",
+  footnote: "once the account is gone, the data cannot be restored.",
+};
+
+const DELETE_RU = {
+  subject: "удаление аккаунта bi.ax",
+  heading: "подтверди удаление",
+  preheader: "ссылка навсегда удалит аккаунт и файлы",
+  lines: [
+    "ссылка удалит аккаунт bi.ax, страницу, ссылки и все загруженные файлы.",
+    "она одноразовая и действует 60 минут. отменить это нельзя.",
+    "если это был не ты — проигнорируй письмо, ничего не изменится.",
+  ],
+  cta: "удалить аккаунт",
+  footnote: "после удаления восстановить данные не получится.",
+};
+
+export function accountDeletionEmail(url: string, locale: Locale): EmailBody {
+  const copy = locale === "ru" ? DELETE_RU : DELETE_EN;
+
+  return {
+    subject: copy.subject,
+    text: [
+      copy.heading,
+      "",
+      ...copy.lines,
+      "",
+      `${copy.cta}: ${url}`,
+      "",
+      copy.footnote,
+      "",
+      "bi.axven.xyz",
+    ].join("\n"),
+    html: layout({
+      locale,
+      title: copy.subject,
+      preheader: copy.preheader,
+      heading: copy.heading,
+      lines: copy.lines,
+      cta: { label: copy.cta, url },
       footnote: copy.footnote,
     }),
   };

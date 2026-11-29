@@ -13,7 +13,7 @@ const inputClass =
 const labelClass =
   "mb-1.5 block font-display text-[12px] font-medium text-muted";
 
-export function LoginForm() {
+export function LoginForm({ notice }: { notice?: string }) {
   const t = useTr();
   const [state, formAction, pending] = useActionState(
     loginAction,
@@ -22,6 +22,14 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="mt-7">
+      {notice && (
+        <p
+          role="status"
+          className="mb-4 rounded-[14px] border border-ok/30 bg-ok/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink/85"
+        >
+          {notice}
+        </p>
+      )}
       <div className="space-y-4">
         <div>
           <label htmlFor="login-email" className={labelClass}>
@@ -51,6 +59,14 @@ export function LoginForm() {
             required
             className={inputClass}
           />
+          <div className="mt-1.5 text-right">
+            <Link
+              href="/forgot"
+              className="text-[11.5px] text-faint underline-offset-2 transition-colors hover:text-ink/80"
+            >
+              {t("forgot password?")}
+            </Link>
+          </div>
         </div>
       </div>
 

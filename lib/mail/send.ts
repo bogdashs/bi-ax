@@ -1,7 +1,12 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { Locale } from "@/lib/i18n";
 import { smtpConfig } from "./config";
-import { verificationEmail } from "./templates";
+import {
+  accountDeletionEmail,
+  resetPasswordEmail,
+  verificationEmail,
+  type EmailBody,
+} from "./templates";
 
 /**
  * One cached transport per process. Credentials only change with a restart,
@@ -47,10 +52,30 @@ export async function sendVerificationCode(
   code: string,
   locale: Locale = "en",
 ): Promise<void> {
+  await deliver(to, verificationEmail(code, locale));
+}
+
+/** Sign-in link for a forgotten password. */
+export async function sendPasswordReset(
+  to: string,
+  url: string,
+  locale: Locale = "en",
+): Promise<void> {
+  await deliver(to, resetPasswordEmail(url, locale));
+}
+
+/** The final confirmation before an account is deleted for good. */
+export async function sendAccountDeletion(
+  to: string,
+  url: string,
+  locale: Locale = "en",
+): Promise<void> {
+  await deliver(to, accountDeletionEmail(url, locale));
+}
+
+async function deliver(to: string, mail: EmailBody): Promise<void> {
   const config = smtpConfig();
   if (!config) throw new Error("SMTP is not configured.");
-
-  const mail = verificationEmail(code, locale);
 
   await transport().sendMail({
     from: config.from,

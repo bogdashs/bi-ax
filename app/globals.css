@@ -624,6 +624,46 @@
   }
 }
 
+/* ── verification code boxes ───────────────────────────────────────────── */
+@keyframes code-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes code-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.code-pop {
+  animation: code-pop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.code-shake {
+  animation: code-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

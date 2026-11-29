@@ -323,3 +323,20 @@ export async function deleteUpload(
     force: true,
   });
 }
+
+/**
+ * Account deletion: removes the whole per-user directory, including any
+ * half-finished split uploads under `.parts`. Best effort by design — the
+ * database row is already gone when this runs, so a leftover file must not
+ * turn a finished deletion into an error.
+ */
+export async function deleteUserUploads(userId: string): Promise<void> {
+  if (!USER_ID_RE.test(userId)) return;
+
+  await rm(/* turbopackIgnore: true */ path.join(uploadRoot(), userId), {
+    recursive: true,
+    force: true,
+  }).catch((error) => {
+    console.error("[uploads] could not remove the account folder", error);
+  });
+}
