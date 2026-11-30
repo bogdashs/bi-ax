@@ -126,7 +126,7 @@ export async function requestCodeAction(input: {
     };
   }
 
-  const emailLimit = rateLimit(`code:email:${email}`, 5, 15 * 60 * 1000);
+  const emailLimit = rateLimit(`code:email:${email}`, 5, 5 * 60 * 1000);
   if (!emailLimit.ok) {
     return {
       ok: false,
