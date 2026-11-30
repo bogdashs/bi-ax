@@ -365,11 +365,11 @@ const RU: Record<string, string> = {
     "данные целы. для апелляции напиши на",
   "what shows on the card": "что видно на карточке",
   "blue check": "синяя галка",
-  "next to your name — hover names the official bi.ax team":
-    "рядом с ником — при наведении видно, что ты из официальной команды bi.ax",
+  "next to your name — hover says you are an official representative":
+    "рядом с ником — при наведении написано, что ты официальный представитель",
   "the bi.ax team grants this tag": "этот тег выдаёт команда bi.ax",
   "team tags": "теги команды",
-  "official bi.ax team": "официальная команда bi.ax",
+  "official bi.ax representative": "официальный представитель проекта bi.ax",
   "team tags · {count} granted by admin": "теги команды · выдано: {count}",
   "a team tag or a special badge unlocks the blue check. the owner can hide it, but only you can grant or revoke the mark.":
     "тег команды или особый бейдж открывает синюю галку. владелец может её скрыть, но выдать или забрать отметку можешь только ты.",

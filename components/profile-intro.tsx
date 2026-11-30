@@ -74,7 +74,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
           {verified && (
             <VerifiedCheck
               size={14}
-              label={t("official bi.ax team")}
+              label={t("official bi.ax representative")}
             />
           )}
         </p>

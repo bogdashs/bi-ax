@@ -120,7 +120,9 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   editor use. The check is on by default for anyone holding either: `hideVerified`
   defaults to false, and the editor toggle is how the owner hides it (the admin
   still controls the grant itself; the old `showVerified` field is ignored).
-  Hover text names the official bi.ax team.
+  Hover or focus shows a tooltip portaled to `document.body` (a child bubble
+  would be clipped by the card's `overflow-hidden`) that calls the owner an
+  official bi.ax representative.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
   are written pre-acknowledged; curator actions show up as "needs your call".

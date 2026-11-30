@@ -170,7 +170,7 @@ function ProfileName({
       {verified && (
         <VerifiedCheck
           size={Math.max(13, Math.round(fontSize * 0.48))}
-          label={t("official bi.ax team")}
+          label={t("official bi.ax representative")}
         />
       )}
     </h1>

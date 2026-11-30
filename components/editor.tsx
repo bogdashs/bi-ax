@@ -3632,7 +3632,7 @@ export function Editor({
                         label="blue check"
                         hint={
                           hasVerification(profile)
-                            ? "next to your name — hover names the official bi.ax team"
+                            ? "next to your name — hover says you are an official representative"
                             : "the bi.ax team grants this tag"
                         }
                         checked={hasVerification(profile) && !profile.hideVerified}
