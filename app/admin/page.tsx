@@ -943,7 +943,7 @@ export default async function AdminPage({
                         </summary>
                         <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
                           {t(
-                            "a team tag unlocks the blue check. the owner can hide the check, but only you can grant or revoke the tag.",
+                            "a team tag or a special badge unlocks the blue check. the owner can hide it, but only you can grant or revoke the mark.",
                           )}
                         </p>
 

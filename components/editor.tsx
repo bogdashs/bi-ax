@@ -33,7 +33,13 @@ import { LinkIcon } from "@/components/link-icon";
 import { useLocale, useTr } from "@/components/locale-provider";
 import { PlayerDock } from "@/components/player-dock";
 import { Preferences } from "@/components/preferences";
-import { BADGES, earnedBadges, MAX_PINNED_BADGES } from "@/lib/badges";
+import {
+  BADGES,
+  earnedBadges,
+  hasVerification,
+  MAX_PINNED_BADGES,
+  verificationLabels,
+} from "@/lib/badges";
 import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
 import { LOOKS, type LookPreset } from "@/lib/looks";
 import { getDemo, type IconName } from "@/lib/demos";
@@ -79,7 +85,6 @@ import {
   CURSOR_TRAILS,
   DEFAULT_PROFILE,
   ENTER_EFFECTS,
-  hasTeamTag,
   ICON_OPTIONS,
   LAYOUTS,
   LINK_STYLES,
@@ -3626,17 +3631,18 @@ export function Editor({
                       <Switch
                         label="blue check"
                         hint={
-                          hasTeamTag(profile)
+                          hasVerification(profile)
                             ? "next to your name — hover names the official bi.ax team"
                             : "the bi.ax team grants this tag"
                         }
-                        checked={hasTeamTag(profile) && !profile.hideVerified}
-                        disabled={!hasTeamTag(profile)}
+                        checked={hasVerification(profile) && !profile.hideVerified}
+                        disabled={!hasVerification(profile)}
                         onChange={(value) => patch("hideVerified", !value)}
                       />
-                      {hasTeamTag(profile) && (
+                      {hasVerification(profile) && (
                         <p className="-mt-1 px-4 font-mono text-[11px] text-faint">
-                          {t("team tags")}: {profile.teamTags.join(" · ")}
+                          {t("team tags")}:{" "}
+                          {verificationLabels(profile).join(" · ")}
                         </p>
                       )}
                       <Switch

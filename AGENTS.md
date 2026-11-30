@@ -114,11 +114,13 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   is the only check public pages and the media route should use. Do not write
   a cron job for it.
 - The blue check is gated by admin-issued `teamTags` in `profiles.data` (like
-  `grantedBadges`, server-owned and preserved by `saveProfileForUser`). The
-  check is on by default for anyone holding a tag: `hideVerified` defaults to
-  false, and the editor toggle is how the owner hides it (the admin still
-  controls the tag itself; the old `showVerified` field is ignored). Hover
-  text names the official bi.ax team.
+  `grantedBadges`, server-owned and preserved by `saveProfileForUser`) **or** by
+  any granted badge whose tier is `special` (creator, admin, team, beta) —
+  `hasVerification()` in `lib/badges.ts` is the one check both the card and the
+  editor use. The check is on by default for anyone holding either: `hideVerified`
+  defaults to false, and the editor toggle is how the owner hides it (the admin
+  still controls the grant itself; the old `showVerified` field is ignored).
+  Hover text names the official bi.ax team.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
   are written pre-acknowledged; curator actions show up as "needs your call".

@@ -1,6 +1,7 @@
 import {
   DEFAULT_PROFILE,
   VIDEO_PRESET,
+  hasTeamTag,
   type BiaProfile,
 } from "@/lib/profile";
 
@@ -213,6 +214,32 @@ export const BADGES: BadgeDef[] = [
   viewBadge("crowd-favorite", "crowd favorite", 5_000, "flame", "epic"),
   viewBadge("viral", "viral", 50_000, "rocket", "legendary"),
 ];
+
+/**
+ * The blue check is team-issued, and the operator has two ways to issue it:
+ * a free-form `teamTags` entry or one of the manual "special" badges
+ * (creator, admin, team, beta) granted from /admin. Either one unlocks it.
+ */
+export function hasVerification(profile: BiaProfile): boolean {
+  if (hasTeamTag(profile)) return true;
+
+  const granted = new Set(profile.grantedBadges ?? []);
+  return BADGES.some(
+    (badge) => badge.tier === "special" && granted.has(badge.id),
+  );
+}
+
+/** What the hover/editor line calls the grant: tags first, then badges. */
+export function verificationLabels(profile: BiaProfile): string[] {
+  if (Array.isArray(profile.teamTags) && profile.teamTags.length > 0) {
+    return profile.teamTags;
+  }
+
+  const granted = new Set(profile.grantedBadges ?? []);
+  return BADGES.filter(
+    (badge) => badge.tier === "special" && granted.has(badge.id),
+  ).map((badge) => badge.id);
+}
 
 export function earnedBadges(profile: BiaProfile): BadgeDef[] {
   const granted = new Set(profile.grantedBadges ?? []);

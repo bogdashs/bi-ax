@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { useTr } from "@/components/locale-provider";
 import { VerifiedCheck } from "@/components/verified-check";
-import { addressText, hasTeamTag, type BiaProfile } from "@/lib/profile";
+import { hasVerification } from "@/lib/badges";
+import { addressText, type BiaProfile } from "@/lib/profile";
 
 /**
  * Short loading curtain shown before the card. Purely decorative: it never
@@ -16,7 +17,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
   const addresses = Array.isArray(profile.cardHandles)
     ? profile.cardHandles.filter(Boolean)
     : [profile.handle];
-  const verified = hasTeamTag(profile) && !profile.hideVerified;
+  const verified = hasVerification(profile) && !profile.hideVerified;
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

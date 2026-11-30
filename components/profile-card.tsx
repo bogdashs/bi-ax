@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Eye, Link2 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { hasVerification } from "@/lib/badges";
 import { BadgeRow } from "@/components/badge-row";
 import { LinkIcon } from "@/components/link-icon";
 import { useTr } from "@/components/locale-provider";
@@ -14,7 +15,6 @@ import { VerifiedCheck } from "@/components/verified-check";
 import {
   addressText,
   formatViews,
-  hasTeamTag,
   LAYOUTS,
   type AddressStyle,
   type BiaProfile,
@@ -159,7 +159,7 @@ function ProfileName({
       : NAME_EFFECT_CLASS[profile.nameEffect];
   const scale = clamp(profile.nameScale || 1, 0.8, 1.4);
   const fontSize = Math.round(NAME_SIZE[size] * scale);
-  const verified = hasTeamTag(profile) && !profile.hideVerified;
+  const verified = hasVerification(profile) && !profile.hideVerified;
 
   return (
     <h1

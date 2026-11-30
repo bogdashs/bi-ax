@@ -371,8 +371,8 @@ const RU: Record<string, string> = {
   "team tags": "теги команды",
   "official bi.ax team": "официальная команда bi.ax",
   "team tags · {count} granted by admin": "теги команды · выдано: {count}",
-  "a team tag unlocks the blue check. the owner can hide the check, but only you can grant or revoke the tag.":
-    "тег команды открывает синюю галку. владелец может скрыть галку, но выдать или забрать тег можешь только ты.",
+  "a team tag or a special badge unlocks the blue check. the owner can hide it, but only you can grant or revoke the mark.":
+    "тег команды или особый бейдж открывает синюю галку. владелец может её скрыть, но выдать или забрать отметку можешь только ты.",
   "tag": "тег",
   "addresses in the card": "адреса на карточке",
   "the footer line is built from the chosen addresses. pick a prefix, style and order — it updates live.":
