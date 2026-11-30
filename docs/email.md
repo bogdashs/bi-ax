@@ -9,6 +9,18 @@
 `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_REPLY_TO`. Смена провайдера —
 это правка `.env` и рестарт, код трогать не нужно.
 
+## Как устроено сейчас
+
+- **Отправка**: локальный Postfix на VDS, слушает только loopback, письма
+  подписывает OpenDKIM. Домены — `r1x.lol` (селектор `r1x`) и старый
+  `bi.axven.xyz` (селектор `biax`), ключи в `/etc/dkimkeys`, таблицы в
+  `/etc/opendkim/{KeyTable,SigningTable}`.
+- **Входящие**: Cloudflare Email Routing. `abuse@r1x.lol`, `dmarc@r1x.lol` и
+  остальные адреса пересылаются на личный ящик; собственных почтовых ящиков на
+  домене нет — сервису нужны только отправка и один живой адрес для жалоб.
+- **PTR** адреса `185.195.25.123` — `axven.ru`. Для рассылок это не идеально,
+  но SPF/DKIM/DMARC выравниваются по `r1x.lol`, поэтому проходит.
+
 ## Что выбрать
 
 | Провайдер | Кому | Цена | Нюанс |
@@ -20,7 +32,7 @@
 | **Яндекс 360 / Mail.ru для бизнеса** | если нужны и почтовые ящики | бесплатный тариф | требует перевести MX домена к ним — только ради отправки не стоит |
 | свой Postfix на VDS | — | «бесплатно» | не надо: репутация IP, PTR, блок-листы, спам-папка у половины |
 
-Для текущей ситуации (один VDS, домен `bi.axven.xyz`, оператор в РФ,
+Для текущей ситуации (один VDS, домен `r1x.lol`, оператор в РФ,
 небольшой объём) практичный выбор — **Unisender Go**: рубли, отправка без
 переноса входящей почты, SMTP из коробки. Когда появится международная
 аудитория и зарубежный счёт — добавить **Resend** и отправлять через него,
@@ -31,7 +43,7 @@
 
 ## DNS: без этого письма уходят в спам
 
-Три записи на домене, с которого отправляешь (`bi.axven.xyz`):
+Три записи на домене, с которого отправляешь (`r1x.lol`):
 
 1. **SPF** — TXT на `@`. Один на домен, провайдер даёт точный `include`,
    не угадывай его:
@@ -42,16 +54,16 @@
    `mail._domainkey`). Копируй значение целиком, включая `p=`.
 3. **DMARC** — TXT на `_dmarc`. Начать мягко, потом ужесточить:
    ```
-   v=DMARC1; p=none; rua=mailto:dmarc@bi.axven.xyz; adkim=r; aspf=r
+   v=DMARC1; p=none; rua=mailto:dmarc@r1x.lol; adkim=r; aspf=r
    ```
    Когда отчёты покажут, что всё проходит, поменять на `p=quarantine`.
 
 Проверка после публикации (DNS расходится до нескольких часов):
 
 ```bash
-dig +short TXT bi.axven.xyz
-dig +short TXT mail._domainkey.bi.axven.xyz
-dig +short TXT _dmarc.bi.axven.xyz
+dig +short TXT r1x.lol
+dig +short TXT r1x._domainkey.r1x.lol
+dig +short TXT _dmarc.r1x.lol
 ```
 
 ## Переменные для двух провайдеров
@@ -65,8 +77,8 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<логин>
 SMTP_PASS=<ключ>
-SMTP_FROM="r1x.lol <no-reply@bi.axven.xyz>"
-SMTP_REPLY_TO=support@bi.axven.xyz
+SMTP_FROM="r1x.lol <no-reply@r1x.lol>"
+SMTP_REPLY_TO=support@r1x.lol
 ```
 
 Resend:
@@ -78,8 +90,8 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=resend
 SMTP_PASS=<api-key>
-SMTP_FROM="r1x.lol <no-reply@bi.axven.xyz>"
-SMTP_REPLY_TO=support@bi.axven.xyz
+SMTP_FROM="r1x.lol <no-reply@r1x.lol>"
+SMTP_REPLY_TO=support@r1x.lol
 ```
 
 Домен должен быть подтверждён в панели провайдера — иначе он откажет в

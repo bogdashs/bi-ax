@@ -11,7 +11,7 @@
  *   EMAIL_MODE=smtp
  *   SMTP_HOST=127.0.0.1
  *   SMTP_PORT=1025
- *   SMTP_FROM="r1x.lol <no-reply@bi.axven.xyz>"
+ *   SMTP_FROM="r1x.lol <no-reply@r1x.lol>"
  *
  * This is deliberately not a production MTA: it has no TLS, no auth, no
  * delivery and no queue. Production should send through a real relay (Yandex

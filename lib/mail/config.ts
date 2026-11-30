@@ -79,7 +79,7 @@ export function smtpConfig(): SmtpConfig | null {
     user,
     pass,
     from:
-      process.env.SMTP_FROM?.trim() || "r1x.lol <no-reply@bi.axven.xyz>",
+      process.env.SMTP_FROM?.trim() || "r1x.lol <no-reply@r1x.lol>",
     // A code mail is often answered by mistake; that should reach a human
     // mailbox instead of the no-reply sink.
     replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined,
