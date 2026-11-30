@@ -395,7 +395,7 @@ function Tab({
       aria-current={active ? "page" : undefined}
       className={`flex min-w-[64px] flex-col items-center gap-1 rounded-full px-3 py-1.5 text-[10px] transition-colors duration-200 ${
         active
-          ? "bg-accent/10 text-accent"
+          ? "bg-accent font-semibold text-bg"
           : "text-faint hover:text-ink"
       }`}
     >

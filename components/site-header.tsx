@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { Preferences } from "@/components/preferences";
 import { getSessionUser } from "@/lib/auth/session";
@@ -52,6 +53,13 @@ export async function SiteHeader() {
           <Preferences className="mr-1" />
           {user ? (
             <>
+              <Link
+                href="/shop"
+                className="hidden items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] font-medium text-accent transition-colors duration-200 hover:bg-accent/15 sm:inline-flex"
+              >
+                <ShoppingBag className="size-3.5" strokeWidth={2} />
+                {t("shop")}
+              </Link>
               <Link
                 href="/dashboard"
                 className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
