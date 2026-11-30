@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`bi.ax` is a Next.js 16 App Router link-in-bio app. A profile is a card at
+`r1x.lol` is a Next.js 16 App Router link-in-bio app. A profile is a card at
 `/<handle>` with links, a player, background media and cursor effects.
 Accounts, profiles and sessions live in Postgres; uploaded media lives on the
 server under `UPLOAD_DIR`.
@@ -122,7 +122,7 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   still controls the grant itself; the old `showVerified` field is ignored).
   Hover or focus shows a tooltip portaled to `document.body` (a child bubble
   would be clipped by the card's `overflow-hidden`) that calls the owner an
-  official bi.ax representative.
+  official r1x.lol representative.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
   are written pre-acknowledged; curator actions show up as "needs your call".

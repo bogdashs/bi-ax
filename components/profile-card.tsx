@@ -170,7 +170,7 @@ function ProfileName({
       {verified && (
         <VerifiedCheck
           size={Math.max(13, Math.round(fontSize * 0.48))}
-          label={t("official bi.ax representative")}
+          label={t("official r1x.lol representative")}
         />
       )}
     </h1>
@@ -995,7 +995,7 @@ export function ProfileCard({
                 {addresses.length > 0 && (
                   <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
                     {addresses
-                      .map((handle) => `bi.ax/${handle}`)
+                      .map((handle) => `r1x.lol/${handle}`)
                       .join(" · ")}
                   </p>
                 )}
@@ -1173,7 +1173,7 @@ export function ProfileCard({
                     <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
                       admit one ·{" "}
                       {addresses
-                        .map((handle) => `bi.ax/${handle}`)
+                        .map((handle) => `r1x.lol/${handle}`)
                         .join(" · ")}
                     </p>
                   )}

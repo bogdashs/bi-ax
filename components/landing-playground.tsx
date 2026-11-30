@@ -240,7 +240,7 @@ export function LandingPlayground() {
               <span className="inline-flex items-center gap-1.5">
                 <Link2 className="size-3" strokeWidth={2} /> 2 {t("links")}
               </span>
-              <span className="font-mono">bi.ax/you</span>
+              <span className="font-mono">r1x.lol/you</span>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { notFound } from "next/navigation";
 import { ReportGroup } from "@/components/report-group";
 import {
@@ -143,7 +144,7 @@ export default async function ModPage({
             href="/"
             className="font-display text-[18px] font-semibold tracking-[-0.02em]"
           >
-            bi.ax
+            <BrandMark />
           </Link>
           <span className="text-[12.5px] text-faint">{t("curator")}</span>
         </div>

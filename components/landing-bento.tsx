@@ -48,7 +48,7 @@ export function LandingBento({ locale = "en" }: { locale?: Locale }) {
               {t("looping · muted")}
             </span>
             <span className="rounded-full border border-white/10 bg-black/25 px-2.5 py-1 font-mono text-[10px] text-ink/60 backdrop-blur-md">
-              bi.ax/you
+              r1x.lol/you
             </span>
           </div>
 
@@ -222,7 +222,7 @@ export function LandingProof({ locale = "en" }: { locale?: Locale }) {
         {
           icon: Link2,
           title: t("one clean address"),
-          text: t("bi.ax/you fits in a bio and sounds good out loud."),
+          text: t("r1x.lol/you fits in a bio and sounds good out loud."),
         },
       ].map((item) => (
         <div

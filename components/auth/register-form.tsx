@@ -240,7 +240,7 @@ export function RegisterForm({
         <div>
           <div className="rounded-[16px] border border-line bg-white/4 px-4 py-3">
             <p className="font-mono text-[12px] text-ink/80">
-              bi.ax/{handle || "…"}
+              r1x.lol/{handle || "…"}
             </p>
             <p className="mt-1 truncate text-[12.5px] text-faint">{email}</p>
           </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { notFound } from "next/navigation";
 import { AdminUnlock } from "@/components/admin-unlock";
 import { ReportGroup } from "@/components/report-group";
@@ -165,7 +166,7 @@ function InboxRow({
             target="_blank"
             className="font-mono text-[11.5px] text-ink/75 hover:text-accent"
           >
-            bi.ax/{entry.targetHandle}
+            r1x.lol/{entry.targetHandle}
           </Link>
         )}
         <time
@@ -348,7 +349,7 @@ export default async function AdminPage({
             href="/"
             className="font-display text-[18px] font-semibold tracking-[-0.02em]"
           >
-            bi.ax
+            <BrandMark />
           </Link>
           <span className="text-[12.5px] text-faint">{t("admin")}</span>
         </div>

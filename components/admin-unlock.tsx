@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { Lock } from "lucide-react";
 import { useActionState } from "react";
 import { useTr } from "@/components/locale-provider";
@@ -35,7 +36,7 @@ export function AdminUnlock() {
           href="/"
           className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
         >
-          bi.ax
+          <BrandMark />
         </Link>
 
         <h1 className="mt-8 font-display text-[34px] font-semibold leading-[0.92] tracking-[-0.03em]">

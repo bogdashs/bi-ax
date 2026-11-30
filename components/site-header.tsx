@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { Preferences } from "@/components/preferences";
 import { getSessionUser } from "@/lib/auth/session";
 import { getHandleForUser } from "@/lib/db/queries";
@@ -32,7 +33,7 @@ export async function SiteHeader() {
           href="/"
           className="font-display text-[19px] font-semibold leading-none tracking-[-0.02em]"
         >
-          bi.ax
+          <BrandMark />
         </Link>
 
         <nav className="ml-3 hidden items-center gap-0.5 md:flex">

@@ -66,7 +66,7 @@ export async function saveProfileAction(
     return { error: "" };
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { error: `bi.ax/${handle} is already taken.` };
+      return { error: `r1x.lol/${handle} is already taken.` };
     }
     console.error("[profile] save failed", error);
     return { error: "couldn't save — try again." };
@@ -95,7 +95,7 @@ export async function addHandleAction(raw: string): Promise<SaveResult> {
       return { error: "this is already your address." };
     }
     if (result === "taken") {
-      return { error: `bi.ax/${handle} is already taken.` };
+      return { error: `r1x.lol/${handle} is already taken.` };
     }
 
     revalidatePath(`/${handle}`);
@@ -103,7 +103,7 @@ export async function addHandleAction(raw: string): Promise<SaveResult> {
     return { error: "" };
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { error: `bi.ax/${handle} is already taken.` };
+      return { error: `r1x.lol/${handle} is already taken.` };
     }
     console.error("[profile] alias add failed", error);
     return { error: "couldn't save — try again." };

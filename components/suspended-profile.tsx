@@ -31,7 +31,7 @@ export function SuspendedProfile({
       />
 
       <div className="relative w-full max-w-[440px] rounded-[32px] border border-line bg-white/5 p-8 text-center backdrop-blur-2xl">
-        <p className="font-mono text-[11px] text-faint">bi.ax/{handle}</p>
+        <p className="font-mono text-[11px] text-faint">r1x.lol/{handle}</p>
         <h1 className="mt-4 font-display text-[38px] font-semibold leading-[0.95] tracking-[-0.03em]">
           {paused ? t("paused") : t("unavailable")}
         </h1>
@@ -44,7 +44,7 @@ export function SuspendedProfile({
         {!paused && (
           <a
             href={`mailto:${ABUSE_EMAIL}?subject=${encodeURIComponent(
-              `appeal: bi.ax/${handle}`,
+              `appeal: r1x.lol/${handle}`,
             )}`}
             className="shine grad-brand mt-6 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
           >

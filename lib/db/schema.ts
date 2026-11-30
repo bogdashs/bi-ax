@@ -61,7 +61,7 @@ export const profiles = pgTable(
     userId: uuid("user_id")
       .primaryKey()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Public address: bi.ax/<handle>, unique across all accounts. */
+    /** Public address: r1x.lol/<handle>, unique across all accounts. */
     handle: text("handle").notNull().unique(),
     /**
      * The whole editor payload as JSON. Keeping it in one column means new

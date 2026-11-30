@@ -96,7 +96,7 @@ export function HandleField({
         className={`flex items-center gap-1 rounded-[14px] border bg-white/5 px-3.5 py-3 transition-colors duration-200 focus-within:border-accent/50 ${BORDER[status]}`}
       >
         <span className="select-none font-mono text-[12px] text-faint">
-          bi.ax/
+          r1x.lol/
         </span>
         <input
           id={inputId}

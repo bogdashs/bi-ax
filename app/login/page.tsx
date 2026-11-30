@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { Preferences } from "@/components/preferences";
@@ -37,7 +38,7 @@ export default async function LoginPage({
             href="/"
             className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
           >
-            bi.ax
+            <BrandMark />
           </Link>
           <Preferences />
         </div>

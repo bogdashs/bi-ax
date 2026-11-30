@@ -6,7 +6,7 @@ import { LEGAL } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "политика конфиденциальности",
   description:
-    "Какие данные собирает bi.ax, зачем, где хранит и как их удалить.",
+    "Какие данные собирает r1x.lol, зачем, где хранит и как их удалить.",
   // The document must stay reachable, but it has no business being a search
   // result: it lists the operator's name and tax number.
   robots: { index: false, follow: true },

@@ -92,7 +92,7 @@ function layout({
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#111a2e;border:1px solid #24314d;border-radius:20px">
         <tr>
           <td style="padding:28px 28px 24px">
-            <p style="margin:0 0 18px;font-family:${FONT};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8b9bb8">bi.ax</p>
+            <p style="margin:0 0 18px;font-family:${FONT};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8b9bb8">r1x.lol</p>
             <h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.25;color:#e8eefc">${escapeHtml(heading)}</h1>
             ${codeBlock}
             ${button}
@@ -101,7 +101,7 @@ function layout({
           </td>
         </tr>
       </table>
-      <p style="margin:14px 0 0;font-family:${FONT};font-size:11px;line-height:1.6;color:#6d7c96">bi.axven.xyz</p>
+      <p style="margin:14px 0 0;font-family:${FONT};font-size:11px;line-height:1.6;color:#6d7c96">r1x.lol</p>
     </td>
   </tr>
 </table>
@@ -114,7 +114,7 @@ export type EmailBody = { subject: string; text: string; html: string };
 /* ── verification code ──────────────────────────────────────────────────── */
 
 const EN = {
-  subject: "your bi.ax code",
+  subject: "your r1x.lol code",
   heading: "your sign-in code",
   preheader: (code: string) => `your code is ${code} — it expires in 10 minutes`,
   lines: [
@@ -125,7 +125,7 @@ const EN = {
 };
 
 const RU = {
-  subject: "код bi.ax",
+  subject: "код r1x.lol",
   heading: "код для входа",
   preheader: (code: string) => `ваш код — ${code}, действует 10 минут`,
   lines: [
@@ -149,7 +149,7 @@ export function verificationEmail(code: string, locale: Locale): EmailBody {
       "",
       copy.footnote,
       "",
-      "bi.axven.xyz",
+      "r1x.lol",
     ].join("\n"),
     html: layout({
       locale,
@@ -166,11 +166,11 @@ export function verificationEmail(code: string, locale: Locale): EmailBody {
 /* ── password reset ─────────────────────────────────────────────────────── */
 
 const RESET_EN = {
-  subject: "reset your bi.ax password",
+  subject: "reset your r1x.lol password",
   heading: "choose a new password",
   preheader: "the link works once and expires in 30 minutes",
   lines: [
-    "someone asked to reset the password for the bi.ax account on this address.",
+    "someone asked to reset the password for the r1x.lol account on this address.",
     "the link is single-use and expires in 30 minutes.",
     "if it wasn't you, ignore this email — your password stays the same.",
   ],
@@ -179,11 +179,11 @@ const RESET_EN = {
 };
 
 const RESET_RU = {
-  subject: "сброс пароля bi.ax",
+  subject: "сброс пароля r1x.lol",
   heading: "новый пароль",
   preheader: "ссылка одноразовая и действует 30 минут",
   lines: [
-    "кто-то запросил сброс пароля для аккаунта bi.ax на этот адрес.",
+    "кто-то запросил сброс пароля для аккаунта r1x.lol на этот адрес.",
     "ссылка одноразовая и действует 30 минут.",
     "если это был не ты — проигнорируй письмо, пароль останется прежним.",
   ],
@@ -205,7 +205,7 @@ export function resetPasswordEmail(url: string, locale: Locale): EmailBody {
       "",
       copy.footnote,
       "",
-      "bi.axven.xyz",
+      "r1x.lol",
     ].join("\n"),
     html: layout({
       locale,
@@ -222,11 +222,11 @@ export function resetPasswordEmail(url: string, locale: Locale): EmailBody {
 /* ── account deletion ───────────────────────────────────────────────────── */
 
 const DELETE_EN = {
-  subject: "delete your bi.ax account",
+  subject: "delete your r1x.lol account",
   heading: "confirm account deletion",
   preheader: "this link permanently deletes your account and files",
   lines: [
-    "the link deletes your bi.ax account, your page, your links and every uploaded file.",
+    "the link deletes your r1x.lol account, your page, your links and every uploaded file.",
     "it is single-use and expires in 60 minutes. this cannot be undone.",
     "if it wasn't you, ignore this email — nothing changes.",
   ],
@@ -235,11 +235,11 @@ const DELETE_EN = {
 };
 
 const DELETE_RU = {
-  subject: "удаление аккаунта bi.ax",
+  subject: "удаление аккаунта r1x.lol",
   heading: "подтверди удаление",
   preheader: "ссылка навсегда удалит аккаунт и файлы",
   lines: [
-    "ссылка удалит аккаунт bi.ax, страницу, ссылки и все загруженные файлы.",
+    "ссылка удалит аккаунт r1x.lol, страницу, ссылки и все загруженные файлы.",
     "она одноразовая и действует 60 минут. отменить это нельзя.",
     "если это был не ты — проигнорируй письмо, ничего не изменится.",
   ],
@@ -261,7 +261,7 @@ export function accountDeletionEmail(url: string, locale: Locale): EmailBody {
       "",
       copy.footnote,
       "",
-      "bi.axven.xyz",
+      "r1x.lol",
     ].join("\n"),
     html: layout({
       locale,

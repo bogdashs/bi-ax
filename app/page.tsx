@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { CountUp } from "@/components/count-up";
@@ -384,7 +385,7 @@ export default async function HomePage() {
                       marginRight: `${index % 2 === 0 ? 0 : 28}px`,
                     }}
                   >
-                    bi.ax/{demo.slug}
+                    r1x.lol/{demo.slug}
                   </span>
                 ))}
               </div>
@@ -399,7 +400,7 @@ export default async function HomePage() {
             href="/"
             className="font-display text-[18px] font-semibold tracking-[-0.02em]"
           >
-            bi.ax
+            <BrandMark />
           </Link>
 
           <div className="flex items-center gap-4 text-[12px] text-faint">

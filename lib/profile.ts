@@ -56,7 +56,7 @@ export type BiaProfile = {
    * [] hides the address line entirely. Missing (legacy payloads) = [handle].
    */
   cardHandles: string[];
-  /** Text before each address in the footer: "bi.ax/", "@", "" or anything. */
+  /** Text before each address in the footer: "r1x.lol/", "@", "" or anything. */
   addressPrefix: string;
   addressStyle: AddressStyle;
   addressLayout: AddressLayout;
@@ -435,7 +435,7 @@ export const ICON_OPTIONS: IconName[] = [
 export const DEFAULT_PROFILE: BiaProfile = {
   handle: "you",
   cardHandles: ["you"],
-  addressPrefix: "bi.ax/",
+  addressPrefix: "r1x.lol/",
   addressStyle: "mono",
   addressLayout: "inline",
   name: "YOUR NAME",
@@ -741,7 +741,7 @@ export function addressText(
   handle: string,
 ): string {
   const prefix =
-    typeof profile.addressPrefix === "string" ? profile.addressPrefix : "bi.ax/";
+    typeof profile.addressPrefix === "string" ? profile.addressPrefix : "r1x.lol/";
   return `${prefix}${handle}`;
 }
 

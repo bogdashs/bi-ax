@@ -16,7 +16,7 @@ export default async function AccountDeletedPage() {
     <AuthShell
       locale={locale}
       title={t("account deleted.")}
-      subtitle={t("the page, the links and every uploaded file are gone. thanks for trying bi.ax.")}
+      subtitle={t("the page, the links and every uploaded file are gone. thanks for trying r1x.lol.")}
     >
       <Link
         href="/"

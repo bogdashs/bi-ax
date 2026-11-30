@@ -109,7 +109,7 @@ export async function requestCodeAction(input: {
     if (await isHandleTaken(handle)) {
       return {
         ok: false,
-        error: t("bi.ax/{handle} is already taken.", { handle }),
+        error: t("r1x.lol/{handle} is already taken.", { handle }),
       };
     }
     if (await getAccountByEmail(email)) {
@@ -227,7 +227,7 @@ export async function registerAction(
   try {
     if (await isHandleTaken(handle)) {
       return {
-        error: t("bi.ax/{handle} is already taken.", { handle }),
+        error: t("r1x.lol/{handle} is already taken.", { handle }),
         captchaUsed: true,
       };
     }

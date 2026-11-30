@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { useState } from "react";
 import { Flag } from "lucide-react";
 import { ClickFxLayer } from "@/components/click-fx";
@@ -104,7 +105,7 @@ export function ProfileStage({
               href="/"
               className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink/90"
             >
-              bi.ax
+              <BrandMark />
             </Link>
             <div className="flex items-center gap-1">
               {reportable && (
@@ -138,7 +139,7 @@ export function ProfileStage({
               className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
             >
               <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
-              {t("made with bi.ax")}
+              {t("made with r1x.lol")}
             </Link>
           </div>
 

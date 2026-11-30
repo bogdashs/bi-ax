@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -1403,7 +1404,7 @@ export function Editor({
             href="/"
             className="font-display text-[18px] font-semibold tracking-[-0.02em]"
           >
-            bi.ax
+            <BrandMark />
           </Link>
           <span className="text-[13.5px] text-faint">{t("editor")}</span>
         </div>
@@ -1775,7 +1776,7 @@ export function Editor({
                     <Field label="name in the address">
                       <div className="flex items-center gap-1 rounded-[12px] border border-line bg-white/5 px-3.5 py-2.5">
                         <span className="font-mono text-[13px] text-faint">
-                          bi.ax/
+                          r1x.lol/
                         </span>
                         <input
                           className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
@@ -1841,7 +1842,7 @@ export function Editor({
                               className="flex items-center gap-2 rounded-[12px] border border-line bg-ink/5 px-3 py-2"
                             >
                               <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink/85">
-                                bi.ax/{item.handle}
+                                r1x.lol/{item.handle}
                               </span>
                               {item.primary && (
                                 <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.08em] text-accent">
@@ -1863,7 +1864,7 @@ export function Editor({
                                   profile.cardHandles.includes(item.handle)
                                     ? t("hide from card")
                                     : t("show in card")
-                                } bi.ax/${item.handle}`}
+                                } r1x.lol/${item.handle}`}
                                 className={`grid size-7 shrink-0 place-items-center rounded-full transition-colors ${
                                   profile.cardHandles.includes(item.handle)
                                     ? "text-accent hover:bg-accent/10"
@@ -1883,7 +1884,7 @@ export function Editor({
                                 type="button"
                                 onClick={() => void copyAlias(item.handle)}
                                 title={t("copy")}
-                                aria-label={`${t("copy")} bi.ax/${item.handle}`}
+                                aria-label={`${t("copy")} r1x.lol/${item.handle}`}
                                 className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink"
                               >
                                 {copiedHandle === item.handle ? (
@@ -1900,7 +1901,7 @@ export function Editor({
                                 target="_blank"
                                 rel="noreferrer"
                                 title={t("open")}
-                                aria-label={`${t("open")} bi.ax/${item.handle}`}
+                                aria-label={`${t("open")} r1x.lol/${item.handle}`}
                                 className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-white/10 hover:text-ink"
                               >
                                 <ExternalLink
@@ -1914,7 +1915,7 @@ export function Editor({
                                   onClick={() => void removeAlias(item.handle)}
                                   disabled={aliasBusy}
                                   title={t("remove")}
-                                  aria-label={`${t("remove")} bi.ax/${item.handle}`}
+                                  aria-label={`${t("remove")} r1x.lol/${item.handle}`}
                                   className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-red-400/10 hover:text-red-400 disabled:opacity-40"
                                 >
                                   <Trash2
@@ -1938,7 +1939,7 @@ export function Editor({
                                 }`}
                               >
                                 <span className="font-mono text-[12.5px] text-faint">
-                                  bi.ax/
+                                  r1x.lol/
                                 </span>
                                 <input
                                   className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
@@ -2034,7 +2035,7 @@ export function Editor({
                           <Field label="prefix">
                             <div className="flex flex-wrap items-center gap-1.5">
                               {[
-                                { value: "bi.ax/", label: "bi.ax/" },
+                                { value: "r1x.lol/", label: "r1x.lol/" },
                                 { value: "@", label: "@" },
                                 { value: "", label: t("none") },
                               ].map((preset) => (
@@ -2059,7 +2060,7 @@ export function Editor({
                               <input
                                 className="min-w-[120px] flex-1 rounded-full border border-line bg-white/5 px-3 py-1 text-[12.5px] text-ink outline-none placeholder:text-faint focus:border-accent/50"
                                 value={profile.addressPrefix}
-                                placeholder="bi.ax/"
+                                placeholder="r1x.lol/"
                                 maxLength={24}
                                 aria-label={t("custom prefix")}
                                 onChange={(event) =>
@@ -3633,7 +3634,7 @@ export function Editor({
                         hint={
                           hasVerification(profile)
                             ? "next to your name — hover says you are an official representative"
-                            : "the bi.ax team grants this tag"
+                            : "the r1x.lol team grants this tag"
                         }
                         checked={hasVerification(profile) && !profile.hideVerified}
                         disabled={!hasVerification(profile)}
@@ -3758,7 +3759,7 @@ export function Editor({
                               </span>
                               {!isEarned && badge.manual && (
                                 <span className="mt-1 block text-[11.5px] text-faint/80">
-                                  {t("only the bi.ax team can grant this.")}
+                                  {t("only the r1x.lol team can grant this.")}
                                 </span>
                               )}
 
@@ -3796,7 +3797,7 @@ export function Editor({
                         <input
                           className={inputClass}
                           value={profile.pageTitle}
-                          placeholder={`@${profile.handle} · bi.ax`}
+                          placeholder={`@${profile.handle} · r1x.lol`}
                           onChange={(event) =>
                             patch("pageTitle", event.target.value.slice(0, 60))
                           }

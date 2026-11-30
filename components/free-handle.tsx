@@ -17,7 +17,7 @@ export function FreeHandle({ handle }: { handle: string }) {
       />
 
       <div className="relative w-full max-w-[440px] rounded-[32px] border border-line bg-white/5 p-8 text-center backdrop-blur-2xl">
-        <p className="font-mono text-[11px] text-faint">bi.ax/{handle}</p>
+        <p className="font-mono text-[11px] text-faint">r1x.lol/{handle}</p>
         <h1 className="mt-4 font-display text-[38px] font-semibold leading-[0.95] tracking-[-0.03em]">
           {t("still free")}
         </h1>

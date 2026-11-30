@@ -4,6 +4,7 @@ import { Backdrop } from "@/components/backdrop";
 import { ConsentNotice } from "@/components/consent-notice";
 import { LocaleProvider } from "@/components/locale-provider";
 import { getLocale } from "@/lib/i18n-server";
+import { SITE } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -30,21 +31,21 @@ export async function generateMetadata(): Promise<Metadata> {
   const ru = locale === "ru";
 
   return {
-    metadataBase: new URL("https://bi.axven.xyz"),
+    metadataBase: new URL(SITE.url),
     title: {
       default: ru
-        ? "bi.ax — одна ссылка, весь ты"
-        : "bi.ax — one link, all of you",
-      template: "%s · bi.ax",
+        ? "r1x.lol — одна ссылка, весь ты"
+        : "r1x.lol — one link, all of you",
+      template: "%s · r1x.lol",
     },
     description: ru
-      ? "Музыка, видео и соцсети на одной странице. Займи своё имя на bi.ax."
-      : "Music, videos and socials on one page. Grab your name at bi.ax.",
+      ? "Музыка, видео и соцсети на одной странице. Займи своё имя на r1x.lol."
+      : "Music, videos and socials on one page. Grab your name at r1x.lol.",
     openGraph: {
       type: "website",
       locale: ru ? "ru_RU" : "en_US",
-      siteName: "bi.ax",
-      url: "https://bi.axven.xyz",
+      siteName: "r1x.lol",
+      url: SITE.url,
     },
     twitter: { card: "summary_large_image" },
   };

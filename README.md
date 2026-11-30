@@ -1,6 +1,6 @@
-# bi.ax
+# r1x.lol
 
-One link for everything: music, videos and socials on a single page, at `bi.ax/<name>`.
+One link for everything: music, videos and socials on a single page, at `r1x.lol/<name>`.
 
 ## Stack
 

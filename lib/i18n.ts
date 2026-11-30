@@ -88,7 +88,7 @@ const RU: Record<string, string> = {
   "copied": "скопировано",
   "Copy page link": "Скопировать ссылку на страницу",
   "report this page": "пожаловаться на страницу",
-  "made with bi.ax": "сделано на bi.ax",
+  "made with r1x.lol": "сделано на r1x.lol",
   "unavailable": "недоступно",
   "still free": "ещё свободно",
   "nothing saved yet": "пока ничего не сохранено",
@@ -170,8 +170,8 @@ const RU: Record<string, string> = {
   "tuned, connected, stylist — pinned to the card, not bought.":
     "tuned, connected, stylist — прикрепляются к карточке, их не купить.",
   "one clean address": "один чистый адрес",
-  "bi.ax/you fits in a bio and sounds good out loud.":
-    "bi.ax/you влезает в био и хорошо звучит вслух.",
+  "r1x.lol/you fits in a bio and sounds good out loud.":
+    "r1x.lol/you влезает в био и хорошо звучит вслух.",
   "try it right here": "попробуй прямо здесь",
   "flip a few switches.": "покрути переключатели.",
   "this is the real card, not a screenshot. change the palette, surface and effects — the same controls live in the builder.":
@@ -273,7 +273,7 @@ const RU: Record<string, string> = {
   "code expired — request a new one.": "код истёк — запроси новый.",
   "too many wrong attempts — request a new code.":
     "слишком много неверных попыток — запроси новый код.",
-  "bi.ax/{handle} is already taken.": "bi.ax/{handle} уже занят.",
+  "r1x.lol/{handle} is already taken.": "r1x.lol/{handle} уже занят.",
 
   /* ── username checks ────────────────────────────────────────────────── */
   "lowercase letters, numbers and dashes. 3–20 characters.":
@@ -287,8 +287,8 @@ const RU: Record<string, string> = {
     "не удалось проверить — регистрация перепроверит.",
   "this is one of our demo pages.":
     "это одна из наших демо-страниц, а не пользовательская.",
-  "thanks — we'll look at bi.ax/{handle}. if it's urgent, write to":
-    "спасибо — мы посмотрим bi.ax/{handle}. если срочно, напиши на",
+  "thanks — we'll look at r1x.lol/{handle}. if it's urgent, write to":
+    "спасибо — мы посмотрим r1x.lol/{handle}. если срочно, напиши на",
   "report @{handle}": "жалоба на @{handle}",
   "already taken.": "уже занято.",
   "it's yours.": "свободно.",
@@ -367,9 +367,9 @@ const RU: Record<string, string> = {
   "blue check": "синяя галка",
   "next to your name — hover says you are an official representative":
     "рядом с ником — при наведении написано, что ты официальный представитель",
-  "the bi.ax team grants this tag": "этот тег выдаёт команда bi.ax",
+  "the r1x.lol team grants this tag": "этот тег выдаёт команда r1x.lol",
   "team tags": "теги команды",
-  "official bi.ax representative": "официальный представитель проекта bi.ax",
+  "official r1x.lol representative": "официальный представитель проекта r1x.lol",
   "team tags · {count} granted by admin": "теги команды · выдано: {count}",
   "a team tag or a special badge unlocks the blue check. the owner can hide it, but only you can grant or revoke the mark.":
     "тег команды или особый бейдж открывает синюю галку. владелец может её скрыть, но выдать или забрать отметку можешь только ты.",
@@ -632,7 +632,7 @@ const RU: Record<string, string> = {
   "width": "ширина",
   "zoom": "зум",
   "granted": "выдан",
-  "only the bi.ax team can grant this.": "выдаёт только команда bi.ax.",
+  "only the r1x.lol team can grant this.": "выдаёт только команда r1x.lol.",
   "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.":
     "бейджи выдаются автоматически за твою страницу. нажми на полученный, чтобы закрепить — до {max}. если ничего не закреплено, показываются первые четыре.",
   "shown before the page — the click is what lets the browser start your track.":
@@ -715,8 +715,8 @@ const RU: Record<string, string> = {
   "request a new one from your account page.":
     "запроси новую на странице аккаунта.",
   "account deleted.": "аккаунт удалён.",
-  "the page, the links and every uploaded file are gone. thanks for trying bi.ax.":
-    "страница, ссылки и все файлы удалены. спасибо, что попробовал bi.ax.",
+  "the page, the links and every uploaded file are gone. thanks for trying r1x.lol.":
+    "страница, ссылки и все файлы удалены. спасибо, что попробовал r1x.lol.",
   "back to the start": "на главную",
   "log in to delete your account.": "войди, чтобы удалить аккаунт.",
   "couldn't prepare the link — try again.":

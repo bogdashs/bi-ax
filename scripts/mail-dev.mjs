@@ -11,7 +11,7 @@
  *   EMAIL_MODE=smtp
  *   SMTP_HOST=127.0.0.1
  *   SMTP_PORT=1025
- *   SMTP_FROM="bi.ax <no-reply@bi.axven.xyz>"
+ *   SMTP_FROM="r1x.lol <no-reply@r1x.lolven.xyz>"
  *
  * This is deliberately not a production MTA: it has no TLS, no auth, no
  * delivery and no queue. Production should send through a real relay (Yandex
@@ -192,7 +192,7 @@ const smtp = net.createServer((socket) => {
     const upper = command.toUpperCase();
 
     if (upper.startsWith("EHLO") || upper.startsWith("HELO")) {
-      send("250-bi.ax dev mail");
+      send("250-r1x.lol dev mail");
       send(`250-SIZE ${maxBytes}`);
       send("250-8BITMIME");
       send("250-AUTH PLAIN LOGIN");
@@ -340,7 +340,7 @@ const smtp = net.createServer((socket) => {
     buffer = "";
   });
 
-  send("220 bi.ax dev mail ready");
+  send("220 r1x.lol dev mail ready");
 });
 
 const web = http.createServer(async (request, response) => {
@@ -384,7 +384,7 @@ const web = http.createServer(async (request, response) => {
     const messages = await listMessages();
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(page(
-      "bi.ax dev mail",
+      "r1x.lol dev mail",
       `<p class="hint">captured locally — nothing leaves this machine. refresh after requesting a code.</p>
        ${messages.length === 0 ? "<p>no messages yet.</p>" : ""}
        <table>

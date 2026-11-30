@@ -65,7 +65,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<логин>
 SMTP_PASS=<ключ>
-SMTP_FROM="bi.ax <no-reply@bi.axven.xyz>"
+SMTP_FROM="r1x.lol <no-reply@bi.axven.xyz>"
 SMTP_REPLY_TO=support@bi.axven.xyz
 ```
 
@@ -78,7 +78,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=resend
 SMTP_PASS=<api-key>
-SMTP_FROM="bi.ax <no-reply@bi.axven.xyz>"
+SMTP_FROM="r1x.lol <no-reply@bi.axven.xyz>"
 SMTP_REPLY_TO=support@bi.axven.xyz
 ```
 

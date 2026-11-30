@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { useTr } from "@/components/locale-provider";
+import { SITE } from "@/lib/site";
 
 export function CopyLink({ handle }: { handle: string }) {
   const t = useTr();
@@ -10,7 +11,7 @@ export function CopyLink({ handle }: { handle: string }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`https://bi.axven.xyz/${handle}`);
+      await navigator.clipboard.writeText(`${SITE.url}/${handle}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -25,7 +26,7 @@ export function CopyLink({ handle }: { handle: string }) {
       aria-label={t("Copy page link")}
       className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[11px] text-ink/80 transition-colors duration-200 hover:bg-ink/6 hover:text-white"
     >
-      {copied ? t("copied") : `bi.ax/${handle}`}
+      {copied ? t("copied") : `${SITE.host}/${handle}`}
       {copied ? (
         <Check className="size-3.5 text-ok" strokeWidth={2.4} />
       ) : (

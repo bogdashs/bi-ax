@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { LEGAL } from "@/lib/legal";
 
 const NAV = [
@@ -25,7 +26,7 @@ export function LegalPage({
           href="/"
           className="font-display text-[18px] font-semibold tracking-[-0.02em]"
         >
-          bi.ax
+          <BrandMark />
         </Link>
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-faint">
           {NAV.map((item) => (

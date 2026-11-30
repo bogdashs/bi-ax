@@ -4,7 +4,7 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "cookie и хранилище",
-  description: "Какие cookie и локальные данные использует bi.ax.",
+  description: "Какие cookie и локальные данные использует r1x.lol.",
   robots: { index: false, follow: true },
 };
 

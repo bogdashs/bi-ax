@@ -35,7 +35,7 @@ function mailReady(): boolean {
 /**
  * Step one of a reset. The response is deliberately identical whether or not
  * the address belongs to an account: otherwise the form becomes a way to ask
- * "does this person use bi.ax?".
+ * "does this person use r1x.lol?".
  */
 export async function requestPasswordResetAction(
   _prev: NoticeState,

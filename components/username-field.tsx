@@ -77,7 +77,7 @@ export function UsernameField({ id }: { id?: string }) {
         className={`flex items-center gap-2 rounded-full border bg-ink/3 p-1.5 pl-4 backdrop-blur-md transition-colors duration-200 ${BORDER[status]}`}
       >
         <span className="select-none font-mono text-[13px] text-faint">
-          bi.ax/
+          r1x.lol/
         </span>
         <input
           id={inputId}

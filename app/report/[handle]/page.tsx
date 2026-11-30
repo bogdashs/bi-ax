@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTr } from "@/lib/i18n-server";
@@ -36,7 +37,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         href="/"
         className="font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
       >
-        bi.ax
+        <BrandMark />
       </Link>
       {children}
     </main>
@@ -72,7 +73,7 @@ export default async function ReportPage({
           {t("official page")}
         </h1>
         <p className="mt-4 text-[14px] leading-relaxed text-muted">
-          bi.ax/{clean} — {t("this is one of our demo pages.")}{" "}
+          r1x.lol/{clean} — {t("this is one of our demo pages.")}{" "}
           <a
             href={`mailto:${ABUSE_EMAIL}`}
             className="text-accent hover:underline"
@@ -122,7 +123,7 @@ export default async function ReportPage({
           {t("report sent")}
         </h1>
         <p className="mt-4 text-[14px] leading-relaxed text-muted">
-          {t("thanks — we'll look at bi.ax/{handle}. if it's urgent, write to", {
+          {t("thanks — we'll look at r1x.lol/{handle}. if it's urgent, write to", {
             handle: clean,
           })}{" "}
           <a

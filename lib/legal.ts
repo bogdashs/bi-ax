@@ -6,10 +6,13 @@
  * настоящие данные перед публикацией. Остальные страницы (`/privacy`,
  * `/terms`) читают значения отсюда, чтобы менять реквизиты в одном месте.
  */
+import { SITE } from "@/lib/site";
+
 export const LEGAL = {
-  product: "bi.ax",
+  product: SITE.brand,
+  /** The operator's own domain; mail still leaves from it. */
   domain: "axven.xyz",
-  site: "bi.axven.xyz",
+  site: SITE.host,
 
   /**
    * Самозанятый — физическое лицо на НПД: ОГРНИП у него нет. В оферте и в

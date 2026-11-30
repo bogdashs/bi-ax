@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "пользовательское соглашение",
-  description: "Правила использования bi.ax: аккаунт, контент, модерация.",
+  description: "Правила использования r1x.lol: аккаунт, контент, модерация.",
   robots: { index: false, follow: true },
 };
 

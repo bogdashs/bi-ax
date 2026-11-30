@@ -76,9 +76,9 @@ const manualBadge = (
 });
 
 export const BADGES: BadgeDef[] = [
-  manualBadge("creator", "creator", "made bi.ax", "crown"),
+  manualBadge("creator", "creator", "made r1x.lol", "crown"),
   manualBadge("admin", "admin", "runs the moderation desk", "shield"),
-  manualBadge("team", "team", "part of the bi.ax team", "sparkles"),
+  manualBadge("team", "team", "part of the r1x.lol team", "sparkles"),
   manualBadge("beta", "beta", "helped test the closed beta", "rocket"),
   {
     id: "connected",
