@@ -309,6 +309,29 @@ export async function getProfileForUser(
   return row ? { ...row.data, views: row.views } : null;
 }
 
+/**
+ * The shop's only write: buy or revert the "remove the r1x.lol badge" perk.
+ * Returns false when the account has no page yet.
+ */
+export async function setBrandingRemovalForUser(
+  userId: string,
+  enabled: boolean,
+): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`${profiles.data} || ${JSON.stringify({
+        brandingRemoved: enabled,
+        brandingRemovedAt: enabled ? new Date().toISOString() : null,
+      })}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.userId, userId))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
 /** Base address limit plus the curator perk. */
 export async function getHandleLimitForUser(userId: string): Promise<number> {
   const rows = await db()
@@ -524,13 +547,13 @@ export async function saveProfileForUser(
         target: profiles.userId,
         set: {
           handle,
-          // Badge and team-tag grants are admin-owned. Keep the stored arrays
-          // instead of the editor's copy (which may be stale) without
-          // clobbering the design.
-          data: sql`jsonb_set(
-            jsonb_set(${payload}::jsonb, '{grantedBadges}', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb)),
-            '{teamTags}',
-            coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb)
+          // Badge, team-tag and shop grants are server-owned: merge the stored
+          // values over the editor's draft so a stale draft cannot undo them.
+          data: sql`${payload}::jsonb || jsonb_build_object(
+            'grantedBadges', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb),
+            'teamTags', coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb),
+            'brandingRemoved', coalesce(${profiles.data} -> 'brandingRemoved', 'false'::jsonb),
+            'brandingRemovedAt', coalesce(${profiles.data} -> 'brandingRemovedAt', 'null'::jsonb)
           )`,
           updatedAt: new Date(),
         },

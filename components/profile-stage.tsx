@@ -134,13 +134,15 @@ export function ProfileStage({
               <ProfileCard profile={profile} />
             </div>
 
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
-            >
-              <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
-              {t("made with r1x.lol")}
-            </Link>
+            {!profile.brandingRemoved && (
+              <Link
+                href="/"
+                className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"
+              >
+                <span className="size-1.5 rounded-full bg-accent/70 transition-transform duration-200 group-hover:scale-125" />
+                {t("made with r1x.lol")}
+              </Link>
+            )}
           </div>
 
           {/* Legal belongs at the page edge: it must stay reachable, but it must

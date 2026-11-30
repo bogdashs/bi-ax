@@ -1411,6 +1411,12 @@ export function Editor({
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Preferences />
+          <Link
+            href="/shop"
+            className="rounded-full border border-line px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            {t("shop")}
+          </Link>
           {admin && (
             <Link
               href="/admin"

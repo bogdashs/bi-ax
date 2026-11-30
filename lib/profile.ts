@@ -111,6 +111,14 @@ export type BiaProfile = {
    * in older payloads was the inverse and is now ignored.
    */
   hideVerified: boolean;
+  /**
+   * Bought in the shop: hide the "made with r1x.lol" line under the public
+   * card. Server-owned, like grantedBadges — the editor only reads it, and
+   * saveProfileForUser keeps the stored value instead of the draft's.
+   */
+  brandingRemoved: boolean;
+  /** ISO timestamp of that purchase; null until bought. Server-owned. */
+  brandingRemovedAt: string | null;
 
   // — card composition —
   linkStyle: LinkStyle;
@@ -477,6 +485,8 @@ export const DEFAULT_PROFILE: BiaProfile = {
   grantedBadges: [],
   teamTags: [],
   hideVerified: false,
+  brandingRemoved: false,
+  brandingRemovedAt: null,
 
   linkStyle: "auto",
   cursorHue: -1,
@@ -617,6 +627,13 @@ export function mergeProfile(raw: unknown): BiaProfile {
       : DEFAULT_PROFILE.teamTags,
     // The mark is on by default once a tag exists; the owner can hide it.
     hideVerified: value.hideVerified === true,
+    // A shop purchase: only an explicit true counts, and only the shop action
+    // writes it. A stale editor draft can never un-buy it.
+    brandingRemoved: value.brandingRemoved === true,
+    brandingRemovedAt:
+      typeof value.brandingRemovedAt === "string"
+        ? value.brandingRemovedAt
+        : null,
     customFont:
       typeof value.customFont === "string"
         ? value.customFont
