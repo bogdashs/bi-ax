@@ -35,7 +35,7 @@ export default async function RegisterPage({
         >
           bi.ax
         </Link>
-        <Preferences locale={locale} />
+        <Preferences />
       </div>
 
       <h1 className="mt-10 font-display text-[clamp(2.4rem,7vw,3.4rem)] font-semibold leading-[0.9] tracking-[-0.03em]">

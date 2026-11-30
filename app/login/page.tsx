@@ -39,7 +39,7 @@ export default async function LoginPage({
           >
             bi.ax
           </Link>
-          <Preferences locale={locale} />
+          <Preferences />
         </div>
 
         <h1 className="mt-8 font-display text-[36px] font-semibold leading-[0.92] tracking-[-0.03em]">

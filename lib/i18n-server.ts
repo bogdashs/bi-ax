@@ -1,13 +1,34 @@
-import { cookies } from "next/headers";
-import { LOCALE_COOKIE, normalizeLocale, tr, type Locale } from "./i18n";
+import { cookies, headers } from "next/headers";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_AUTO,
+  LOCALE_COOKIE,
+  localeFromAcceptLanguage,
+  normalizeLocale,
+  tr,
+  type Locale,
+} from "./i18n";
 
-/** Request-scoped locale from the cookie set by the language switch. */
+/**
+ * Request-scoped locale. An explicit cookie (`en` or `ru`) always wins; the
+ * default cookie value `auto` follows the browser's Accept-Language header.
+ */
 export async function getLocale(): Promise<Locale> {
+  let stored: string | undefined;
   try {
     const store = await cookies();
-    return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
+    stored = store.get(LOCALE_COOKIE)?.value;
   } catch {
-    return "en";
+    /* no request context — fall through to the header */
+  }
+
+  if (stored && stored !== LOCALE_AUTO) return normalizeLocale(stored);
+
+  try {
+    const requestHeaders = await headers();
+    return localeFromAcceptLanguage(requestHeaders.get("accept-language"));
+  } catch {
+    return DEFAULT_LOCALE;
   }
 }
 

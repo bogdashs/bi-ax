@@ -77,18 +77,27 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
 - `profile.views` is real: the public page POSTs to `/api/views/<handle>`, the
-  server stores one `profile_views` row per salted IP+UA hash per day and
-  increments `profiles.views` only for new rows. The owner does not increment.
-  Seeded demos are counted the same way in `demo_views`; `lib/demos.ts` stores
-  no view numbers any more. There is no local boost (`lib/views.ts` was
-  removed).
+  server stores one `profile_views` row per salted visitor hash per day and
+  increments `profiles.views` only for new rows. The visitor is a random
+  first-party `biax_vid` cookie (`lib/visitors.ts`); IP+UA are only the
+  fallback, because a carrier NAT plus a shared Chrome UA used to collapse
+  thousands of phone readers into one daily view. Bots, link unfurlers,
+  prefetches and the owner do not increment. Seeded demos are counted the same
+  way in `demo_views`; `lib/demos.ts` stores no view numbers any more. There is
+  no local boost (`lib/views.ts` was removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
 - UI language lives in the `biax_locale` cookie (`lib/i18n.ts`): English is the
-  source language and the default, Russian is an override. Server components
-  use `getTr()`, client components `useTr()`. The optional black theme is the
-  `black` value of `data-theme` on `<html>` (cookie/localStorage `biax:theme`),
-  applied before paint by `THEME_INIT_SCRIPT`; night stays the default.
+  source language and the default, Russian is an override. The cookie value
+  `auto` (and no cookie at all) follows the browser's `Accept-Language`, so a
+  first visit is already in the visitor's language. Server components use
+  `getTr()`, client components `useTr()`.
+- Language and theme are chosen from one gear-triggered drawer
+  (`components/preferences.tsx`); it portals to `document.body` because the
+  header's `backdrop-filter` would otherwise become the drawer's containing
+  block. The optional black theme is the `black` value of `data-theme` on
+  `<html>` (cookie/localStorage `biax:theme`), applied before paint by
+  `THEME_INIT_SCRIPT`; night stays the default.
 
 ## Moderation
 
@@ -106,8 +115,10 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   a cron job for it.
 - The blue check is gated by admin-issued `teamTags` in `profiles.data` (like
   `grantedBadges`, server-owned and preserved by `saveProfileForUser`). The
-  owner's `showVerified` toggle defaults to false; the check renders only when
-  both are present. Hover text marks the owner as an official representative.
+  check is on by default for anyone holding a tag: `hideVerified` defaults to
+  false, and the editor toggle is how the owner hides it (the admin still
+  controls the tag itself; the old `showVerified` field is ignored). Hover
+  text names the official bi.ax team.
 - `moderation_log` is append-only: actor, target, reason, a snapshot of the
   page at pause time, and `acknowledged_at` for the admin inbox. Admin actions
   are written pre-acknowledged; curator actions show up as "needs your call".

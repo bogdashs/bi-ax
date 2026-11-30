@@ -48,7 +48,7 @@ export async function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Preferences locale={locale} className="mr-1" />
+          <Preferences className="mr-1" />
           {user ? (
             <>
               <Link

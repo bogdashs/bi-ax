@@ -6,16 +6,60 @@
 export type Locale = "en" | "ru";
 
 export const LOCALE_COOKIE = "biax_locale";
+/** Cookie value that means "follow the browser", instead of a fixed language. */
+export const LOCALE_AUTO = "auto";
 export const DEFAULT_LOCALE: Locale = "en";
 
 export function normalizeLocale(value: string | null | undefined): Locale {
   return value === "ru" ? "ru" : "en";
 }
 
+/**
+ * Picks the best supported language from an `Accept-Language` header, so a
+ * first visit opens in the visitor's own language. The cookie always wins
+ * when it holds an explicit choice.
+ */
+export function localeFromAcceptLanguage(
+  header: string | null | undefined,
+): Locale {
+  if (!header) return DEFAULT_LOCALE;
+
+  const ranked = header
+    .split(",")
+    .map((part) => {
+      const [tag, ...params] = part.trim().toLowerCase().split(";");
+      const q = params
+        .map((param) => param.trim())
+        .find((param) => param.startsWith("q="));
+      const quality = q ? Number(q.slice(2)) : 1;
+      return { tag: tag.trim(), q: Number.isFinite(quality) ? quality : 0 };
+    })
+    .filter((item) => item.tag && item.q > 0)
+    .sort((a, b) => b.q - a.q);
+
+  for (const item of ranked) {
+    const primary = item.tag.split("-")[0];
+    if (primary === "ru") return "ru";
+    if (primary === "en") return "en";
+  }
+
+  return DEFAULT_LOCALE;
+}
+
 const RU: Record<string, string> = {
   /* ── shared ─────────────────────────────────────────────────────────── */
   "log in": "войти",
   "log out": "выйти",
+  "settings": "настройки",
+  "close": "закрыть",
+  "language": "язык",
+  "auto": "авто",
+  "auto follows your browser language.": "авто — подстраивается под язык браузера.",
+  "theme": "тема",
+  "night theme": "ночная тема",
+  "black theme": "чёрная тема",
+  "deep blue, the default": "тёмно-синяя, по умолчанию",
+  "pitch black, easier on oled": "полностью чёрная, бережёт oled",
   "back home": "на главную",
   "privacy": "приватность",
   "terms": "условия",
@@ -321,11 +365,11 @@ const RU: Record<string, string> = {
     "данные целы. для апелляции напиши на",
   "what shows on the card": "что видно на карточке",
   "blue check": "синяя галка",
-  "next to your name — hover says you are an official representative":
-    "рядом с ником — при наведении написано, что ты официальный представитель",
+  "next to your name — hover names the official bi.ax team":
+    "рядом с ником — при наведении видно, что ты из официальной команды bi.ax",
   "the bi.ax team grants this tag": "этот тег выдаёт команда bi.ax",
   "team tags": "теги команды",
-  "official bi.ax representative": "официальный представитель bi.ax",
+  "official bi.ax team": "официальная команда bi.ax",
   "team tags · {count} granted by admin": "теги команды · выдано: {count}",
   "a team tag unlocks the blue check. the owner can hide the check, but only you can grant or revoke the tag.":
     "тег команды открывает синюю галку. владелец может скрыть галку, но выдать или забрать тег можешь только ты.",

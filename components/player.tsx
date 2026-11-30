@@ -313,7 +313,7 @@ export function Player({
       onClick={() => setVolumeOpen((open) => !open)}
       aria-label={volumeOpen ? "Hide volume" : "Volume"}
       aria-expanded={volumeOpen}
-      className={`grid size-7 shrink-0 place-items-center rounded-full transition-colors hover:bg-ink/10 hover:text-ink ${
+      className={`grid size-8 shrink-0 place-items-center rounded-full transition-colors hover:bg-ink/10 hover:text-ink ${
         volumeOpen ? "text-ink" : "text-faint"
       }`}
     >

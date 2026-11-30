@@ -159,7 +159,7 @@ function ProfileName({
       : NAME_EFFECT_CLASS[profile.nameEffect];
   const scale = clamp(profile.nameScale || 1, 0.8, 1.4);
   const fontSize = Math.round(NAME_SIZE[size] * scale);
-  const verified = profile.showVerified && hasTeamTag(profile);
+  const verified = hasTeamTag(profile) && !profile.hideVerified;
 
   return (
     <h1
@@ -170,7 +170,7 @@ function ProfileName({
       {verified && (
         <VerifiedCheck
           size={Math.max(13, Math.round(fontSize * 0.48))}
-          label={t("official bi.ax representative")}
+          label={t("official bi.ax team")}
         />
       )}
     </h1>

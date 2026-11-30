@@ -1404,7 +1404,7 @@ export function Editor({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Preferences locale={locale} wide />
+          <Preferences />
           {admin && (
             <Link
               href="/admin"
@@ -1454,13 +1454,13 @@ export function Editor({
       </header>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div>
+        <div className="min-w-0">
           <div className="glass rounded-[28px] p-4 sm:p-5">
             <div
               role="tablist"
               aria-label="Editor sections"
               onKeyDown={onTabKeyDown}
-              className="flex gap-1 overflow-x-auto rounded-full bg-ink/5 p-1"
+              className="scroll-hide flex flex-wrap gap-1 rounded-[20px] bg-ink/5 p-1 md:flex-nowrap md:overflow-x-auto md:rounded-full"
             >
               {TABS.map((item) => {
                 const active = tab === item.id;
@@ -1758,7 +1758,7 @@ export function Editor({
                     )}
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="display name">
                       <input
                         className={inputClass}
@@ -2185,7 +2185,7 @@ export function Editor({
                   <p className="text-[14px] text-muted">
                     tint the gradient, the card glow and any uploaded background
                   </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {PALETTES.map((palette) => {
                       const active =
                         palette.hueA === profile.hueA &&
@@ -2264,7 +2264,7 @@ export function Editor({
 
               {tab === "background" && (
                 <div className="space-y-3">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -2444,7 +2444,7 @@ export function Editor({
               )}
 
               {tab === "player" && (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   <Switch
                     label="show player"
                     hint="hide it without deleting the track"
@@ -2815,7 +2815,7 @@ export function Editor({
                     {profile.links.map((link) => (
                       <div
                         key={link.id}
-                        className="grid gap-2 rounded-[16px] border border-line bg-white/5 p-3 sm:grid-cols-[110px_1fr_1fr_auto]"
+                        className="grid grid-cols-1 gap-2 rounded-[16px] border border-line bg-white/5 p-3 sm:grid-cols-[110px_1fr_1fr_auto]"
                       >
                         <select
                           value={link.icon}
@@ -3237,7 +3237,7 @@ export function Editor({
                   </div>
 
                   <div className="rounded-[16px] border border-line bg-white/5 p-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Range
                         label="name size"
                         value={Math.round((profile.nameScale ?? 1) * 100)}
@@ -3627,12 +3627,12 @@ export function Editor({
                         label="blue check"
                         hint={
                           hasTeamTag(profile)
-                            ? "next to your name — hover says you are an official representative"
+                            ? "next to your name — hover names the official bi.ax team"
                             : "the bi.ax team grants this tag"
                         }
-                        checked={profile.showVerified && hasTeamTag(profile)}
+                        checked={hasTeamTag(profile) && !profile.hideVerified}
                         disabled={!hasTeamTag(profile)}
-                        onChange={(value) => patch("showVerified", value)}
+                        onChange={(value) => patch("hideVerified", !value)}
                       />
                       {hasTeamTag(profile) && (
                         <p className="-mt-1 px-4 font-mono text-[11px] text-faint">
@@ -4039,7 +4039,7 @@ export function Editor({
           </div>
         </div>
 
-        <aside className="h-fit lg:sticky lg:top-6">
+        <aside className="h-fit min-w-0 lg:sticky lg:top-6">
           <div
             ref={previewRef}
             className={`relative aspect-[4/5] w-full overflow-hidden rounded-[28px] border border-line ${

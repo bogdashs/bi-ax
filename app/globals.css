@@ -58,6 +58,12 @@
     background-color: transparent;
     color: var(--color-ink);
     font-family: var(--font-sans);
+    /*
+     * Decorative glows and the edge-to-edge layout strip bleed past the
+     * viewport on a phone. `clip` trims that without creating a scroll
+     * container, so the sticky header keeps working.
+     */
+    overflow-x: clip;
   }
 
   ::selection {
@@ -384,6 +390,13 @@
 
   .scroll-hide::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* A range thumb is ~16px; give fingers a taller hit area on touch screens. */
+@media (pointer: coarse) {
+  input[type="range"] {
+    min-height: 28px;
   }
 }
 

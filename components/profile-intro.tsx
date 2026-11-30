@@ -16,7 +16,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
   const addresses = Array.isArray(profile.cardHandles)
     ? profile.cardHandles.filter(Boolean)
     : [profile.handle];
-  const verified = profile.showVerified && hasTeamTag(profile);
+  const verified = hasTeamTag(profile) && !profile.hideVerified;
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -73,7 +73,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
           {verified && (
             <VerifiedCheck
               size={14}
-              label={t("official bi.ax representative")}
+              label={t("official bi.ax team")}
             />
           )}
         </p>

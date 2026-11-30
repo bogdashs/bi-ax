@@ -44,7 +44,7 @@ export function HeroShowcase({
               type="button"
               onClick={() => setIndex(itemIndex)}
               aria-pressed={active}
-              className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors duration-200 ${
+              className={`rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors duration-200 ${
                 active
                   ? "border-ink/25 bg-ink/10 text-ink"
                   : "border-transparent text-faint hover:border-line hover:text-muted"

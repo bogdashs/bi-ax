@@ -105,8 +105,12 @@ export type BiaProfile = {
    * holding at least one unlocks the blue check. The editor only reads them.
    */
   teamTags: string[];
-  /** Show the blue check. Off by default; requires at least one team tag. */
-  showVerified: boolean;
+  /**
+   * Hide the blue check the owner already earned with a team tag. Defaults to
+   * false, so a freshly granted tag shows the mark right away. `showVerified`
+   * in older payloads was the inverse and is now ignored.
+   */
+  hideVerified: boolean;
 
   // — card composition —
   linkStyle: LinkStyle;
@@ -472,7 +476,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   pinnedBadges: [],
   grantedBadges: [],
   teamTags: [],
-  showVerified: false,
+  hideVerified: false,
 
   linkStyle: "auto",
   cursorHue: -1,
@@ -611,7 +615,8 @@ export function mergeProfile(raw: unknown): BiaProfile {
           )
           .slice(0, 12)
       : DEFAULT_PROFILE.teamTags,
-    showVerified: value.showVerified === true,
+    // The mark is on by default once a tag exists; the owner can hide it.
+    hideVerified: value.hideVerified === true,
     customFont:
       typeof value.customFont === "string"
         ? value.customFont
