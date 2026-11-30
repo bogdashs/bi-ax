@@ -10,8 +10,8 @@ import { SITE } from "@/lib/site";
 
 export const LEGAL = {
   product: SITE.brand,
-  /** The operator's own domain; mail still leaves from it. */
-  domain: "axven.xyz",
+  /** The product domain. The operator entity is still axven. */
+  domain: SITE.host,
   site: SITE.host,
 
   /**
@@ -23,11 +23,11 @@ export const LEGAL = {
   operatorName: "Власюк Николай Васильевич",
   operatorInn: "350330416818",
   operatorStatus: "самозанятый (налог на профессиональный доход)",
-  contactEmail: "abuse@axven.xyz",
+  contactEmail: SITE.contactEmail,
 
   /** Дата вступления текущей редакции (менять вместе с текстом). */
-  updatedAt: "29 ноября 2026 г.",
-  updatedISO: "2026-11-29",
+  updatedAt: "30 ноября 2026 г.",
+  updatedISO: "2026-11-30",
   /** Версия согласия; пишется в users.consent_version. */
   consentVersion: "2026-11-28",
 

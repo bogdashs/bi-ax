@@ -10,4 +10,6 @@ export const SITE = {
   host: "r1x.lol",
   url: "https://r1x.lol",
   brand: "r1x.lol",
+  /** The one mailbox that must stay alive; it forwards to a human inbox. */
+  contactEmail: "abuse@r1x.lol",
 } as const;

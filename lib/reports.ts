@@ -2,7 +2,9 @@
  * Shared between the report form (client) and the admin panel (server), so the
  * two can never drift apart on what a reason is called.
  */
-export const ABUSE_EMAIL = "abuse@axven.xyz";
+import { SITE } from "@/lib/site";
+
+export const ABUSE_EMAIL = SITE.contactEmail;
 
 export const REPORT_REASONS = [
   { id: "spam", label: "spam, scam or a fake giveaway" },
