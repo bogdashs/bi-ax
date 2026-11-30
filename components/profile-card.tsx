@@ -7,6 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { hasVerification } from "@/lib/badges";
 import { BadgeRow } from "@/components/badge-row";
 import { LinkIcon } from "@/components/link-icon";
+import type { IconName } from "@/lib/demos";
 import { useTr } from "@/components/locale-provider";
 import { Player } from "@/components/player";
 import { useCustomFont } from "@/components/use-custom-font";
@@ -328,12 +329,8 @@ function previewAttrs(link: ProfileLink) {
     "data-preview-label": link.label,
     "data-preview-host": linkHost(link.url),
     "data-preview-src": link.preview ?? "",
+    "data-preview-icon": link.icon,
   } as const;
-}
-
-function faviconFor(host: string) {
-  const domain = host.split("/")[0];
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
 function Links({
@@ -500,6 +497,7 @@ export function ProfileCard({
     label: string;
     host: string;
     src: string;
+    icon: IconName;
   } | null>(null);
   const [mounted, setMounted] = useState(false);
   const customFont = useCustomFont(
@@ -658,12 +656,14 @@ export function ProfileCard({
           label: anchor.dataset.previewLabel ?? "",
           host: anchor.dataset.previewHost ?? "",
           src: anchor.dataset.previewSrc ?? "",
+          icon: (anchor.dataset.previewIcon ?? "globe") as IconName,
         };
         setPreview((previous) =>
           previous &&
           previous.label === next.label &&
           previous.host === next.host &&
-          previous.src === next.src
+          previous.src === next.src &&
+          previous.icon === next.icon
             ? previous
             : next,
         );
@@ -763,13 +763,9 @@ export function ProfileCard({
                     />
                   ) : (
                     <span className="absolute inset-0 grid place-items-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        key={preview.host}
-                        src={faviconFor(preview.host)}
-                        alt=""
-                        className="size-11 rounded-[10px] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)]"
-                      />
+                      <span className="grid size-11 place-items-center rounded-[10px] bg-white/10 text-white/90 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)]">
+                        <LinkIcon name={preview.icon} className="size-6" />
+                      </span>
                     </span>
                   ))}
                 <span className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
