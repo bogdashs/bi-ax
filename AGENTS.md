@@ -157,6 +157,10 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - Registration uses Yandex SmartCaptcha when
   `NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY` and `SMARTCAPTCHA_SERVER_KEY` are set.
   Without keys it is skipped in development and fails closed in production.
+  A token is single-use, so the auth actions return `captchaUsed` and the forms
+  pass `resetSignal` to `SmartCaptcha`; a failed login/registration shows a
+  fresh challenge instead of a solved-but-dead widget. Auth fields are
+  controlled because React 19 clears uncontrolled ones after a form action.
 
 ## Routing trap
 

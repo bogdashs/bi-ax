@@ -74,7 +74,10 @@ export async function requestPasswordResetAction(
   }
 
   if (!(await verifyCaptcha(captchaToken, ip))) {
-    return { error: t("captcha check failed — try again.") };
+    return {
+      error: t("captcha check failed — try again."),
+      captchaUsed: true,
+    };
   }
 
   const emailLimit = rateLimit(
@@ -87,6 +90,7 @@ export async function requestPasswordResetAction(
       error: t("too many attempts — try again in {seconds}s.", {
         seconds: emailLimit.retryIn,
       }),
+      captchaUsed: true,
     };
   }
 

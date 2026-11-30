@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
 import { useTr } from "@/components/locale-provider";
 import { requestPasswordResetAction } from "@/lib/auth/recovery-actions";
@@ -19,6 +19,14 @@ export function ForgotForm({ enabled }: { enabled: boolean }) {
     requestPasswordResetAction,
     EMPTY_NOTICE_STATE,
   );
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [email, setEmail] = useState("");
+
+  // A spent token cannot be reused, and React 19 clears uncontrolled fields
+  // after an action — keep both the address and a fresh challenge.
+  useEffect(() => {
+    if (state.captchaUsed) setCaptchaReset((count) => count + 1);
+  }, [state]);
 
   if (!enabled) {
     return (
@@ -61,6 +69,8 @@ export function ForgotForm({ enabled }: { enabled: boolean }) {
         id="forgot-email"
         name="email"
         type="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
         placeholder="you@example.com"
         autoComplete="email"
         required
@@ -70,7 +80,7 @@ export function ForgotForm({ enabled }: { enabled: boolean }) {
         {t("we'll email a link to choose a new password.")}
       </p>
 
-      <SmartCaptcha />
+      <SmartCaptcha resetSignal={captchaReset} />
 
       {state.error && (
         <p role="alert" className="mt-3 text-[12.5px] text-err">

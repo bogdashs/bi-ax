@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { CodeInput } from "@/components/auth/code-input";
 import { HandleField } from "@/components/auth/handle-field";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
@@ -41,6 +41,15 @@ export function RegisterForm({
   const [requestError, setRequestError] = useState("");
   const [notice, setNotice] = useState("");
   const [sending, startSending] = useTransition();
+  const [captchaReset, setCaptchaReset] = useState(0);
+  // Controlled so a failed attempt does not uncheck the required consent box.
+  const [consent, setConsent] = useState(false);
+
+  // A failed register call has already spent the one-time captcha token.
+  // Reset the widget so the visitor can retry instead of reloading the page.
+  useEffect(() => {
+    if (state.captchaUsed) setCaptchaReset((count) => count + 1);
+  }, [state]);
 
   const guest = emailMode === "guest";
   const handleOk = handleStatus === "available";
@@ -53,6 +62,8 @@ export function RegisterForm({
       <input
         type="checkbox"
         name="consent"
+        checked={consent}
+        onChange={(event) => setConsent(event.target.checked)}
         required
         className="mt-0.5 size-4 shrink-0 accent-[#87fbea]"
       />
@@ -178,7 +189,7 @@ export function RegisterForm({
             {consentField}
             {rememberField}
 
-            <SmartCaptcha />
+            <SmartCaptcha resetSignal={captchaReset} />
 
             {state.error && (
               <p role="alert" className="mt-3 text-[12.5px] text-err">
@@ -293,7 +304,7 @@ export function RegisterForm({
             )}
           </div>
 
-          <SmartCaptcha />
+          <SmartCaptcha resetSignal={captchaReset} />
 
           {state.error && (
             <p role="alert" className="mt-3 text-[12.5px] text-err">

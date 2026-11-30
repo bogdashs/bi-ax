@@ -203,7 +203,10 @@ export async function registerAction(
   }
 
   if (!(await verifyCaptcha(captchaToken, ip))) {
-    return { error: t("captcha check failed — try again.") };
+    return {
+      error: t("captcha check failed — try again."),
+      captchaUsed: true,
+    };
   }
 
   const passwordHash = await hashPassword(password);
@@ -225,10 +228,14 @@ export async function registerAction(
     if (await isHandleTaken(handle)) {
       return {
         error: t("bi.ax/{handle} is already taken.", { handle }),
+        captchaUsed: true,
       };
     }
     if (await getAccountByEmail(email)) {
-      return { error: t("an account with that email already exists.") };
+      return {
+        error: t("an account with that email already exists."),
+        captchaUsed: true,
+      };
     }
 
     userId = await createAccount({
@@ -245,10 +252,14 @@ export async function registerAction(
     if (isUniqueViolation(error)) {
       return {
         error: t("that name or email was just taken — try another."),
+        captchaUsed: true,
       };
     }
     console.error("[auth] register failed", error);
-    return { error: t("couldn't create the account — try again.") };
+    return {
+      error: t("couldn't create the account — try again."),
+      captchaUsed: true,
+    };
   }
 
   if (codeId) await consumeRegistrationCode(codeId);
@@ -259,6 +270,7 @@ export async function registerAction(
     console.error("[auth] session failed", error);
     return {
       error: t("account created, but signing in failed — log in instead."),
+      captchaUsed: true,
     };
   }
 
@@ -307,7 +319,10 @@ export async function loginAction(
   }
 
   if (!(await verifyCaptcha(captchaToken, ip))) {
-    return { error: t("captcha check failed — try again.") };
+    return {
+      error: t("captcha check failed — try again."),
+      captchaUsed: true,
+    };
   }
 
   let account: Awaited<ReturnType<typeof getAccountByEmail>> = null;
@@ -315,19 +330,25 @@ export async function loginAction(
     account = await getAccountByEmail(email);
   } catch (error) {
     console.error("[auth] login lookup failed", error);
-    return { error: t("couldn't reach the server — try again.") };
+    return {
+      error: t("couldn't reach the server — try again."),
+      captchaUsed: true,
+    };
   }
 
   const valid = await verifyPassword(account?.passwordHash ?? DUMMY_HASH, password);
   if (!account || !valid) {
-    return { error: t("wrong email or password.") };
+    return { error: t("wrong email or password."), captchaUsed: true };
   }
 
   try {
     await createSession(account.id, remember);
   } catch (error) {
     console.error("[auth] session failed", error);
-    return { error: t("couldn't sign in — try again.") };
+    return {
+      error: t("couldn't sign in — try again."),
+      captchaUsed: true,
+    };
   }
 
   redirect("/dashboard");

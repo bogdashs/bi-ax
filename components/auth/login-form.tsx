@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
 import { useTr } from "@/components/locale-provider";
 import { loginAction } from "@/lib/auth/actions";
@@ -19,6 +19,20 @@ export function LoginForm({ notice }: { notice?: string }) {
     loginAction,
     EMPTY_AUTH_STATE,
   );
+  const [captchaReset, setCaptchaReset] = useState(0);
+  // React 19 clears uncontrolled fields when a form action completes, which
+  // would wipe the email, the password and the consent box after one typo.
+  // Keep them controlled so a retry starts where the visitor left off.
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [remember, setRemember] = useState(true);
+
+  // The server burns the one-time token on every attempt, so a failed login
+  // must show a fresh challenge instead of a solved-but-dead widget.
+  useEffect(() => {
+    if (state.captchaUsed) setCaptchaReset((count) => count + 1);
+  }, [state]);
 
   return (
     <form action={formAction} className="mt-7">
@@ -39,6 +53,8 @@ export function LoginForm({ notice }: { notice?: string }) {
             id="login-email"
             name="email"
             type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
             required
@@ -54,6 +70,8 @@ export function LoginForm({ notice }: { notice?: string }) {
             id="login-password"
             name="password"
             type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder={t("your password")}
             autoComplete="current-password"
             required
@@ -74,6 +92,8 @@ export function LoginForm({ notice }: { notice?: string }) {
         <input
           type="checkbox"
           name="consent"
+          checked={consent}
+          onChange={(event) => setConsent(event.target.checked)}
           required
           className="mt-0.5 size-4 shrink-0 accent-[#87fbea]"
         />
@@ -102,13 +122,14 @@ export function LoginForm({ notice }: { notice?: string }) {
         <input
           type="checkbox"
           name="remember"
-          defaultChecked
+          checked={remember}
+          onChange={(event) => setRemember(event.target.checked)}
           className="size-4 shrink-0 accent-[#87fbea]"
         />
         <span>{t("remember me")}</span>
       </label>
 
-      <SmartCaptcha />
+      <SmartCaptcha resetSignal={captchaReset} />
 
       {state.error && (
         <p role="alert" className="mt-3 text-[12.5px] text-err">
