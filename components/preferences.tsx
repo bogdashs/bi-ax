@@ -5,7 +5,13 @@ import { createPortal } from "react-dom";
 import { Check, Moon, Settings, Sun, X } from "lucide-react";
 import { LOCALE_AUTO, LOCALE_COOKIE, type Locale } from "@/lib/i18n";
 import { useTr } from "@/components/locale-provider";
-import { THEME_COOKIE, THEME_KEY, normalizeTheme, type Theme } from "@/lib/theme";
+import {
+  DEFAULT_THEME,
+  THEME_COOKIE,
+  THEME_KEY,
+  normalizeTheme,
+  type Theme,
+} from "@/lib/theme";
 
 type LocaleChoice = "auto" | Locale;
 type Position = { top: number; left: number; width: number };
@@ -38,7 +44,7 @@ export function Preferences({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
-  const [theme, setTheme] = useState<Theme>("night");
+  const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
   const [choice, setChoice] = useState<LocaleChoice>("auto");
   const gearRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -225,18 +231,18 @@ export function Preferences({ className = "" }: { className?: string }) {
               >
                 {[
                   {
-                    value: "night" as const,
-                    label: t("night"),
-                    hint: t("deep blue, the default"),
-                    Icon: Sun,
-                    swatch: "bg-[#0f1b2e]",
-                  },
-                  {
                     value: "black" as const,
                     label: t("black"),
-                    hint: t("pitch black, easier on oled"),
+                    hint: t("pitch black, the default"),
                     Icon: Moon,
                     swatch: "bg-black",
+                  },
+                  {
+                    value: "night" as const,
+                    label: t("night"),
+                    hint: t("deep blue, softer contrast"),
+                    Icon: Sun,
+                    swatch: "bg-[#0f1b2e]",
                   },
                 ].map(({ value, label, hint, Icon, swatch }) => (
                   <button

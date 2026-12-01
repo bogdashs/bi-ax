@@ -72,7 +72,12 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   render a loading state before hydration (see `MyProfile`).
 - Seeded demos (`mila`, `kai`, `nova`, `rio`, `juno` in `lib/demos.ts`) always
   win over both Postgres and saved drafts. Don't add a fallback that lets a
-  stored profile shadow a demo.
+  stored profile shadow a demo. They are reachable at `/demo/<slug>` only: the
+  landing renders real rows and must not put staged demo profiles back on it.
+- The landing feed is `getRecentPublicProfiles()` in `lib/db/queries.ts` (bans
+  filtered in SQL, active pauses via `pauseActive()`, only the jsonb fields the
+  tile needs) rendered by `components/live-profiles.tsx`. With no rows it shows
+  an empty state — never placeholder people or invented view counts.
 - Load saved JSON through `mergeProfile()` in `lib/profile.ts` (editor and
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
@@ -103,9 +108,10 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - Language and theme are chosen from one gear-triggered drawer
   (`components/preferences.tsx`); it portals to `document.body` because the
   header's `backdrop-filter` would otherwise become the drawer's containing
-  block. The optional black theme is the `black` value of `data-theme` on
-  `<html>` (cookie/localStorage `biax:theme`), applied before paint by
-  `THEME_INIT_SCRIPT`; night stays the default.
+  block. `data-theme` on `<html>` is `black` by default — pure black, easiest
+  on OLED — and `night` is the opt-in blue variant (cookie/localStorage
+  `biax:theme`). `THEME_INIT_SCRIPT` applies the stored value before paint, so a
+  first visit never flashes the wrong background.
 
 ## Moderation
 
@@ -198,6 +204,10 @@ the route. Seeded demo handles are reserved there too.
   `.glass`, `.glass-soft`, `.grad-text`, `.grad-brand`, `.shine`, `.reveal`.
 - Fonts are wired in `app/layout.tsx`: Nunito body, Fredoka display, JetBrains
   Mono. README says "Unbounded" — that is stale.
+- The brand lockup is the sail mark `public/brand/mark.png` (transparent PNG cut
+  from the owner's `brend/` source) plus the wordmark, both rendered by
+  `components/brand-mark.tsx`; the favicon is `app/icon.png`. Replace the
+  files, not the component.
 - Brand glyphs come from Simple Icons, UI icons from Lucide
   (`components/link-icon.tsx`). New icon names must be added to `IconName` in
   `lib/demos.ts` and to the maps there.

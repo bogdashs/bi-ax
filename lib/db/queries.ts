@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
-import type { BiaProfile } from "@/lib/profile";
-import type { ModerationSnapshot } from "@/lib/moderation";
+import type { AvatarShape, BiaProfile } from "@/lib/profile";
+import { pauseActive, type ModerationSnapshot } from "@/lib/moderation";
 import { MAX_HANDLES } from "@/lib/username";
 import { db } from "./client";
 import {
@@ -464,6 +464,70 @@ export async function getPublicStats(): Promise<PublicStats> {
     .where(isNull(profiles.bannedAt));
 
   return rows[0] ?? { pages: 0, links: 0, views: 0 };
+}
+
+export type PublicProfileTile = {
+  userId: string;
+  handle: string;
+  /** Falls back to the handle when the page has no display name. */
+  name: string;
+  bio: string;
+  /** "" / server URL; only what the avatar needs. */
+  avatar: string;
+  avatarShape: AvatarShape;
+  hueA: number;
+  hueB: number;
+  /** The real server-side counter, never `data.views`. */
+  views: number;
+  createdAt: Date;
+};
+
+/**
+ * The landing feed: real pages, newest edit first. Bans are filtered in SQL; a
+ * pause is time-based, so it goes through `pauseActive()` — the same check the
+ * public page uses. A few extra rows are fetched because paused rows are only
+ * dropped after the query.
+ */
+export async function getRecentPublicProfiles(
+  limit = 12,
+): Promise<PublicProfileTile[]> {
+  const rows = await db()
+    .select({
+      userId: profiles.userId,
+      handle: profiles.handle,
+      views: profiles.views,
+      createdAt: profiles.createdAt,
+      suspendedAt: profiles.suspendedAt,
+      suspendUntil: profiles.suspendUntil,
+      // Only the handful of jsonb fields the tile renders; the payload can be
+      // tens of KB and the landing must not ship it to the browser.
+      name: sql<string>`coalesce(${profiles.data} ->> 'name', '')`,
+      bio: sql<string>`coalesce(${profiles.data} ->> 'bio', '')`,
+      avatar: sql<string>`coalesce(${profiles.data} ->> 'avatar', '')`,
+      avatarShape: sql<AvatarShape>`coalesce(${profiles.data} ->> 'avatarShape', 'circle')`,
+      hueA: sql<number>`coalesce((${profiles.data} ->> 'hueA')::int, 205)`,
+      hueB: sql<number>`coalesce((${profiles.data} ->> 'hueB')::int, 265)`,
+    })
+    .from(profiles)
+    .where(isNull(profiles.bannedAt))
+    .orderBy(desc(profiles.updatedAt))
+    .limit(limit * 3);
+
+  return rows
+    .filter((row) => !pauseActive(row))
+    .slice(0, limit)
+    .map((row) => ({
+      userId: row.userId,
+      handle: row.handle,
+      name: row.name.trim() || row.handle,
+      bio: row.bio.trim(),
+      avatar: row.avatar,
+      avatarShape: row.avatarShape,
+      hueA: row.hueA,
+      hueB: row.hueB,
+      views: row.views,
+      createdAt: row.createdAt,
+    }));
 }
 
 /**

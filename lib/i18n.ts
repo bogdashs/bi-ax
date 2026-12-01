@@ -58,8 +58,8 @@ const RU: Record<string, string> = {
   "theme": "тема",
   "night theme": "ночная тема",
   "black theme": "чёрная тема",
-  "deep blue, the default": "тёмно-синяя, по умолчанию",
-  "pitch black, easier on oled": "полностью чёрная, бережёт oled",
+  "deep blue, softer contrast": "тёмно-синяя, мягче чёрной",
+  "pitch black, the default": "полностью чёрная, по умолчанию",
   "back home": "на главную",
   "privacy": "приватность",
   "terms": "условия",
@@ -109,6 +109,23 @@ const RU: Record<string, string> = {
     "видео, музыка, соцсети и куча эффектов на одной странице. выбери имя — дальше всё на переключателях.",
   "no signup wall": "без стены регистрации",
   "see a live page": "посмотреть живую страницу",
+  "see who's live": "посмотреть, кто тут живёт",
+  "live feed": "живая лента",
+  "live pages": "живые страницы",
+  "real pages, refreshed on save": "настоящие страницы, обновляются при сохранении",
+  "see the wall": "смотреть стену",
+  "no pages on the wall yet": "на стене пока никого",
+  "the first name is still free.": "первое имя всё ещё свободно.",
+  "fresh pages, real people": "свежие страницы, живые люди",
+  "no mockups, no placeholders — every card below is a page someone saved, with its real view count.":
+    "без макетов и заглушек — каждая карточка ниже это сохранённая кем-то страница с настоящим счётчиком просмотров.",
+  "0 pages live": "0 живых страниц",
+  "the wall fills the moment someone claims a name.":
+    "стена заполнится, как только кто-то займёт имя.",
+  "real pages only. no demo cards, no invented view counts — the first tile is yours if you take the name.":
+    "только настоящие страницы. без демо-карточек и придуманных счётчиков — первая плитка твоя, если займёшь имя.",
+  "still curious? build a card in the playground and poke at it.":
+    "всё ещё интересно? собери карточку в песочнице и потыкай.",
   "pages already made": "страниц уже создано",
   "ten ways to look": "десять способов выглядеть",
   "classic, terminal, poster, bento, ticket — swap the whole composition without touching your content.":

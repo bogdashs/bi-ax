@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b1220",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -64,7 +64,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      data-theme="night"
+      data-theme="black"
       suppressHydrationWarning
       className={`${nunito.variable} ${fredoka.variable} ${jetbrains.variable}`}
     >

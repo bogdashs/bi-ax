@@ -1,44 +1,42 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import { Avatar } from "@/components/avatar";
 import { CountUp } from "@/components/count-up";
 import { CursorFx } from "@/components/cursor-fx";
-import { HeroShowcase } from "@/components/hero-showcase";
 import { LandingBento, LandingProof } from "@/components/landing-bento";
 import { LandingPlayground } from "@/components/landing-playground";
 import { LayoutStrip } from "@/components/layout-strip";
 import { LinkIcon } from "@/components/link-icon";
+import { LiveFeedPanel, LiveProfileWall } from "@/components/live-profiles";
 import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
-import { DEMOS } from "@/lib/demos";
-import { getDemoViewCounts, getPublicStats } from "@/lib/db/queries";
+import {
+  getPublicStats,
+  getRecentPublicProfiles,
+  type PublicProfileTile,
+} from "@/lib/db/queries";
 import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
 import { LAYOUTS } from "@/lib/profile";
 
-const [mila, kai, nova] = DEMOS;
-
 export default async function HomePage() {
   const locale = await getLocale();
   const t = (text: string) => tr(locale, text);
 
-  // Real counters from Postgres. The landing must never invent numbers.
-  let stats = { pages: 0, links: 0, views: 0 };
-  try {
-    stats = await getPublicStats();
-  } catch (error) {
-    console.error("[landing] stats lookup failed", error);
-  }
-
-  let demoViews: Record<string, number> = {};
-  try {
-    demoViews = await getDemoViewCounts();
-  } catch (error) {
-    console.error("[landing] demo views lookup failed", error);
-  }
+  // Real rows from Postgres. The landing must never invent numbers or people:
+  // stats and the feed both degrade to an empty state when the DB is down.
+  const [stats, profiles] = await Promise.all([
+    getPublicStats().catch((error) => {
+      console.error("[landing] stats lookup failed", error);
+      return { pages: 0, links: 0, views: 0 };
+    }),
+    getRecentPublicProfiles(12).catch((error) => {
+      console.error("[landing] live feed lookup failed", error);
+      return [] as PublicProfileTile[];
+    }),
+  ]);
 
   const STATS = [
     { value: stats.pages, label: t("pages made") },
@@ -128,27 +126,19 @@ export default async function HomePage() {
               </span>
               <span className="h-3 w-px bg-line" />
               <Link
-                href="/demo/mila"
+                href="#live"
                 className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
               >
-                {t("see a live page")}
+                {t("see who's live")}
                 <ArrowUpRight className="size-3" strokeWidth={2} />
               </Link>
             </div>
 
-            <div className="mt-7 flex items-center gap-3">
-              <div className="flex -space-x-2.5">
-                {DEMOS.slice(0, 5).map((demo) => (
-                  <Avatar
-                    key={demo.slug}
-                    name={demo.name}
-                    hueA={demo.hueA}
-                    hueB={demo.hueB}
-                    size={30}
-                    src={demo.avatar}
-                  />
-                ))}
-              </div>
+            <div className="mt-7 flex items-center gap-2.5">
+              <span aria-hidden="true" className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/60" />
+                <span className="relative inline-flex size-2 rounded-full bg-ok" />
+              </span>
               <p className="text-[13px] text-muted">
                 <CountUp to={stats.pages} /> {t("pages already made")}
               </p>
@@ -176,9 +166,14 @@ export default async function HomePage() {
               className="pointer-events-none absolute size-[360px] rounded-full bg-accent/20 blur-[120px]"
             />
 
-            <HeroShowcase demoViews={demoViews} />
+            <LiveFeedPanel profiles={profiles} locale={locale} />
           </div>
         </section>
+
+        {/* LIVE WALL */}
+        <Reveal delay={60}>
+          <LiveProfileWall profiles={profiles} locale={locale} />
+        </Reveal>
 
         {/* PLAYGROUND */}
         <Reveal delay={60}>
@@ -307,7 +302,9 @@ export default async function HomePage() {
                   {t("quick answers")}
                 </h2>
                 <p className="mt-3 max-w-[26ch] text-[14px] leading-relaxed text-muted">
-                  {t("still curious? open a demo and poke at it.")}
+                  {t(
+                    "still curious? build a card in the playground and poke at it.",
+                  )}
                 </p>
               </div>
 
@@ -371,24 +368,26 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-2 lg:flex"
-              >
-                {DEMOS.slice(0, 4).map((demo, index) => (
-                  <span
-                    key={demo.slug}
-                    className="rounded-full border border-line bg-[#0b1220]/60 px-3 py-1.5 font-mono text-[11px] text-ink/70 backdrop-blur-md"
-                    style={{
-                      animation: `float-y ${6 + index}s ease-in-out infinite`,
-                      animationDelay: `${index * -1.1}s`,
-                      marginRight: `${index % 2 === 0 ? 0 : 28}px`,
-                    }}
-                  >
-                    r1x.lol/{demo.slug}
-                  </span>
-                ))}
-              </div>
+              {profiles.length > 0 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-2 lg:flex"
+                >
+                  {profiles.slice(0, 4).map((profile, index) => (
+                    <span
+                      key={profile.userId}
+                      className="rounded-full border border-line bg-black/50 px-3 py-1.5 font-mono text-[11px] text-ink/70 backdrop-blur-md"
+                      style={{
+                        animation: `float-y ${6 + index}s ease-in-out infinite`,
+                        animationDelay: `${index * -1.1}s`,
+                        marginRight: `${index % 2 === 0 ? 0 : 28}px`,
+                      }}
+                    >
+                      r1x.lol/{profile.handle}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         </Reveal>
@@ -434,12 +433,12 @@ export default async function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {[mila.links[0], kai.links[0], nova.links[0]].map((link, index) => (
+            {(["tiktok", "x", "discord"] as const).map((icon) => (
               <span
-                key={index}
+                key={icon}
                 className="grid size-9 place-items-center rounded-full border border-line text-faint"
               >
-                <LinkIcon name={link.icon} className="size-3.5" />
+                <LinkIcon name={icon} className="size-3.5" />
               </span>
             ))}
           </div>
