@@ -104,12 +104,18 @@ export function Player({
   src,
   hueA,
   hueB,
+  chrome = "full",
 }: {
   profile: BiaProfile;
   title: string;
   src: string;
   hueA: number;
   hueB: number;
+  /**
+   * "hidden" keeps the audio element and every hook (autoplay, gate, loop,
+   * volume, audio-level analysis) but renders no markup at all.
+   */
+  chrome?: "full" | "hidden";
 }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const enterRequested = useRef(false);
@@ -239,6 +245,10 @@ export function Player({
       });
     };
   }, [profile.audioReact, playing, profile.playerStyle]);
+
+  // The hidden variant keeps the <audio> element and every hook above alive;
+  // only the markup goes away, so the page plays with nothing on screen.
+  if (chrome === "hidden") return null;
 
   async function toggle() {
     const element = audio.current;

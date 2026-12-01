@@ -110,20 +110,16 @@ const RU: Record<string, string> = {
   "no signup wall": "без стены регистрации",
   "see a live page": "посмотреть живую страницу",
   "see who's live": "посмотреть, кто тут живёт",
-  "live feed": "живая лента",
-  "live pages": "живые страницы",
-  "real pages, refreshed on save": "настоящие страницы, обновляются при сохранении",
-  "see the wall": "смотреть стену",
+  "the wall": "стена",
+  "{count} on the wall — saved pages, with their real view counts.":
+    "{count} на стене — реальные страницы с настоящими счётчиками просмотров.",
+  "claim the next name": "занять следующее имя",
+  "the wall is still quiet": "на стене пока тихо",
+  "the first name is free — the feed starts with it.":
+    "первое имя свободно — с него и начнётся лента.",
   "no pages on the wall yet": "на стене пока никого",
-  "the first name is still free.": "первое имя всё ещё свободно.",
-  "fresh pages, real people": "свежие страницы, живые люди",
-  "no mockups, no placeholders — every card below is a page someone saved, with its real view count.":
-    "без макетов и заглушек — каждая карточка ниже это сохранённая кем-то страница с настоящим счётчиком просмотров.",
-  "0 pages live": "0 живых страниц",
   "the wall fills the moment someone claims a name.":
     "стена заполнится, как только кто-то займёт имя.",
-  "real pages only. no demo cards, no invented view counts — the first tile is yours if you take the name.":
-    "только настоящие страницы. без демо-карточек и придуманных счётчиков — первая плитка твоя, если займёшь имя.",
   "still curious? build a card in the playground and poke at it.":
     "всё ещё интересно? собери карточку в песочнице и потыкай.",
   "pages already made": "страниц уже создано",
@@ -634,6 +630,11 @@ const RU: Record<string, string> = {
   "second hue": "второй оттенок",
   "show player": "показывать плеер",
   "show time": "показывать время",
+  "hide the player": "скрыть плеер",
+  "the track keeps playing with nothing on screen":
+    "трек играет, но на экране от него ничего нет",
+  "hidden player + no autoplay leaves visitors no button to start the track with — they would hear nothing.":
+    "скрытый плеер без автоплея — посетителю нечем запустить трек, он ничего не услышит.",
   "size": "размер",
   "speed": "скорость",
   "stats row": "строка статистики",

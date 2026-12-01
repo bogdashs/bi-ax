@@ -445,6 +445,30 @@
   will-change: transform;
 }
 
+/*
+ * The hero feed scrolls up by exactly one copy of its rows. The duplicate is
+ * `aria-hidden`, so the loop closes without a visible jump; hover and keyboard
+ * focus pause it, and reduced motion swaps it for the static list.
+ */
+@keyframes feed-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.feed-marquee {
+  animation: feed-marquee var(--feed-duration, 42s) linear infinite;
+  will-change: transform;
+}
+
+.feed-marquee-viewport:hover .feed-marquee,
+.feed-marquee-viewport:focus-within .feed-marquee {
+  animation-play-state: paused;
+}
+
 @keyframes drift {
   0%,
   100% {
@@ -709,6 +733,16 @@
   .reveal {
     opacity: 1;
     transform: none;
+  }
+
+  /* No drift, no loop: the feed becomes the plain list, first copy only. */
+  .feed-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .feed-marquee [data-feed-clone] {
+    display: none;
   }
 }
 

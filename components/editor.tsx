@@ -7,21 +7,28 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   Check,
   CircleDashed,
   Copy,
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   GripVertical,
   Image as ImageIcon,
+  Link2,
   Lock,
+  Music,
+  Palette,
   Plus,
   ShoppingBag,
   Sparkles,
+  Square,
   Sun,
   Trash2,
   Upload,
+  User,
   X,
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -109,14 +116,14 @@ import {
 } from "@/lib/profile";
 
 const TABS = [
-  { id: "basics", label: "basics" },
-  { id: "colors", label: "colors" },
-  { id: "background", label: "background" },
-  { id: "player", label: "player" },
-  { id: "links", label: "links" },
-  { id: "card", label: "card" },
-  { id: "badges", label: "badges" },
-  { id: "page", label: "page" },
+  { id: "basics", label: "basics", icon: User },
+  { id: "colors", label: "colors", icon: Palette },
+  { id: "background", label: "background", icon: ImageIcon },
+  { id: "player", label: "player", icon: Music },
+  { id: "links", label: "links", icon: Link2 },
+  { id: "card", label: "card", icon: Square },
+  { id: "badges", label: "badges", icon: Award },
+  { id: "page", label: "page", icon: FileText },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -531,6 +538,9 @@ export function Editor({
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  // The active section panel. On a phone the tab rail is sticky, so switching
+  // sections can leave the reader halfway down the previous form.
+  const panelRef = useRef<HTMLDivElement>(null);
   // The profile the next save would write. Kept in sync synchronously so media
   // cleanup can never run against a value the server has not seen yet.
   const profileRef = useRef<BiaProfile>(startProfile);
@@ -1328,10 +1338,35 @@ export function Editor({
     router.push(`/${profile.handle}`);
   }
 
+  /**
+   * Section switching on a phone happens from a sticky rail while the reader
+   * may be scrolled far into the previous section. Pull the panel back to its
+   * own top so the next section starts in view; never touch the preview.
+   */
+  function selectTab(next: Tab) {
+    setTab(next);
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const panel = panelRef.current;
+    if (!panel || panel.getBoundingClientRect().top >= 12) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.requestAnimationFrame(() => {
+      panel.scrollIntoView({
+        block: "start",
+        behavior: reduce ? "auto" : "smooth",
+      });
+    });
+  }
+
   function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    // One tablist serves both layouts: a vertical rail under md, horizontal
+    // pills above it. Accepting all four arrows beats guessing the axis (and
+    // flipping aria-orientation) from a media query during render.
     const move: Record<string, number> = {
       ArrowLeft: -1,
       ArrowRight: 1,
+      ArrowUp: -1,
+      ArrowDown: 1,
     };
     let index = TABS.findIndex((item) => item.id === tab);
 
@@ -1343,7 +1378,7 @@ export function Editor({
 
     event.preventDefault();
     const next = TABS[index];
-    setTab(next.id);
+    selectTab(next.id);
     window.requestAnimationFrame(() => {
       document.getElementById(`tab-${next.id}`)?.focus();
     });
@@ -1469,12 +1504,12 @@ export function Editor({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0">
-          <div className="glass rounded-[28px] p-4 sm:p-5">
+          <div className="glass rounded-[28px] p-4 sm:p-5 max-md:grid max-md:grid-cols-[72px_minmax(0,1fr)] max-md:items-start max-md:gap-2">
             <div
               role="tablist"
               aria-label="Editor sections"
               onKeyDown={onTabKeyDown}
-              className="scroll-hide flex flex-wrap gap-1 rounded-[20px] bg-ink/5 p-1 md:flex-nowrap md:overflow-x-auto md:rounded-full"
+              className="scroll-hide flex flex-wrap gap-1 rounded-[20px] bg-ink/5 p-1 md:flex-nowrap md:overflow-x-auto md:rounded-full max-md:sticky max-md:top-3 max-md:max-h-[calc(100dvh_-_1.5rem)] max-md:flex-col max-md:flex-nowrap max-md:overflow-y-auto max-md:rounded-[18px]"
             >
               {TABS.map((item) => {
                 const active = tab === item.id;
@@ -1487,28 +1522,36 @@ export function Editor({
                     aria-selected={active}
                     aria-controls={`panel-${item.id}`}
                     tabIndex={active ? 0 : -1}
-                    onClick={() => setTab(item.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-200 ${
+                    onClick={() => selectTab(item.id)}
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 max-md:flex max-md:flex-col max-md:items-center max-md:justify-center max-md:gap-1 max-md:rounded-[14px] max-md:px-0.5 max-md:text-[10.5px] max-md:leading-tight ${
                       active
                         ? "bg-accent text-[#08121f] shadow-sm"
                         : "text-muted hover:bg-white/10 hover:text-ink"
                     }`}
                   >
-                    {item.id === "links"
-                      ? locale === "ru"
-                        ? "ссылки"
-                        : "links"
-                      : t(item.label)}
+                    <item.icon
+                      className="size-4 shrink-0 md:hidden"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span className="md:whitespace-nowrap max-md:max-w-full max-md:break-words max-md:text-center">
+                      {item.id === "links"
+                        ? locale === "ru"
+                          ? "ссылки"
+                          : "links"
+                        : t(item.label)}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
             <div
+              ref={panelRef}
               role="tabpanel"
               id={`panel-${tab}`}
               aria-labelledby={`tab-${tab}`}
-              className="mt-5"
+              className="mt-5 min-w-0 scroll-mt-3 max-md:mt-0"
             >
               {tab === "basics" && (
                 <div className="space-y-3">
@@ -2670,12 +2713,26 @@ export function Editor({
                         checked={profile.playerTime}
                         onChange={(value) => patch("playerTime", value)}
                       />
+                      <Switch
+                        label="hide the player"
+                        hint="the track keeps playing with nothing on screen"
+                        checked={profile.playerHidden}
+                        disabled={!profile.showPlayer}
+                        onChange={(value) => patch("playerHidden", value)}
+                      />
                     </div>
 
                     {profile.playerAutoplay && (
                       <p className="mt-3 text-[12px] leading-relaxed text-faint">
                         visitors see a “click to enter...” screen first — that
                         click is what lets the browser start the track.
+                      </p>
+                    )}
+
+                    {profile.playerHidden && !profile.playerAutoplay && (
+                      <p className="mt-3 text-[12px] leading-relaxed text-faint">
+                        hidden player + no autoplay leaves visitors no button to
+                        start the track with — they would hear nothing.
                       </p>
                     )}
                   </div>
@@ -4095,7 +4152,7 @@ export function Editor({
               hueA={profile.hueA}
               containerRef={previewRef}
             />
-            {previewCorner && profile.showPlayer && (
+            {previewCorner && profile.showPlayer && !profile.playerHidden && (
               <>
                 {previewCorner === "free" ? (
                   <div

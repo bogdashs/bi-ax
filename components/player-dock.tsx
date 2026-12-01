@@ -11,6 +11,10 @@ export function PlayerDock({
   profile: BiaProfile;
   className?: string;
 }) {
+  // Hidden chrome: the card mounts the audio element on its own, so an empty
+  // glass shell here would be a stray box on the page.
+  if (profile.playerHidden) return null;
+
   return (
     <div
       className={`glass rounded-[20px] p-3 shadow-[0_18px_45px_-18px_rgba(0,0,0,0.7)] ${className}`}

@@ -81,6 +81,12 @@ export type BiaProfile = {
   trackTitle: string;
   trackUrl: string;
   showPlayer: boolean;
+  /**
+   * Keep the track playing exactly as configured but draw no player anywhere:
+   * no inline card, no corner dock, no reserved space. `showPlayer` still wins
+   * — turning it off mounts no audio at all.
+   */
+  playerHidden: boolean;
   views: number;
   links: ProfileLink[];
   layout: CardLayout;
@@ -462,6 +468,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   trackTitle: "night drive — demo loop",
   trackUrl: TRACK_PRESET,
   showPlayer: true,
+  playerHidden: false,
   views: 0,
   links: [
     { id: "l1", label: "tiktok", url: "https://tiktok.com", icon: "tiktok" },
@@ -702,6 +709,9 @@ export function mergeProfile(raw: unknown): BiaProfile {
     bgSpeed: number(value.bgSpeed, DEFAULT_PROFILE.bgSpeed),
     fxIntensity: number(value.fxIntensity, DEFAULT_PROFILE.fxIntensity),
     playerVolume: number(value.playerVolume, DEFAULT_PROFILE.playerVolume),
+    // Older payloads predate the hidden-player switch: only an explicit true
+    // hides the chrome, everything else keeps the visible player.
+    playerHidden: value.playerHidden === true,
     playerX: number(value.playerX, DEFAULT_PROFILE.playerX),
     playerY: number(value.playerY, DEFAULT_PROFILE.playerY),
     playOpacity: number(value.playOpacity, DEFAULT_PROFILE.playOpacity),

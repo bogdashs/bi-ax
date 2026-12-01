@@ -511,7 +511,12 @@ export function ProfileCard({
     ? Math.min(14, Math.max(0, profile.tiltStrength))
     : 0;
   const showInlinePlayer =
-    profile.showPlayer && profile.playerCorner === "none";
+    profile.showPlayer &&
+    !profile.playerHidden &&
+    profile.playerCorner === "none";
+  // The track keeps playing with no chrome at all: one player element mounts
+  // outside every layout so no branch reserves space for it.
+  const hiddenPlayer = profile.showPlayer && profile.playerHidden;
   const chroma = 0.4 + clamp(profile.colorIntensity || 70, 0, 100) / 100 * 0.85;
   const glow = `oklch(0.55 ${(0.12 * chroma).toFixed(3)} ${profile.hueA} / 0.55)`;
   const borderHue =
@@ -791,6 +796,17 @@ export function ProfileCard({
           </div>,
           document.body,
         )}
+
+      {hiddenPlayer && (
+        <Player
+          chrome="hidden"
+          profile={profile}
+          title={profile.trackTitle}
+          src={profile.trackUrl}
+          hueA={profile.hueA}
+          hueB={profile.hueB}
+        />
+      )}
 
       <div className="relative">
         {layout === "classic" && (

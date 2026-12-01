@@ -7,6 +7,9 @@ import { tr, type Locale } from "@/lib/i18n";
 /** "new" only marks pages that really were created in the last three days. */
 const FRESH_MS = 72 * 60 * 60 * 1000;
 
+/** One row's height, shared by the markup and the marquee keyframe. */
+const ROW_HEIGHT = 64;
+
 function isFresh(profile: PublicProfileTile) {
   return Date.now() - profile.createdAt.getTime() < FRESH_MS;
 }
@@ -18,18 +21,97 @@ function formatViews(value: number) {
   return Math.round(value).toString();
 }
 
-function LiveDot() {
+/**
+ * Repeats the whole list of real rows until one copy is tall enough to cover
+ * the panel, the way any marquee repeats its content. Repeating whole cycles
+ * (never a partial one) keeps the seam free of two identical neighbours.
+ */
+function fillRows(profiles: PublicProfileTile[], min: number) {
+  if (profiles.length === 0) return [];
+  const repeats = Math.ceil(min / profiles.length);
+  const rows: PublicProfileTile[] = [];
+  for (let round = 0; round < repeats; round += 1) {
+    rows.push(...profiles);
+  }
+  return rows;
+}
+
+function FeedRow({
+  profile,
+  locale,
+  clone,
+}: {
+  profile: PublicProfileTile;
+  locale: Locale;
+  /** The second copy exists only to close the loop, so it holds no links. */
+  clone: boolean;
+}) {
+  const t = (text: string) => tr(locale, text);
+
+  const body = (
+    <>
+      <Avatar
+        name={profile.name}
+        hueA={profile.hueA}
+        hueB={profile.hueB}
+        size={34}
+        src={profile.avatar}
+        shape={profile.avatarShape}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate font-display text-[15px] font-semibold leading-tight tracking-[-0.01em]">
+            {profile.name}
+          </span>
+          {isFresh(profile) && (
+            <span
+              aria-hidden="true"
+              className="size-1 shrink-0 rounded-full bg-accent"
+            />
+          )}
+        </span>
+        <span className="mt-0.5 block truncate text-[12px] leading-tight tabular-nums text-muted">
+          {formatViews(profile.views)} {t("views")}
+        </span>
+      </span>
+      <ArrowUpRight
+        aria-hidden="true"
+        className={`size-3.5 shrink-0 text-faint opacity-0 transition-opacity duration-200 ${
+          clone ? "" : "group-hover:opacity-100"
+        }`}
+        strokeWidth={2}
+      />
+    </>
+  );
+
+  if (clone) {
+    return (
+      <div
+        className="flex items-center gap-3 border-b border-line px-5"
+        style={{ height: ROW_HEIGHT }}
+      >
+        {body}
+      </div>
+    );
+  }
+
   return (
-    <span aria-hidden="true" className="relative flex size-1.5 shrink-0">
-      <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/60" />
-      <span className="relative inline-flex size-1.5 rounded-full bg-ok" />
-    </span>
+    <Link
+      href={`/${profile.handle}`}
+      className="group flex items-center gap-3 border-b border-line px-5 transition-colors duration-200 hover:bg-white/4"
+      style={{ height: ROW_HEIGHT }}
+    >
+      {body}
+    </Link>
   );
 }
 
 /**
- * Compact ticker for the hero. It reads like a terminal feed rather than a
- * mock phone, so nothing here can be mistaken for a staged showcase page.
+ * The hero feed. It is a pure, endlessly scrolling list of real pages: avatar,
+ * name and the actual view counter, repeating without a seam. The duplicate
+ * copy is `aria-hidden` and holds no links, so keyboard and screen-reader users
+ * meet every page exactly once. CSS owns the motion (`.feed-marquee`), which
+ * makes this stay a server component; reduced motion gets the static list.
  */
 export function LiveFeedPanel({
   profiles,
@@ -38,94 +120,56 @@ export function LiveFeedPanel({
   profiles: PublicProfileTile[];
   locale: Locale;
 }) {
-  const t = (text: string, vars?: Record<string, string | number>) =>
-    tr(locale, text, vars);
-  const rows = profiles.slice(0, 5);
+  const t = (text: string) => tr(locale, text);
+  const rows = fillRows(profiles.slice(0, 8), 7);
+
+  if (rows.length === 0) {
+    return (
+      <div className="glass w-full max-w-[430px] rounded-[28px] px-7 py-12 text-center">
+        <p className="font-display text-[19px] font-semibold tracking-[-0.01em]">
+          {t("the wall is still quiet")}
+        </p>
+        <p className="mx-auto mt-2 max-w-[30ch] text-[13px] leading-relaxed text-muted">
+          {t("the first name is free — the feed starts with it.")}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="glass relative w-full max-w-[430px] overflow-hidden rounded-[28px]">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-          <LiveDot />
-          {t("live feed")}
-        </span>
-        <span className="font-mono text-[10px] tabular-nums text-faint">
-          {t("{count} pages", { count: profiles.length })}
-        </span>
-      </div>
-
-      {rows.length > 0 ? (
-        <ul>
-          {rows.map((profile) => (
-            <li
-              key={profile.userId}
-              className="border-b border-line last:border-b-0"
+      <div
+        className="feed-marquee-viewport relative h-[352px] overflow-hidden sm:h-[416px]"
+        style={{
+          maskImage:
+            "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
+        }}
+      >
+        <div
+          className="feed-marquee"
+          style={{
+            ["--feed-duration" as string]: `${rows.length * 4.2}s`,
+          }}
+        >
+          {[false, true].map((clone) => (
+            <div
+              key={clone ? "duplicate" : "live"}
+              aria-hidden={clone ? "true" : undefined}
+              data-feed-clone={clone ? "true" : undefined}
             >
-              <Link
-                href={`/${profile.handle}`}
-                className="group flex items-center gap-3 px-4 py-2.5 transition-colors duration-200 hover:bg-white/4"
-              >
-                <Avatar
-                  name={profile.name}
-                  hueA={profile.hueA}
-                  hueB={profile.hueB}
-                  size={26}
-                  src={profile.avatar}
-                  shape={profile.avatarShape}
+              {rows.map((profile, index) => (
+                <FeedRow
+                  key={`${profile.userId}-${index}`}
+                  profile={profile}
+                  locale={locale}
+                  clone={clone}
                 />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-semibold leading-tight">
-                      {profile.name}
-                    </span>
-                    {isFresh(profile) && (
-                      <span
-                        aria-hidden="true"
-                        className="size-1 shrink-0 rounded-full bg-accent"
-                      />
-                    )}
-                  </span>
-                  <span className="block truncate font-mono text-[10px] text-faint">
-                    @{profile.handle}
-                  </span>
-                </span>
-                <span
-                  className="font-mono text-[10px] tabular-nums text-muted"
-                  aria-label={`${formatViews(profile.views)} ${t("views")}`}
-                >
-                  {formatViews(profile.views)}
-                </span>
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="size-3 shrink-0 text-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                  strokeWidth={2}
-                />
-              </Link>
-            </li>
+              ))}
+            </div>
           ))}
-        </ul>
-      ) : (
-        <div className="px-6 py-9 text-center">
-          <p className="font-display text-[17px] font-semibold tracking-[-0.01em]">
-            {t("no pages on the wall yet")}
-          </p>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-            {t("the first name is still free.")}
-          </p>
         </div>
-      )}
-
-      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 font-mono text-[10px] text-faint">
-        <span>{t("real pages, refreshed on save")}</span>
-        {rows.length > 0 && (
-          <Link
-            href="#live"
-            className="inline-flex items-center gap-1 transition-colors hover:text-white"
-          >
-            {t("see the wall")}
-            <ArrowUpRight className="size-3" strokeWidth={2} />
-          </Link>
-        )}
       </div>
     </div>
   );
@@ -179,7 +223,7 @@ function ProfileTile({
       />
 
       {isFresh(profile) && (
-        <span className="absolute right-3 top-3 rounded-full border border-accent/40 bg-accent/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-accent backdrop-blur-md">
+        <span className="absolute right-3 top-3 rounded-full border border-accent/40 bg-accent/15 px-2 py-0.5 text-[10.5px] font-semibold text-accent backdrop-blur-md">
           {t("new")}
         </span>
       )}
@@ -211,12 +255,10 @@ function ProfileTile({
           </span>
         </div>
 
-        <span
-          className="inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px] tabular-nums text-ink/75"
-          aria-label={`${formatViews(profile.views)} ${t("views")}`}
-        >
-          <Eye aria-hidden="true" className="size-3" strokeWidth={2} />
+        <span className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink/75">
+          <Eye aria-hidden="true" className="size-3.5" strokeWidth={2} />
           {formatViews(profile.views)}
+          <span className="sr-only"> {t("views")}</span>
         </span>
       </div>
     </Link>
@@ -243,25 +285,31 @@ export function LiveProfileWall({
       id="live"
       className="mx-auto w-[min(1180px,calc(100%-2rem))] scroll-mt-28 pt-20 md:pt-24"
     >
-      <div className="mx-auto max-w-2xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-ink/4 px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-faint">
-          <LiveDot />
-          {t("live pages")}
-          <span aria-hidden="true" className="text-line-strong">
-            /
-          </span>
-          <span className="tabular-nums">
-            {t("{count} pages", { count: profiles.length })}
-          </span>
-        </span>
-        <h2 className="mt-4 font-display text-[clamp(2.1rem,5.4vw,3.9rem)] font-semibold leading-[0.92] tracking-[-0.035em]">
-          {t("fresh pages, real people")}
-        </h2>
-        <p className="mx-auto mt-3 max-w-[52ch] text-[14px] leading-relaxed text-ink/70">
-          {t(
-            "no mockups, no placeholders — every card below is a page someone saved, with its real view count.",
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <h2 className="font-display text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[0.92] tracking-[-0.03em]">
+            {t("the wall")}
+          </h2>
+          {profiles.length > 0 && (
+            <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-ink/70">
+              {t(
+                "{count} on the wall — saved pages, with their real view counts.",
+                { count: profiles.length },
+              )}
+            </p>
           )}
-        </p>
+        </div>
+
+        <Link
+          href="/register"
+          className="group inline-flex items-center gap-1.5 pb-1 text-[13.5px] text-muted transition-colors hover:text-ink"
+        >
+          {t("claim the next name")}
+          <ArrowUpRight
+            className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            strokeWidth={2}
+          />
+        </Link>
       </div>
 
       {profiles.length > 0 ? (
@@ -276,16 +324,11 @@ export function LiveProfileWall({
         </div>
       ) : (
         <div className="glass-soft mt-8 rounded-[24px] border-dashed px-6 py-14 text-center">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-faint">
-            {t("0 pages live")}
+          <p className="mx-auto max-w-[30ch] font-display text-[23px] font-semibold leading-tight tracking-[-0.02em]">
+            {t("no pages on the wall yet")}
           </p>
-          <p className="mx-auto mt-3 max-w-[34ch] font-display text-[22px] font-semibold leading-tight tracking-[-0.02em]">
+          <p className="mx-auto mt-2.5 max-w-[42ch] text-[13.5px] leading-relaxed text-muted">
             {t("the wall fills the moment someone claims a name.")}
-          </p>
-          <p className="mx-auto mt-2 max-w-[42ch] text-[13.5px] leading-relaxed text-muted">
-            {t(
-              "real pages only. no demo cards, no invented view counts — the first tile is yours if you take the name.",
-            )}
           </p>
         </div>
       )}
