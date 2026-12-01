@@ -13,6 +13,7 @@ import { useTr } from "@/components/locale-provider";
 import { ProfileBackground } from "@/components/profile-background";
 import { ProfileCard } from "@/components/profile-card";
 import { ProfileIntro } from "@/components/profile-intro";
+import { StickerLayer } from "@/components/stickers";
 import { PlayerDock } from "@/components/player-dock";
 import { PlayerGate } from "@/components/player-gate";
 import { PlayerGateContext } from "@/components/player-gate-context";
@@ -85,6 +86,7 @@ export function ProfileStage({
       >
         <PageMeta title={profile.pageTitle} emoji={profile.faviconEmoji} />
         <ProfileBackground profile={profile} />
+        <StickerLayer stickers={profile.stickers ?? []} />
 
         <CursorFx
           mode={profile.cursor}

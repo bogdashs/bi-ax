@@ -44,7 +44,42 @@ export type PlayerCorner =
 export type EnterEffect = "none" | "fade" | "slide" | "scale" | "blur";
 export type ClickFx = "none" | "spark" | "ripple" | "hearts";
 export type CardBorderMode = "off" | "hover" | "always";
-export type AvatarRing = "none" | "dashed" | "double" | "orbit";
+export type AvatarRing =
+  | "none"
+  | "dashed"
+  | "double"
+  | "orbit"
+  | "neon"
+  | "sweep"
+  | "pulse"
+  | "triple"
+  | "sparkle"
+  | "corners";
+
+/** Decorative image/gif pinned to the page background, behind the card. */
+export type Sticker = {
+  id: string;
+  /** Uploaded media ref or a pasted URL. */
+  src: string;
+  /** Position, percent of the page (0–100). */
+  x: number;
+  y: number;
+  /** Width in px; phones cap it at 35vw. */
+  size: number;
+  /** Degrees, -45…45. */
+  rotate: number;
+  /** 10…100 */
+  opacity: number;
+  /** Gentle bobbing; off by default to keep heavy gifs still. */
+  float: boolean;
+};
+
+export const MAX_STICKERS = 8;
+
+/** Text entrance animations for the bio and, optionally, the name block. */
+export type TextAnim = "none" | "type" | "fade" | "rise" | "blur" | "word";
+/** `bio` animates the description only; `all` adds the name and role. */
+export type TextAnimTarget = "bio" | "all";
 export type CursorTrail = "none" | "sparkle" | "stars" | "smoke";
 export type AddressStyle = "plain" | "mono" | "pills" | "accent";
 export type AddressLayout = "inline" | "stacked";
@@ -162,6 +197,8 @@ export type BiaProfile = {
   magnet: boolean;
   magnetStrength: number;
   linkPreviews: boolean;
+  /** Decoration pinned to the background, behind the card. */
+  stickers: Sticker[];
 
   // — color & backdrop —
   colorIntensity: number;
@@ -199,6 +236,18 @@ export type BiaProfile = {
   faviconEmoji: string;
   enterEffect: EnterEffect;
   enterDuration: number;
+  /** Entrance animation for the card's text. */
+  textAnim: TextAnim;
+  textAnimTarget: TextAnimTarget;
+  /** Ms per character for `type`, base beat for the others. */
+  textAnimSpeed: number;
+  /** Opt-in location line; both empty means it never renders. */
+  showLocation: boolean;
+  locationCity: string;
+  locationCountry: string;
+  /** Opt-in live clock. Empty timezone follows the visitor's browser. */
+  showTime: boolean;
+  timezone: string;
   intro: boolean;
   clickFx: ClickFx;
   cursorTrail: CursorTrail;
@@ -283,6 +332,15 @@ export const NAME_EFFECTS: { id: NameEffect; name: string; hint: string }[] = [
   { id: "shine", name: "shine", hint: "moving light sweep" },
 ];
 
+export const TEXT_ANIMS: { id: TextAnim; name: string; hint: string }[] = [
+  { id: "none", name: "off", hint: "text just appears" },
+  { id: "type", name: "typing", hint: "letters land one by one" },
+  { id: "fade", name: "fade in", hint: "softly fades up" },
+  { id: "rise", name: "rise", hint: "slides up from below" },
+  { id: "blur", name: "focus", hint: "sharpens out of a blur" },
+  { id: "word", name: "word by word", hint: "each word pops in" },
+];
+
 export const BG_EFFECTS: { id: BackgroundEffect; name: string; hint: string }[] = [
   { id: "none", name: "none", hint: "clean background" },
   { id: "stars", name: "stars", hint: "slow drifting dots" },
@@ -355,6 +413,12 @@ export const AVATAR_RINGS: { id: AvatarRing; name: string; hint: string }[] = [
   { id: "dashed", name: "dashed", hint: "thin rotating dashes" },
   { id: "double", name: "double", hint: "two stacked rings" },
   { id: "orbit", name: "orbit", hint: "ring with orbiting dots" },
+  { id: "neon", name: "neon", hint: "solid line with a glow" },
+  { id: "sweep", name: "sweep", hint: "gradient arc chasing the circle" },
+  { id: "pulse", name: "pulse", hint: "rings that ripple outward" },
+  { id: "triple", name: "triple", hint: "three rings at different speeds" },
+  { id: "sparkle", name: "sparkle", hint: "twinkling stars around it" },
+  { id: "corners", name: "corners", hint: "photo-style corner brackets" },
 ];
 
 export const CURSOR_TRAILS: {
@@ -536,6 +600,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   magnet: false,
   magnetStrength: 8,
   linkPreviews: false,
+  stickers: [],
 
   colorIntensity: 70,
   gradientMotion: true,
@@ -567,6 +632,14 @@ export const DEFAULT_PROFILE: BiaProfile = {
   faviconEmoji: "",
   enterEffect: "fade",
   enterDuration: 700,
+  textAnim: "none",
+  textAnimTarget: "bio",
+  textAnimSpeed: 45,
+  showLocation: false,
+  locationCity: "",
+  locationCountry: "",
+  showTime: false,
+  timezone: "",
   intro: false,
   clickFx: "none",
   cursorTrail: "none",
@@ -590,8 +663,36 @@ export function mergeProfile(raw: unknown): BiaProfile {
   const merged = { ...DEFAULT_PROFILE, ...value };
   const number = (input: unknown, fallback: number) =>
     Number.isFinite(input) ? (input as number) : fallback;
+  const bounded = (input: unknown, fallback: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, number(input, fallback)));
   const photoFit: PhotoFit =
     value.photoFit === "contain" ? "contain" : "cover";
+  // Stickers arrive from localStorage drafts and old jsonb payloads alike, so
+  // every field is clamped here instead of trusting what the editor wrote.
+  const stickers: Sticker[] = (Array.isArray(value.stickers) ? value.stickers : [])
+    .map((raw, index) => {
+      const item = (raw ?? {}) as Partial<Sticker>;
+      return {
+        id:
+          typeof item.id === "string" && item.id
+            ? item.id
+            : `sticker-${index}`,
+        src: typeof item.src === "string" ? item.src : "",
+        x: bounded(item.x, 50, 0, 100),
+        y: bounded(item.y, 50, 0, 100),
+        size: bounded(item.size, 120, 40, 320),
+        rotate: bounded(item.rotate, 0, -45, 45),
+        opacity: bounded(item.opacity, 100, 10, 100),
+        float: item.float === true,
+      };
+    })
+    .filter((item) => item.src)
+    .slice(0, MAX_STICKERS);
+  const textAnim: TextAnim = TEXT_ANIMS.some(
+    (item) => item.id === value.textAnim,
+  )
+    ? (value.textAnim as TextAnim)
+    : "none";
 
   return {
     ...merged,
@@ -739,6 +840,22 @@ export function mergeProfile(raw: unknown): BiaProfile {
       typeof value.gateText === "string"
         ? value.gateText
         : DEFAULT_PROFILE.gateText,
+    stickers,
+    textAnim,
+    textAnimTarget: value.textAnimTarget === "all" ? "all" : "bio",
+    textAnimSpeed: bounded(
+      value.textAnimSpeed,
+      DEFAULT_PROFILE.textAnimSpeed,
+      20,
+      140,
+    ),
+    showLocation: value.showLocation === true,
+    locationCity:
+      typeof value.locationCity === "string" ? value.locationCity : "",
+    locationCountry:
+      typeof value.locationCountry === "string" ? value.locationCountry : "",
+    showTime: value.showTime === true,
+    timezone: typeof value.timezone === "string" ? value.timezone : "",
     gateTextSize: number(value.gateTextSize, DEFAULT_PROFILE.gateTextSize),
     gateGlow: number(value.gateGlow, DEFAULT_PROFILE.gateGlow),
     gateDim: number(value.gateDim, DEFAULT_PROFILE.gateDim),

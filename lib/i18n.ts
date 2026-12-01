@@ -912,6 +912,95 @@ const RU: Record<string, string> = {
   "view": "открыть",
   "preview": "превью",
   "home": "главная",
+
+  // — stickers —
+  "stickers": "стикеры",
+  "images and gifs pinned to the background, behind the card. drag one in the preview to move it.":
+    "картинки и гифки на фоне, за карточкой. перетащи стикер в превью, чтобы сдвинуть.",
+  "edit sticker": "изменить стикер",
+  "float": "покачивание",
+  "slow bobbing": "медленно покачивается",
+  "rotate": "поворот",
+  "up to {max} stickers": "до {max} стикеров",
+  "that file is heavy — animated gifs slow the page down":
+    "файл тяжёлый — анимированные гифки замедляют страницу",
+
+  // — text animation —
+  "text animation": "анимация текста",
+  "how the text arrives when the page opens. pick what it applies to below.":
+    "как текст появляется при открытии страницы. ниже выбери, к чему это применяется.",
+  "typing": "печать",
+  "fade in": "проявление",
+  "rise": "подъём",
+  "focus": "фокус",
+  "word by word": "по словам",
+  "text just appears": "текст просто появляется",
+  "letters land one by one": "буквы печатаются по одной",
+  "softly fades up": "мягко проявляется",
+  "slides up from below": "выезжает снизу",
+  "sharpens out of a blur": "выходит из размытия",
+  "each word pops in": "каждое слово всплывает",
+  "description": "описание",
+  "all text": "весь текст",
+
+  // — location & time —
+  "location & time": "геометка и время",
+  "both are off by default. nothing about you is shown until you turn a line on.":
+    "по умолчанию выключено — пока не включишь, о тебе ничего не показывается.",
+  "show location": "показывать геометку",
+  "city and country on the card": "город и страна на карточке",
+  "city": "город",
+  "country": "страна",
+  "moscow": "москва",
+  "russia": "россия",
+  "show local time": "показывать местное время",
+  "a live clock with a timezone label": "живые часы с часовым поясом",
+  "timezone": "часовой пояс",
+  "use mine": "взять мой",
+  "an empty timezone follows the visitor's clock. timezones look like Europe/Moscow.":
+    "пустой часовой пояс — время посетителя. формат: Europe/Moscow.",
+
+  // — avatar rings —
+  "solid line with a glow": "плотная линия со свечением",
+  "sweep": "комета",
+  "gradient arc chasing the circle": "градиентная дуга обегает круг",
+  "pulse": "пульс",
+  "rings that ripple outward": "кольца расходятся волной",
+  "triple": "триплекс",
+  "three rings at different speeds": "три кольца с разной скоростью",
+  "sparkle": "искры",
+  "twinkling stars around it": "мерцающие звёздочки вокруг",
+  "corners": "уголки",
+  "photo-style corner brackets": "рамка-уголки как у фото",
+
+  // — badge tiers & descriptions —
+  "common": "обычный",
+  "rare": "редкий",
+  "epic": "эпический",
+  "legendary": "легендарный",
+  "special": "особый",
+  "made r1x.lol": "сделал r1x.lol",
+  "runs the moderation desk": "держит модерацию",
+  "part of the r1x.lol team": "в команде r1x.lol",
+  "helped test the closed beta": "помог тестировать закрытую бету",
+  "add your first link": "добавь первую ссылку",
+  "add a track to the player": "добавь трек в плеер",
+  "write a bio of 80+ characters": "напиши био от 80 символов",
+  "3 or fewer links and no player": "3 ссылки или меньше и без плеера",
+  "use your own background image or video": "своя картинка или видео на фон",
+  "pick a name effect": "выбери эффект имени",
+  "customize the card surface, font or background fx": "настрой поверхность карточки, шрифт или эффект фона",
+  "collect 6 or more links": "собери 6 ссылок или больше",
+  "set your own tab title or favicon": "свой заголовок вкладки или фавикон",
+  "pick a click effect": "выбери эффект клика",
+  "turn on the loading curtain": "включи занавес загрузки",
+  "avatar, bio, a track and 4+ links": "аватар, био, трек и 4+ ссылки",
+  "quietly good — under 100 views": "тихо и хорошо — меньше 100 просмотров",
+  "claim a 3–4 character handle": "займи ник из 3–4 символов",
+  "50 profile views": "50 просмотров профиля",
+  "500 profile views": "500 просмотров профиля",
+  "5,000 profile views": "5 000 просмотров профиля",
+  "50,000 profile views": "50 000 просмотров профиля",
 };
 
 export function tr(

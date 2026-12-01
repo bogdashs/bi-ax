@@ -334,6 +334,71 @@
     animation: spin-slow var(--ring-speed, 8s) linear infinite;
   }
 
+  /* A conic arc masked into a 1.5px ring: the rotation is a transform, so it
+     stays on the compositor. */
+  .avatar-ring-sweep {
+    background: conic-gradient(
+      from 0deg,
+      transparent 0 52%,
+      var(--ring-color, oklch(0.84 0.13 210)) 74%,
+      transparent 90%
+    );
+    padding: 1.5px;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  .avatar-ring-pulse {
+    animation: avatar-pulse var(--ring-speed, 6s) ease-out infinite;
+  }
+
+  .avatar-ring-pulse-late {
+    animation-delay: calc(var(--ring-speed, 6s) / -2);
+  }
+
+  /* Eight-point twinkle for the sparkle ring. */
+  .avatar-star {
+    clip-path: polygon(
+      50% 0%,
+      61% 39%,
+      100% 50%,
+      61% 61%,
+      50% 100%,
+      39% 61%,
+      0% 50%,
+      39% 39%
+    );
+    animation: avatar-twinkle calc(var(--ring-speed, 8s) / 2) ease-in-out
+      infinite both;
+  }
+
+  .sticker-float {
+    animation: sticker-float var(--st-dur, 7s) ease-in-out infinite;
+  }
+
+  .text-anim-fade {
+    animation: text-fade 600ms ease both;
+  }
+
+  .text-anim-rise {
+    animation: text-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .text-anim-blur {
+    animation: text-blur 700ms ease both;
+  }
+
+  .text-anim-word {
+    display: inline-block;
+    animation: text-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   .trail-spark {
     border-radius: 9999px;
     background: currentColor;
@@ -587,6 +652,73 @@
   }
 }
 
+@keyframes text-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes text-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes text-blur {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes sticker-float {
+  0%,
+  100% {
+    transform: rotate(var(--st-rot, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(var(--st-rot, 0deg)) translateY(-7px);
+  }
+}
+
+@keyframes avatar-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes avatar-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 @keyframes click-spark {
   from {
     opacity: 1;
@@ -742,6 +874,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

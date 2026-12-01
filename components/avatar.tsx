@@ -194,6 +194,126 @@ export function Avatar({
         </span>
       )}
 
+      {ring === "neon" && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[4px]"
+          style={{
+            borderRadius: roundRadius,
+            boxShadow: `0 0 0 1.5px ${color}, 0 0 16px ${color}`,
+            opacity: 0.85,
+          }}
+        />
+      )}
+
+      {ring === "sweep" && (
+        <span
+          aria-hidden="true"
+          className="avatar-ring-spin avatar-ring-sweep pointer-events-none absolute -inset-[5px]"
+          style={{
+            borderRadius: roundRadius,
+            ["--ring-speed" as string]: `${speed}s`,
+            ["--ring-color" as string]: color,
+          }}
+        />
+      )}
+
+      {ring === "pulse" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="avatar-ring-pulse pointer-events-none absolute inset-0"
+            style={{
+              borderRadius: roundRadius,
+              border: `1px solid ${color}`,
+              ["--ring-speed" as string]: `${Math.max(2, speed / 2)}s`,
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="avatar-ring-pulse avatar-ring-pulse-late pointer-events-none absolute inset-0"
+            style={{
+              borderRadius: roundRadius,
+              border: `1px solid ${color}`,
+              ["--ring-speed" as string]: `${Math.max(2, speed / 2)}s`,
+            }}
+          />
+        </>
+      )}
+
+      {ring === "triple" &&
+        [0, 1, 2].map((step) => (
+          <span
+            key={step}
+            aria-hidden="true"
+            className="avatar-ring-spin pointer-events-none absolute"
+            style={{
+              inset: -(3 + step * 3),
+              borderRadius: roundRadius,
+              border: `1px ${step === 1 ? "dashed" : "solid"} ${color}`,
+              opacity: 0.75 - step * 0.16,
+              animationDirection: step === 2 ? "reverse" : undefined,
+              ["--ring-speed" as string]: `${speed * (1 + step * 0.6)}s`,
+            }}
+          />
+        ))}
+
+      {ring === "sparkle" && (
+        <span
+          aria-hidden="true"
+          className="avatar-ring-spin pointer-events-none absolute -inset-[9px]"
+          style={{
+            borderRadius: "9999px",
+            ["--ring-speed" as string]: `${speed * 2}s`,
+          }}
+        >
+          {[0, 90, 180, 270].map((deg, index) => (
+            <span
+              key={deg}
+              className="absolute inset-0"
+              style={{ transform: `rotate(${deg}deg)` }}
+            >
+              <span
+                className="avatar-star absolute left-1/2 top-0 size-[7px] -translate-x-1/2 -translate-y-1/2"
+                style={{
+                  background: color,
+                  filter: `drop-shadow(0 0 3px ${color})`,
+                  animationDelay: `${(index * speed) / 5}s`,
+                  ["--ring-speed" as string]: `${speed}s`,
+                }}
+              />
+            </span>
+          ))}
+        </span>
+      )}
+
+      {ring === "corners" &&
+        [
+          { key: "tl", top: -4, left: -4, topEdge: true, leftEdge: true },
+          { key: "tr", top: -4, right: -4, topEdge: true, rightEdge: true },
+          { key: "bl", bottom: -4, left: -4, bottomEdge: true, leftEdge: true },
+          { key: "br", bottom: -4, right: -4, bottomEdge: true, rightEdge: true },
+        ].map((corner) => (
+          <span
+            key={corner.key}
+            aria-hidden="true"
+            className="pointer-events-none absolute size-3.5"
+            style={{
+              top: corner.top,
+              bottom: corner.bottom,
+              left: corner.left,
+              right: corner.right,
+              borderRadius: 4,
+              borderTop: corner.topEdge ? `2px solid ${color}` : undefined,
+              borderBottom: corner.bottomEdge
+                ? `2px solid ${color}`
+                : undefined,
+              borderLeft: corner.leftEdge ? `2px solid ${color}` : undefined,
+              borderRight: corner.rightEdge ? `2px solid ${color}` : undefined,
+            }}
+          />
+        ))}
+
       {online && (
         <span
           aria-hidden="true"

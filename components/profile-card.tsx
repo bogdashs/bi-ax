@@ -2,10 +2,12 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Eye, Link2 } from "lucide-react";
+import { ArrowUpRight, Clock3, Eye, Link2, MapPin } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { hasVerification } from "@/lib/badges";
 import { BadgeRow } from "@/components/badge-row";
+import { AnimatedText } from "@/components/animated-text";
+import { LocalTime } from "@/components/local-time";
 import { LinkIcon } from "@/components/link-icon";
 import type { IconName } from "@/lib/demos";
 import { useTr } from "@/components/locale-provider";
@@ -167,7 +169,13 @@ function ProfileName({
       className={`flex min-w-0 max-w-full items-center gap-1.5 font-semibold leading-none tracking-[-0.02em] ${effectClass} ${className}`}
       style={{ fontSize }}
     >
-      <span className="truncate">{profile.name}</span>
+      <span className="truncate">
+        <AnimatedText
+          text={profile.name}
+          effect={profile.textAnimTarget === "all" ? profile.textAnim : "none"}
+          speed={profile.textAnimSpeed}
+        />
+      </span>
       {verified && (
         <VerifiedCheck
           size={Math.max(13, Math.round(fontSize * 0.48))}
@@ -186,7 +194,15 @@ function Role({
   className?: string;
 }) {
   if (!profile.showRole || !profile.role.trim()) return null;
-  return <p className={className}>{profile.role}</p>;
+  return (
+    <p className={className}>
+      <AnimatedText
+        text={profile.role}
+        effect={profile.textAnimTarget === "all" ? profile.textAnim : "none"}
+        speed={profile.textAnimSpeed}
+      />
+    </p>
+  );
 }
 
 function Bio({
@@ -197,7 +213,15 @@ function Bio({
   className?: string;
 }) {
   if (!profile.showBio || !profile.bio.trim()) return null;
-  return <p className={className}>{profile.bio}</p>;
+  return (
+    <p className={className}>
+      <AnimatedText
+        text={profile.bio}
+        effect={profile.textAnim}
+        speed={profile.textAnimSpeed}
+      />
+    </p>
+  );
 }
 
 /** Addresses the owner chose for the card; [] hides the line entirely. */
@@ -261,6 +285,10 @@ function Stats({
 }) {
   const t = useTr();
   if (!profile.showStats) return null;
+  const place = [profile.locationCity, profile.locationCountry]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div
@@ -276,6 +304,18 @@ function Stats({
         <Link2 className="size-3.5" strokeWidth={1.8} />
         {profile.links.length} {t("links")}
       </span>
+      {profile.showLocation && place && (
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
+          <span className="truncate">{place}</span>
+        </span>
+      )}
+      {profile.showTime && (
+        <span className="inline-flex items-center gap-1.5">
+          <Clock3 className="size-3.5" strokeWidth={1.8} />
+          <LocalTime timezone={profile.timezone} />
+        </span>
+      )}
       <AddressLine profile={profile} />
     </div>
   );
@@ -956,7 +996,11 @@ export const ProfileCard = memo(function ProfileCard({
             {profile.showBio && profile.bio.trim() && (
               <p className="mt-4 text-[12px] leading-relaxed text-ink/70">
                 <span className="mr-1 text-accent">$</span>
-                {profile.bio}
+                <AnimatedText
+                  text={profile.bio}
+                  effect={profile.textAnim}
+                  speed={profile.textAnimSpeed}
+                />
               </p>
             )}
 

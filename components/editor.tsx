@@ -41,6 +41,7 @@ import { ClickFxLayer } from "@/components/click-fx";
 import { CursorFx } from "@/components/cursor-fx";
 import { CursorDot, CursorTrailLayer } from "@/components/cursor-trail";
 import { ProfileBackground } from "@/components/profile-background";
+import { StickerLayer, StickerThumb } from "@/components/stickers";
 import { CardPhoto, ProfileCard } from "@/components/profile-card";
 import { LinkIcon } from "@/components/link-icon";
 import { useLocale, useTr } from "@/components/locale-provider";
@@ -105,12 +106,14 @@ import {
   LINK_STYLES,
   MAX_UPLOAD_MB,
   MAX_VIDEO_MB,
+  MAX_STICKERS,
   NAME_EFFECTS,
   PALETTES,
   PLAYER_CORNERS,
   PLAYER_STYLES,
   PROFILE_FONTS,
   STORAGE_KEY,
+  TEXT_ANIMS,
   TRACK_PRESET,
   VIDEO_PRESET,
   mergeProfile,
@@ -525,6 +528,8 @@ export function Editor({
   const [photoError, setPhotoError] = useState("");
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
+  const [stickerError, setStickerError] = useState("");
+  const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -543,6 +548,7 @@ export function Editor({
   const photoInput = useRef<HTMLInputElement>(null);
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
+  const stickerInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   // The active section panel. On a phone the section list is a slide-over, so
   // switching sections can leave the reader halfway down the previous form.
@@ -1115,6 +1121,123 @@ export function Editor({
     void deleteStoredMedia(previous);
   }
 
+  /**
+   * Stickers are plain images pinned to the background. A new one lands near an
+   * edge (never under the card) and is selected so the sliders are right there.
+   */
+  async function addSticker(file: File) {
+    setStickerError("");
+
+    if (!file.type.startsWith("image/")) {
+      setStickerError("pick an image or a gif");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    if (sizeError) {
+      setStickerError(sizeError);
+      return;
+    }
+
+    if (profileRef.current.stickers.length >= MAX_STICKERS) {
+      setStickerError(t("up to {max} stickers", { max: MAX_STICKERS }));
+      return;
+    }
+
+    const spots = [
+      [14, 16],
+      [86, 16],
+      [14, 84],
+      [86, 84],
+      [50, 9],
+      [50, 91],
+      [8, 50],
+      [92, 50],
+    ];
+    const spot = spots[profileRef.current.stickers.length % spots.length];
+
+    try {
+      setUploading(true);
+      const src = await storeFile(file, "image");
+      if (file.size > 2 * 1024 * 1024) {
+        setStickerError(
+          t("that file is heavy — animated gifs slow the page down"),
+        );
+      }
+      const sticker = {
+        id: `st${Date.now().toString(36)}`,
+        src,
+        x: spot[0],
+        y: spot[1],
+        size: 140,
+        rotate: 0,
+        opacity: 100,
+        float: false,
+      };
+      commit({
+        ...profileRef.current,
+        stickers: [...profileRef.current.stickers, sticker].slice(
+          0,
+          MAX_STICKERS,
+        ),
+      });
+      setSelectedSticker(sticker.id);
+    } catch (error) {
+      setStickerError(
+        mediaErrorMessage(error, "couldn't save the file — try a smaller one"),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function patchSticker(
+    id: string,
+    values: Partial<{
+      x: number;
+      y: number;
+      size: number;
+      rotate: number;
+      opacity: number;
+      float: boolean;
+    }>,
+  ) {
+    // `update`, not `commit`: dragging fires dozens of times a second and the
+    // editor's 700 ms autosave is what should hit the server, not every move.
+    update((current) => ({
+      ...current,
+      stickers: current.stickers.map((sticker) =>
+        sticker.id === id ? { ...sticker, ...values } : sticker,
+      ),
+    }));
+  }
+
+  function removeSticker(id: string) {
+    const target = profileRef.current.stickers.find(
+      (sticker) => sticker.id === id,
+    );
+    commit({
+      ...profileRef.current,
+      stickers: profileRef.current.stickers.filter(
+        (sticker) => sticker.id !== id,
+      ),
+    });
+    if (target) void deleteStoredMedia(target.src);
+    if (selectedSticker === id) setSelectedSticker(null);
+  }
+
+  /** Prefill the timezone (and an obvious city) from the browser. */
+  function useLocalTimezone() {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    if (!zone) return;
+    const city = zone.split("/").pop()?.replace(/_/g, " ") ?? "";
+    commit({
+      ...profileRef.current,
+      timezone: zone,
+      locationCity: profileRef.current.locationCity || city,
+    });
+  }
+
   async function uploadPhoto(file: File) {
     setPhotoError("");
 
@@ -1237,10 +1360,16 @@ export function Editor({
   function resetProfile() {
     const previous = profileRef.current;
     commit(DEFAULT_PROFILE);
-    [previous.background, previous.avatar, previous.photo, previous.customFont, previous.trackUrl]
-      .forEach((ref) => {
-        void deleteStoredMedia(ref);
-      });
+    [
+      previous.background,
+      previous.avatar,
+      previous.photo,
+      previous.customFont,
+      previous.trackUrl,
+      ...(previous.stickers ?? []).map((sticker) => sticker.src),
+    ].forEach((ref) => {
+      void deleteStoredMedia(ref);
+    });
   }
 
   function save() {
@@ -1491,6 +1620,11 @@ export function Editor({
     profile.playerCorner && profile.playerCorner !== "none"
       ? (profile.playerCorner as Exclude<PlayerCorner, "none">)
       : null;
+  // The sticker the sliders edit: the last one picked, or the first saved one.
+  const activeSticker =
+    profile.stickers.find((sticker) => sticker.id === selectedSticker) ??
+    profile.stickers[0] ??
+    null;
 
   // The primary address is the one the editor saves in `profile.handle`;
   // aliases are extra claims that open the same page.
@@ -2456,6 +2590,88 @@ export function Editor({
                       />
                     </Field>
                   </div>
+
+                  <div className="mt-6 rounded-[16px] border border-line bg-white/5 p-4">
+                    <p className="text-[14px] text-ink">
+                      {t("location & time")}
+                    </p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-faint">
+                      {t(
+                        "both are off by default. nothing about you is shown until you turn a line on.",
+                      )}
+                    </p>
+
+                    <div className="mt-3">
+                      <Switch
+                        label="show location"
+                        hint="city and country on the card"
+                        checked={profile.showLocation}
+                        onChange={(value) => patch("showLocation", value)}
+                      />
+                    </div>
+                    {profile.showLocation && (
+                      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                        <Field label="city">
+                          <input
+                            className={inputClass}
+                            placeholder={t("moscow")}
+                            value={profile.locationCity}
+                            onChange={(event) =>
+                              patch("locationCity", event.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field label="country">
+                          <input
+                            className={inputClass}
+                            placeholder={t("russia")}
+                            value={profile.locationCountry}
+                            onChange={(event) =>
+                              patch("locationCountry", event.target.value)
+                            }
+                          />
+                        </Field>
+                      </div>
+                    )}
+
+                    <div className="mt-4">
+                      <Switch
+                        label="show local time"
+                        hint="a live clock with a timezone label"
+                        checked={profile.showTime}
+                        onChange={(value) => patch("showTime", value)}
+                      />
+                    </div>
+                    {profile.showTime && (
+                      <div className="mt-3 flex flex-wrap items-end gap-2">
+                        <Field
+                          label="timezone"
+                          className="min-w-[200px] flex-1"
+                        >
+                          <input
+                            className={inputClass}
+                            placeholder="Europe/Moscow"
+                            value={profile.timezone}
+                            onChange={(event) =>
+                              patch("timezone", event.target.value)
+                            }
+                          />
+                        </Field>
+                        <button
+                          type="button"
+                          onClick={useLocalTimezone}
+                          className="rounded-full border border-line bg-white/5 px-3.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
+                        >
+                          {t("use mine")}
+                        </button>
+                      </div>
+                    )}
+                    <p className="mt-2 text-[11.5px] text-faint">
+                      {t(
+                        "an empty timezone follows the visitor's clock. timezones look like Europe/Moscow.",
+                      )}
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -2718,6 +2934,142 @@ export function Editor({
                         event.target.value = "";
                       }}
                     />
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[14px] text-ink">{t("stickers")}</p>
+                      <span className="font-mono text-[11px] text-faint">
+                        {profile.stickers.length}/{MAX_STICKERS}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-faint">
+                      {t(
+                        "images and gifs pinned to the background, behind the card. drag one in the preview to move it.",
+                      )}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {profile.stickers.map((sticker) => (
+                        <button
+                          key={sticker.id}
+                          type="button"
+                          onClick={() => setSelectedSticker(sticker.id)}
+                          aria-label={t("edit sticker")}
+                          className={`grid size-14 place-items-center rounded-[12px] border p-1.5 transition-colors ${
+                            activeSticker?.id === sticker.id
+                              ? "border-accent/70 bg-accent/10"
+                              : "border-line bg-black/30 hover:border-line-strong"
+                          }`}
+                        >
+                          <StickerThumb src={sticker.src} />
+                        </button>
+                      ))}
+
+                      {profile.stickers.length < MAX_STICKERS && (
+                        <button
+                          type="button"
+                          onClick={() => stickerInput.current?.click()}
+                          disabled={uploading}
+                          className="grid size-14 place-items-center rounded-[12px] border border-dashed border-line-strong text-muted transition-colors hover:border-accent/60 hover:text-ink disabled:opacity-40"
+                        >
+                          <Plus className="size-4" strokeWidth={2.2} />
+                        </button>
+                      )}
+                    </div>
+
+                    {profile.stickers.length > 0 &&
+                      activeSticker &&
+                      (() => {
+                        const sticker = activeSticker;
+                        return (
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <Range
+                              label="size"
+                              value={sticker.size}
+                              min={40}
+                              max={320}
+                              step={5}
+                              suffix="px"
+                              onChange={(value) =>
+                                patchSticker(sticker.id, { size: value })
+                              }
+                            />
+                            <Range
+                              label="rotate"
+                              value={sticker.rotate}
+                              min={-45}
+                              max={45}
+                              suffix="°"
+                              onChange={(value) =>
+                                patchSticker(sticker.id, { rotate: value })
+                              }
+                            />
+                            <Range
+                              label="opacity"
+                              value={sticker.opacity}
+                              min={10}
+                              max={100}
+                              suffix="%"
+                              onChange={(value) =>
+                                patchSticker(sticker.id, { opacity: value })
+                              }
+                            />
+                            <Range
+                              label="horizontal"
+                              value={sticker.x}
+                              min={1}
+                              max={99}
+                              suffix="%"
+                              onChange={(value) =>
+                                patchSticker(sticker.id, { x: value })
+                              }
+                            />
+                            <Range
+                              label="vertical"
+                              value={sticker.y}
+                              min={1}
+                              max={99}
+                              suffix="%"
+                              onChange={(value) =>
+                                patchSticker(sticker.id, { y: value })
+                              }
+                            />
+                            <div className="flex items-end justify-between gap-2">
+                              <Switch
+                                label="float"
+                                hint="slow bobbing"
+                                checked={sticker.float}
+                                onChange={(value) =>
+                                  patchSticker(sticker.id, { float: value })
+                                }
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeSticker(sticker.id)}
+                                className="shrink-0 text-[13px] text-muted transition-colors hover:text-err"
+                              >
+                                {t("remove")}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                    <input
+                      ref={stickerInput}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void addSticker(file);
+                        event.target.value = "";
+                      }}
+                    />
+                    {stickerError && (
+                      <p className="mt-2 text-[12px] text-err">{stickerError}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -3655,6 +4007,71 @@ export function Editor({
                   </div>
 
                   <div>
+                    <p className="text-[14px] text-muted">{t("text animation")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-faint">
+                      {t(
+                        "how the text arrives when the page opens. pick what it applies to below.",
+                      )}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {TEXT_ANIMS.map((item) => {
+                        const active = profile.textAnim === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            title={t(item.hint)}
+                            onClick={() => patch("textAnim", item.id)}
+                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:text-ink"
+                            }`}
+                          >
+                            {t(item.name)}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          ["bio", "description"],
+                          ["all", "all text"],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={profile.textAnim === "none"}
+                          onClick={() => patch("textAnimTarget", id)}
+                          className={`rounded-full border px-3 py-1.5 text-[12.5px] transition-colors disabled:opacity-40 ${
+                            profile.textAnimTarget === id
+                              ? "border-accent/60 bg-accent/10 text-ink"
+                              : "border-line bg-white/5 text-muted hover:text-ink"
+                          }`}
+                        >
+                          {t(label)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 max-w-[260px]">
+                      <Range
+                        label="speed"
+                        value={profile.textAnimSpeed}
+                        min={20}
+                        max={140}
+                        step={5}
+                        suffix="ms"
+                        disabled={profile.textAnim === "none"}
+                        onChange={(value) => patch("textAnimSpeed", value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
                     <p className="text-[14px] text-muted">{t("cursor effect — hover the preview to feel it")}</p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {CURSORS.map((cursor) => {
@@ -4042,7 +4459,7 @@ export function Editor({
                                 )}
                               </span>
                               <span className="mt-0.5 block text-[12.5px] leading-relaxed text-faint">
-                                {badge.description}
+                                {t(badge.description)}
                               </span>
                               {!isEarned && badge.manual && (
                                 <span className="mt-1 block text-[11.5px] text-faint/80">
@@ -4341,6 +4758,12 @@ export function Editor({
             }`}
           >
             <ProfileBackground profile={profile} />
+            <StickerLayer
+              stickers={profile.stickers}
+              interactive
+              selectedId={activeSticker?.id ?? null}
+              onMove={(id, x, y) => patchSticker(id, { x, y })}
+            />
             <CursorFx
               mode={profile.cursor}
               containerRef={previewRef}
