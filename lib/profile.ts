@@ -80,6 +80,9 @@ export const MAX_STICKERS = 8;
 export type TextAnim = "none" | "type" | "fade" | "rise" | "blur" | "word";
 /** `bio` animates the description only; `all` adds the name and role. */
 export type TextAnimTarget = "bio" | "all";
+
+/** Where the opt-in location + clock line lives on the card. */
+export type LocationDisplay = "stats" | "block" | "pill";
 export type CursorTrail = "none" | "sparkle" | "stars" | "smoke";
 export type AddressStyle = "plain" | "mono" | "pills" | "accent";
 export type AddressLayout = "inline" | "stacked";
@@ -248,6 +251,15 @@ export type BiaProfile = {
   /** Opt-in live clock. Empty timezone follows the visitor's browser. */
   showTime: boolean;
   timezone: string;
+  /** Stats row, its own line, or a rounded chip. */
+  locationDisplay: LocationDisplay;
+  locationIcon: boolean;
+  /** Shown instead of the pin when set. */
+  locationEmoji: string;
+  /** Optional words before the place, e.g. "based in". */
+  locationPrefix: string;
+  /** Percent scale for the block/pill line. */
+  locationScale: number;
   intro: boolean;
   clickFx: ClickFx;
   cursorTrail: CursorTrail;
@@ -640,6 +652,11 @@ export const DEFAULT_PROFILE: BiaProfile = {
   locationCountry: "",
   showTime: false,
   timezone: "",
+  locationDisplay: "stats",
+  locationIcon: true,
+  locationEmoji: "",
+  locationPrefix: "",
+  locationScale: 100,
   intro: false,
   clickFx: "none",
   cursorTrail: "none",
@@ -856,6 +873,21 @@ export function mergeProfile(raw: unknown): BiaProfile {
       typeof value.locationCountry === "string" ? value.locationCountry : "",
     showTime: value.showTime === true,
     timezone: typeof value.timezone === "string" ? value.timezone : "",
+    locationDisplay:
+      value.locationDisplay === "block" || value.locationDisplay === "pill"
+        ? value.locationDisplay
+        : "stats",
+    // Defaults to on: a pin is what makes the line read as a place.
+    locationIcon: value.locationIcon !== false,
+    locationEmoji:
+      typeof value.locationEmoji === "string"
+        ? value.locationEmoji.slice(0, 8)
+        : "",
+    locationPrefix:
+      typeof value.locationPrefix === "string"
+        ? value.locationPrefix.slice(0, 24)
+        : "",
+    locationScale: bounded(value.locationScale, 100, 90, 150),
     gateTextSize: number(value.gateTextSize, DEFAULT_PROFILE.gateTextSize),
     gateGlow: number(value.gateGlow, DEFAULT_PROFILE.gateGlow),
     gateDim: number(value.gateDim, DEFAULT_PROFILE.gateDim),

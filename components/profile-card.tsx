@@ -284,39 +284,87 @@ function Stats({
   className?: string;
 }) {
   const t = useTr();
-  if (!profile.showStats) return null;
   const place = [profile.locationCity, profile.locationCountry]
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(", ");
+  const hasPlace = profile.showLocation && place.length > 0;
+  const hasTime = profile.showTime;
+  const hasMeta = hasPlace || hasTime;
+  // `stats` keeps the place in the small facts row. The other two pull it out
+  // into a block of its own, so it can sit above the counters.
+  const blockMode = profile.locationDisplay !== "stats";
+  const scale = Math.min(150, Math.max(90, profile.locationScale || 100)) / 100;
+  const emoji = profile.locationEmoji?.trim() ?? "";
+  const icon = emoji ? (
+    <span aria-hidden="true" className="leading-none">
+      {emoji}
+    </span>
+  ) : profile.locationIcon ? (
+    <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
+  ) : null;
+
+  if (!profile.showStats && !hasMeta) return null;
+
+  const placeNode = hasPlace ? (
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      {icon}
+      <span className="truncate">{place}</span>
+    </span>
+  ) : null;
+  const timeNode = hasTime ? (
+    <span className="inline-flex items-center gap-1.5">
+      <Clock3 className="size-3.5 shrink-0" strokeWidth={1.8} />
+      <LocalTime timezone={profile.timezone} />
+    </span>
+  ) : null;
+  const prefix = profile.locationPrefix?.trim() ?? "";
 
   return (
-    <div
-      className={`flex flex-wrap items-center justify-between gap-3 text-[11px] text-faint ${className}`}
-    >
-      {profile.showViews && (
-        <span className="inline-flex items-center gap-1.5">
-          <Eye className="size-3.5" strokeWidth={1.8} />
-          {formatViews(profile.views)} {t("views")}
-        </span>
+    <div className={className}>
+      {blockMode && hasMeta && (
+        <div
+          className={
+            profile.locationDisplay === "pill"
+              ? "inline-flex max-w-full items-center rounded-full border border-line bg-ink/5 px-3 py-1.5 text-ink/75"
+              : "flex flex-wrap items-center text-ink/70"
+          }
+          style={{ fontSize: `${(13 * scale).toFixed(1)}px` }}
+        >
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {prefix && <span className="text-faint">{prefix}</span>}
+            {placeNode}
+            {hasPlace && hasTime && (
+              <span aria-hidden="true" className="text-faint/60">
+                ·
+              </span>
+            )}
+            {timeNode}
+          </span>
+        </div>
       )}
-      <span className="inline-flex items-center gap-1.5">
-        <Link2 className="size-3.5" strokeWidth={1.8} />
-        {profile.links.length} {t("links")}
-      </span>
-      {profile.showLocation && place && (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
-          <span className="truncate">{place}</span>
-        </span>
+
+      {profile.showStats && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 text-[11px] text-faint ${
+            blockMode && hasMeta ? "mt-2.5" : ""
+          }`}
+        >
+          {profile.showViews && (
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="size-3.5" strokeWidth={1.8} />
+              {formatViews(profile.views)} {t("views")}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <Link2 className="size-3.5" strokeWidth={1.8} />
+            {profile.links.length} {t("links")}
+          </span>
+          {!blockMode && placeNode}
+          {!blockMode && timeNode}
+          <AddressLine profile={profile} />
+        </div>
       )}
-      {profile.showTime && (
-        <span className="inline-flex items-center gap-1.5">
-          <Clock3 className="size-3.5" strokeWidth={1.8} />
-          <LocalTime timezone={profile.timezone} />
-        </span>
-      )}
-      <AddressLine profile={profile} />
     </div>
   );
 }

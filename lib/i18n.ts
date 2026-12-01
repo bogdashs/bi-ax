@@ -959,6 +959,15 @@ const RU: Record<string, string> = {
   "use mine": "взять мой",
   "an empty timezone follows the visitor's clock. timezones look like Europe/Moscow.":
     "пустой часовой пояс — время посетителя. формат: Europe/Moscow.",
+  "where it sits": "где это стоит",
+  "own line": "своя строка",
+  "chip": "плашка",
+  "own line and chip move the place and clock out of the counters into a block above them.":
+    "своя строка и плашка выносят место и часы из счётчиков в отдельный блок над ними.",
+  "pin icon": "иконка пина",
+  "turn off for plain words": "выключи, чтобы остались просто слова",
+  "emoji instead of the pin": "эмодзи вместо пина",
+  "based in": "сейчас в",
 
   // — avatar rings —
   "solid line with a glow": "плотная линия со свечением",

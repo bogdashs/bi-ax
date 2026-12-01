@@ -1730,7 +1730,7 @@ export function Editor({
         </div>
       </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_480px] 2xl:grid-cols-[minmax(0,1fr)_560px]">
         <div className="min-w-0">
           <div className="glass rounded-[28px] p-4 sm:p-5">
             {/* Phone: collapsed by default. One compact trigger shows where you
@@ -2671,6 +2671,87 @@ export function Editor({
                         "an empty timezone follows the visitor's clock. timezones look like Europe/Moscow.",
                       )}
                     </p>
+
+                    <div className="mt-4 border-t border-line pt-3">
+                      <p className="text-[12.5px] text-muted">
+                        {t("where it sits")}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            ["stats", "stats row"],
+                            ["block", "own line"],
+                            ["pill", "chip"],
+                          ] as const
+                        ).map(([id, label]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => patch("locationDisplay", id)}
+                            className={`rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${
+                              profile.locationDisplay === id
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:text-ink"
+                            }`}
+                          >
+                            {t(label)}
+                          </button>
+                        ))}
+                      </div>
+                      {profile.locationDisplay !== "stats" && (
+                        <p className="mt-2 text-[11.5px] text-faint">
+                          {t(
+                            "own line and chip move the place and clock out of the counters into a block above them.",
+                          )}
+                        </p>
+                      )}
+
+                      <div className="mt-3">
+                        <Switch
+                          label="pin icon"
+                          hint="turn off for plain words"
+                          checked={profile.locationIcon}
+                          onChange={(value) => patch("locationIcon", value)}
+                        />
+                      </div>
+
+                      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                        <Field label="emoji instead of the pin">
+                          <input
+                            className={inputClass}
+                            placeholder="📍"
+                            maxLength={8}
+                            value={profile.locationEmoji}
+                            onChange={(event) =>
+                              patch("locationEmoji", event.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field label="prefix">
+                          <input
+                            className={inputClass}
+                            placeholder={t("based in")}
+                            maxLength={24}
+                            value={profile.locationPrefix}
+                            onChange={(event) =>
+                              patch("locationPrefix", event.target.value)
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="mt-3">
+                        <Range
+                          label="size"
+                          value={profile.locationScale}
+                          min={90}
+                          max={150}
+                          step={5}
+                          suffix="%"
+                          onChange={(value) => patch("locationScale", value)}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
