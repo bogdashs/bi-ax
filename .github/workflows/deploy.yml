@@ -55,30 +55,35 @@ jobs:
           rsync -a .next/static/ deploy/.next/static/
           rsync -a public/ deploy/public/
 
-      - name: Install deploy key
+      # One TCP connection for the whole deploy. Some networks drop or
+      # rate-limit a second connection from the same source (GitHub runners
+      # leave through a shared NAT), so the host key is learned on this same
+      # connection with accept-new instead of a separate ssh-keyscan, and both
+      # rsync and the restart ride one ControlMaster socket.
+      - name: Upload, restart and health-check
         env:
           VDS_HOST: ${{ secrets.VDS_HOST }}
+          VDS_USER: ${{ secrets.VDS_USER }}
           VDS_SSH_KEY: ${{ secrets.VDS_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$VDS_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$VDS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: Upload
-        env:
-          VDS_HOST: ${{ secrets.VDS_HOST }}
-          VDS_USER: ${{ secrets.VDS_USER }}
-        run: |
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
+          SOCKET="$HOME/.ssh/biax-deploy.sock"
+          SSH_OPTS=(
+            -i ~/.ssh/deploy_key
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=accept-new
+            -o ServerAliveInterval=15
+          )
+
+          ssh -M -S "$SOCKET" -fN "${SSH_OPTS[@]}" "$VDS_USER@$VDS_HOST"
+
+          rsync -az --delete -e "ssh -S $SOCKET" \
             deploy/ "$VDS_USER@$VDS_HOST:/home/opencode/bi-ax/app/"
 
-      - name: Restart and health-check
-        env:
-          VDS_HOST: ${{ secrets.VDS_HOST }}
-          VDS_USER: ${{ secrets.VDS_USER }}
-        run: |
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
-            "$VDS_USER@$VDS_HOST" \
+          ssh -S "$SOCKET" "$VDS_USER@$VDS_HOST" \
             "sudo -n systemctl restart biax && sleep 3 && systemctl is-active biax && curl -fsS --max-time 15 http://127.0.0.1:3000/ >/dev/null"
+
+          ssh -S "$SOCKET" -O exit "$VDS_USER@$VDS_HOST" || true
