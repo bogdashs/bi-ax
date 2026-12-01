@@ -34,6 +34,16 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
   over ~32 KB otherwise hang). Don't remove it unless large responses work
   without it; it is unrelated to app behavior.
 
+## Deploy
+
+`.github/workflows/deploy.yml` builds the standalone bundle and ships it to the
+VDS over **one** SSH connection (`ControlMaster` + `StrictHostKeyChecking=
+accept-new`, no separate `ssh-keyscan`). GitHub runners leave through a shared
+NAT and the box drops a second connection from the same source within seconds,
+so the upload and the restart ride the same socket — don't split them back into
+separate steps. The workflow runs `pnpm typecheck` and `pnpm build` before it
+touches the server; a failure there means nothing is deployed.
+
 ## Data model (easy to get wrong)
 
 - Accounts live in Postgres (`lib/db/schema.ts`): `users`, `profiles`,
