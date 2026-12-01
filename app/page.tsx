@@ -145,7 +145,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="relative flex min-h-[480px] items-center justify-center">
+          <div className="relative flex min-h-0 items-center justify-center sm:min-h-[480px]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid place-items-center"

@@ -41,8 +41,11 @@ VDS over **one** SSH connection (`ControlMaster` + `StrictHostKeyChecking=
 accept-new`, no separate `ssh-keyscan`). GitHub runners leave through a shared
 NAT and the box drops a second connection from the same source within seconds,
 so the upload and the restart ride the same socket — don't split them back into
-separate steps. The workflow runs `pnpm typecheck` and `pnpm build` before it
-touches the server; a failure there means nothing is deployed.
+separate steps. Some runners' egress ranges cannot open 22 at all, so a cheap
+probe fails the job before the build instead of after it; the fix there is to
+rerun the job until a runner with a working path picks it up. The workflow runs
+`pnpm typecheck` and `pnpm build` before it touches the server; a failure there
+means nothing is deployed.
 
 ## Data model (easy to get wrong)
 

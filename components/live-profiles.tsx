@@ -228,37 +228,37 @@ function ProfileTile({
         </span>
       )}
 
+      {/* The counter sits in the corner so the bottom row belongs to the name:
+          a two-column wall on a phone is too narrow for both. */}
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-line bg-black/45 px-2 py-0.5 text-[11px] tabular-nums text-ink/80 backdrop-blur-md">
+        <Eye aria-hidden="true" className="size-3" strokeWidth={2} />
+        {formatViews(profile.views)}
+        <span className="sr-only"> {t("views")}</span>
+      </span>
+
       {profile.bio && (
         <p className="mb-2.5 line-clamp-2 max-w-[34ch] text-[12px] leading-snug text-ink/75">
           {profile.bio}
         </p>
       )}
 
-      <div className="flex items-end justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            name={profile.name}
-            hueA={hueA}
-            hueB={hueB}
-            size={34}
-            src={profile.avatar}
-            shape={profile.avatarShape}
-            className="grayscale-[45%] transition-[filter] duration-500 group-hover:grayscale-0"
-          />
-          <span className="min-w-0">
-            <span className="block truncate font-display text-[15px] font-semibold leading-tight tracking-[-0.01em]">
-              {profile.name}
-            </span>
-            <span className="block truncate font-mono text-[10.5px] text-ink/60">
-              @{profile.handle}
-            </span>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Avatar
+          name={profile.name}
+          hueA={hueA}
+          hueB={hueB}
+          size={34}
+          src={profile.avatar}
+          shape={profile.avatarShape}
+          className="grayscale-[45%] transition-[filter] duration-500 group-hover:grayscale-0"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-[15px] font-semibold leading-tight tracking-[-0.01em]">
+            {profile.name}
           </span>
-        </div>
-
-        <span className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink/75">
-          <Eye aria-hidden="true" className="size-3.5" strokeWidth={2} />
-          {formatViews(profile.views)}
-          <span className="sr-only"> {t("views")}</span>
+          <span className="block truncate font-mono text-[10.5px] text-ink/60">
+            @{profile.handle}
+          </span>
         </span>
       </div>
     </Link>
