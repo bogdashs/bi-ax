@@ -1525,15 +1525,12 @@ export function Editor({
         </div>
       )}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-3">
-          <Link
-            href="/"
-            className="font-display text-[18px] font-semibold tracking-[-0.02em]"
-          >
-            <BrandMark />
-          </Link>
-          <span className="text-[13.5px] text-faint">{t("editor")}</span>
-        </div>
+        <Link
+          href="/"
+          className="font-display text-[18px] font-semibold tracking-[-0.02em]"
+        >
+          <BrandMark />
+        </Link>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Preferences />
