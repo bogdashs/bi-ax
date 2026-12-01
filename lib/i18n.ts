@@ -343,6 +343,8 @@ const RU: Record<string, string> = {
 
   /* ── editor chrome ──────────────────────────────────────────────────── */
   "editor": "редактор",
+  "account": "аккаунт",
+  "sections": "разделы",
   "my page": "моя страница",
   "open page": "открыть страницу",
   "admin": "админка",

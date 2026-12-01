@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Moon, Settings, Sun, X } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Check,
+  Moon,
+  Settings,
+  ShoppingBag,
+  Sun,
+  X,
+} from "lucide-react";
 import { LOCALE_AUTO, LOCALE_COOKIE, type Locale } from "@/lib/i18n";
 import { useTr } from "@/components/locale-provider";
 import {
@@ -279,6 +288,29 @@ export function Preferences({ className = "" }: { className?: string }) {
               <p className="mt-3 text-[11px] leading-relaxed text-faint">
                 {t("auto follows your browser language.")}
               </p>
+
+              {/* A destination, not a setting — kept apart from the switches. */}
+              <div className="mt-4 border-t border-line pt-3">
+                <Link
+                  href="/shop"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-[14px] border border-line bg-white/3 px-3 py-2.5 text-[13px] text-ink transition-colors hover:bg-white/6"
+                >
+                  <ShoppingBag
+                    className="size-4 shrink-0 text-accent"
+                    strokeWidth={2}
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1 font-medium">
+                    {t("shop")}
+                  </span>
+                  <ArrowUpRight
+                    className="size-3.5 shrink-0 text-faint"
+                    strokeWidth={2}
+                    aria-hidden
+                  />
+                </Link>
+              </div>
             </div>
           </div>,
           document.body,

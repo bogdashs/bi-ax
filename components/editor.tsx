@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { BrandMark } from "@/components/brand-mark";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
   Image as ImageIcon,
   Link2,
   Lock,
+  Menu,
   Music,
   Palette,
   Plus,
@@ -31,6 +33,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { AccountMenu } from "@/components/account-menu";
 import { Avatar } from "@/components/avatar";
 import { BadgeIcon } from "@/components/badge-icon";
 import { ClickFxLayer } from "@/components/click-fx";
@@ -538,9 +541,18 @@ export function Editor({
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
-  // The active section panel. On a phone the tab rail is sticky, so switching
-  // sections can leave the reader halfway down the previous form.
+  // The active section panel. On a phone the section list is a slide-over, so
+  // switching sections can leave the reader halfway down the previous form.
   const panelRef = useRef<HTMLDivElement>(null);
+  // The phone section picker: collapsed by default, because an always-on rail
+  // leaves the sliders about 170px on a 320px screen.
+  const [sectionNavOpen, setSectionNavOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const sectionTriggerRef = useRef<HTMLButtonElement>(null);
+  const sectionCloseRef = useRef<HTMLButtonElement>(null);
+  // True when the sheet is closing because a section was picked: focus then
+  // belongs on the panel, not back on the trigger.
+  const pickedSection = useRef(false);
   // The profile the next save would write. Kept in sync synchronously so media
   // cleanup can never run against a value the server has not seen yet.
   const profileRef = useRef<BiaProfile>(startProfile);
@@ -551,6 +563,41 @@ export function Editor({
   // Guards against double-clicking upload: several 36 MB videos at once made
   // the editor look frozen.
   const uploadingRef = useRef(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Escape, a locked body and a focus round-trip: the same contract the
+  // settings popover and the account menu keep.
+  useEffect(() => {
+    if (!sectionNavOpen) return;
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") closeSectionNav();
+    }
+
+    // A phone turned sideways can clear md, where the trigger is gone and the
+    // pill bar is back — leave the sheet open and the page stays scroll-locked.
+    function onResize() {
+      if (window.matchMedia("(min-width: 768px)").matches) closeSectionNav();
+    }
+
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    sectionCloseRef.current?.focus();
+
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+      document.body.style.overflow = scroll;
+      if (!pickedSection.current) sectionTriggerRef.current?.focus();
+      pickedSection.current = false;
+    };
+  }, [sectionNavOpen]);
 
   useEffect(() => {
     // An account profile is owned by the server; localStorage is only the
@@ -1339,12 +1386,17 @@ export function Editor({
   }
 
   /**
-   * Section switching on a phone happens from a sticky rail while the reader
+   * Section switching on a phone happens from the slide-over while the reader
    * may be scrolled far into the previous section. Pull the panel back to its
    * own top so the next section starts in view; never touch the preview.
    */
   function selectTab(next: Tab) {
     setTab(next);
+    revealPanel();
+  }
+
+  /** Bring the panel top into view when the page is scrolled past it. */
+  function revealPanel() {
     if (typeof window === "undefined") return;
     if (!window.matchMedia("(max-width: 767px)").matches) return;
     const panel = panelRef.current;
@@ -1358,10 +1410,36 @@ export function Editor({
     });
   }
 
+  /**
+   * Picking from the phone slide-over: close it, switch the section, then hand
+   * focus to the panel so the next Tab lands inside the form, not in whatever
+   * the reader had scrolled to. `pickedSection` keeps the close cleanup from
+   * pulling focus back to the trigger.
+   */
+  function pickSection(next: Tab) {
+    pickedSection.current = true;
+    setSectionNavOpen(false);
+    selectTab(next);
+    panelRef.current?.focus({ preventScroll: true });
+  }
+
+  /** Dismissal path: no tab change, but the panel may still be out of view. */
+  function closeSectionNav() {
+    setSectionNavOpen(false);
+    revealPanel();
+  }
+
+  function tabLabel(item: (typeof TABS)[number]) {
+    // "links" is a noun here, and the dictionary entry is the landing page's
+    // count label ("ссылок"), so it gets its own word.
+    if (item.id === "links") return locale === "ru" ? "ссылки" : "links";
+    return t(item.label);
+  }
+
   function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    // One tablist serves both layouts: a vertical rail under md, horizontal
-    // pills above it. Accepting all four arrows beats guessing the axis (and
-    // flipping aria-orientation) from a media query during render.
+    // Two tablists share this handler: the horizontal pills at md and up and
+    // the phone slide-over. Accepting all four arrows beats guessing the axis
+    // (and flipping aria-orientation) from a media query during render.
     const move: Record<string, number> = {
       ArrowLeft: -1,
       ArrowRight: 1,
@@ -1378,6 +1456,16 @@ export function Editor({
 
     event.preventDefault();
     const next = TABS[index];
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    if (mobile) {
+      // Keep the sheet open on arrows so the reader can walk the list; Enter
+      // or a tap then picks and closes it. The tab switches live behind it.
+      setTab(next.id);
+      window.requestAnimationFrame(() => {
+        document.getElementById(`sheet-tab-${next.id}`)?.focus();
+      });
+      return;
+    }
     selectTab(next.id);
     window.requestAnimationFrame(() => {
       document.getElementById(`tab-${next.id}`)?.focus();
@@ -1408,6 +1496,7 @@ export function Editor({
     ...aliases.map((handle) => ({ handle, primary: false })),
   ].filter((item) => Boolean(item.handle));
   const canAddAlias = addresses.length < handleLimit;
+  const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0];
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-5 py-6">
@@ -1447,69 +1536,106 @@ export function Editor({
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Preferences />
-          <Link
-            href="/shop"
-            className="shine grad-brand inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
-          >
-            <ShoppingBag className="size-4" strokeWidth={2} />
-            {t("shop")}
-          </Link>
-          {admin && (
+          <AccountMenu
+            handle={profile.handle}
+            handleOk={handleOk}
+            admin={admin}
+            curator={curator}
+            onOpenPage={openPage}
+            className="md:hidden"
+          />
+          <div className="hidden flex-wrap items-center justify-end gap-2 md:flex">
             <Link
-              href="/admin"
-              className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              href="/shop"
+              className="shine grad-brand inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
             >
-              {t("admin")}
+              <ShoppingBag className="size-4" strokeWidth={2} />
+              {t("shop")}
             </Link>
-          )}
-          {curator && !admin && (
+            {admin && (
+              <Link
+                href="/admin"
+                className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              >
+                {t("admin")}
+              </Link>
+            )}
+            {curator && !admin && (
+              <Link
+                href="/mod"
+                className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              >
+                {t("curator")}
+              </Link>
+            )}
             <Link
-              href="/mod"
-              className="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              href="/me"
+              className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
             >
-              {t("curator")}
+              {t("my page")}
             </Link>
-          )}
-          <Link
-            href="/me"
-            className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
-          >
-            {t("my page")}
-          </Link>
-          <Link
-            href={`/${profile.handle}`}
-            onClick={openPage}
-            aria-disabled={!handleOk}
-            className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] text-ink/75 transition-colors hover:text-ink ${
-              handleOk ? "" : "pointer-events-none opacity-40"
-            }`}
-          >
-            {t("open page")}
-            <ExternalLink className="size-3.5" strokeWidth={2} />
-          </Link>
-          <Link
-            href="/delete-account"
-            className="rounded-full px-3.5 py-2 text-[13.5px] text-faint transition-colors hover:text-err"
-          >
-            {t("delete account")}
-          </Link>
-          <a
-            href="/api/logout"
-            className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
-          >
-            {t("log out")}
-          </a>
+            <Link
+              href={`/${profile.handle}`}
+              onClick={openPage}
+              aria-disabled={!handleOk}
+              className={`glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] text-ink/75 transition-colors hover:text-ink ${
+                handleOk ? "" : "pointer-events-none opacity-40"
+              }`}
+            >
+              {t("open page")}
+              <ExternalLink className="size-3.5" strokeWidth={2} />
+            </Link>
+            <Link
+              href="/delete-account"
+              className="rounded-full px-3.5 py-2 text-[13.5px] text-faint transition-colors hover:text-err"
+            >
+              {t("delete account")}
+            </Link>
+            <a
+              href="/api/logout"
+              className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
+            >
+              {t("log out")}
+            </a>
+          </div>
         </div>
       </header>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0">
-          <div className="glass rounded-[28px] p-4 sm:p-5 max-md:grid max-md:grid-cols-[72px_minmax(0,1fr)] max-md:items-start max-md:gap-2">
+          <div className="glass rounded-[28px] p-4 sm:p-5">
+            {/* Phone: collapsed by default. One compact trigger shows where you
+                are and opens the picker; the form keeps the full width, so a
+                slider still has ~248px on a 320px screen. */}
+            <button
+              ref={sectionTriggerRef}
+              type="button"
+              onClick={() => setSectionNavOpen(true)}
+              aria-expanded={sectionNavOpen}
+              aria-controls="editor-section-picker"
+              className="mb-4 flex w-full items-center gap-2 rounded-full border border-line bg-white/4 px-3.5 py-2 text-left text-[13px] text-muted transition-colors hover:bg-white/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 md:hidden"
+            >
+              <Menu className="size-4 shrink-0" strokeWidth={2} aria-hidden />
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+                {t("sections")}
+              </span>
+              <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                <activeTab.icon
+                  className="size-3.5 shrink-0 text-accent"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span className="truncate text-[13px] text-ink">
+                  {tabLabel(activeTab)}
+                </span>
+              </span>
+            </button>
+
             <div
               role="tablist"
               aria-label="Editor sections"
               onKeyDown={onTabKeyDown}
-              className="scroll-hide flex flex-wrap gap-1 rounded-[20px] bg-ink/5 p-1 md:flex-nowrap md:overflow-x-auto md:rounded-full max-md:sticky max-md:top-3 max-md:max-h-[calc(100dvh_-_1.5rem)] max-md:flex-col max-md:flex-nowrap max-md:overflow-y-auto max-md:rounded-[18px]"
+              className="scroll-hide hidden flex-wrap gap-1 rounded-[20px] bg-ink/5 p-1 md:flex md:flex-nowrap md:overflow-x-auto md:rounded-full"
             >
               {TABS.map((item) => {
                 const active = tab === item.id;
@@ -1523,35 +1649,127 @@ export function Editor({
                     aria-controls={`panel-${item.id}`}
                     tabIndex={active ? 0 : -1}
                     onClick={() => selectTab(item.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 max-md:flex max-md:flex-col max-md:items-center max-md:justify-center max-md:gap-1 max-md:rounded-[14px] max-md:px-0.5 max-md:text-[10.5px] max-md:leading-tight ${
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 ${
                       active
                         ? "bg-accent text-[#08121f] shadow-sm"
                         : "text-muted hover:bg-white/10 hover:text-ink"
                     }`}
                   >
-                    <item.icon
-                      className="size-4 shrink-0 md:hidden"
-                      strokeWidth={2}
-                      aria-hidden
-                    />
-                    <span className="md:whitespace-nowrap max-md:max-w-full max-md:break-words max-md:text-center">
-                      {item.id === "links"
-                        ? locale === "ru"
-                          ? "ссылки"
-                          : "links"
-                        : t(item.label)}
+                    <span className="md:whitespace-nowrap">
+                      {tabLabel(item)}
                     </span>
                   </button>
                 );
               })}
             </div>
 
+            {/* Phone section picker. A portal for the same reason the account
+                sheet has one: `.glass` carries backdrop-filter, which would
+                become the containing block of a fixed child. */}
+            {mounted &&
+              createPortal(
+                <div
+                  aria-hidden={!sectionNavOpen}
+                  inert={!sectionNavOpen}
+                  className={`fixed inset-0 z-[96] md:hidden ${
+                    sectionNavOpen ? "" : "pointer-events-none"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={t("close")}
+                    onClick={closeSectionNav}
+                    className={`absolute inset-0 bg-black/40 transition-opacity duration-150 ${
+                      sectionNavOpen ? "opacity-100" : "opacity-0"
+                    }`}
+                  />
+
+                  <div
+                    id="editor-section-picker"
+                    role="dialog"
+                    aria-label={t("sections")}
+                    className={`absolute inset-y-2 left-2 flex w-72 max-w-[calc(100vw_-_2rem)] flex-col overflow-y-auto overscroll-contain rounded-[24px] border border-line bg-bg-2 p-3 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.8)] transition-[opacity,translate] duration-200 ease-out ${
+                      sectionNavOpen
+                        ? "translate-x-0 opacity-100"
+                        : "-translate-x-4 opacity-0"
+                    } ${
+                      sectionNavOpen ? "will-change-[opacity,translate]" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 px-1.5 pb-2 pt-1">
+                      <p className="font-display text-[15px] font-semibold">
+                        {t("sections")}
+                      </p>
+                      <button
+                        ref={sectionCloseRef}
+                        type="button"
+                        onClick={closeSectionNav}
+                        aria-label={t("close")}
+                        className="inline-flex size-8 items-center justify-center rounded-full text-faint transition-colors hover:bg-white/6 hover:text-ink"
+                      >
+                        <X className="size-4" strokeWidth={2} />
+                      </button>
+                    </div>
+
+                    <div
+                      role="tablist"
+                      aria-label="Editor sections"
+                      aria-orientation="vertical"
+                      onKeyDown={onTabKeyDown}
+                      className="grid gap-0.5"
+                    >
+                      {TABS.map((item) => {
+                        const active = tab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            id={`sheet-tab-${item.id}`}
+                            aria-selected={active}
+                            aria-controls={`panel-${item.id}`}
+                            tabIndex={active ? 0 : -1}
+                            onClick={() => pickSection(item.id)}
+                            className={`flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-left text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 ${
+                              active
+                                ? "bg-accent/15 text-ink"
+                                : "text-muted hover:bg-white/6 hover:text-ink"
+                            }`}
+                          >
+                            <item.icon
+                              className={`size-4 shrink-0 ${
+                                active ? "text-accent" : "text-faint"
+                              }`}
+                              strokeWidth={2}
+                              aria-hidden
+                            />
+                            <span className="min-w-0 flex-1 truncate">
+                              {tabLabel(item)}
+                            </span>
+                            {active && (
+                              <Check
+                                className="size-3.5 shrink-0 text-accent"
+                                strokeWidth={2.6}
+                                aria-hidden
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>,
+                document.body,
+              )}
+
             <div
               ref={panelRef}
               role="tabpanel"
               id={`panel-${tab}`}
               aria-labelledby={`tab-${tab}`}
-              className="mt-5 min-w-0 scroll-mt-3 max-md:mt-0"
+              tabIndex={-1}
+              className="mt-5 min-w-0 scroll-mt-3 outline-none max-md:mt-0"
             >
               {tab === "basics" && (
                 <div className="space-y-3">

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
+import { AccountMenu } from "@/components/account-menu";
 import { BrandMark } from "@/components/brand-mark";
 import { Preferences } from "@/components/preferences";
+import { isAdminEmail, isCuratorUser } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import { getHandleForUser } from "@/lib/db/queries";
 import { getLocale } from "@/lib/i18n-server";
@@ -19,9 +21,15 @@ export async function SiteHeader() {
 
   const user = await getSessionUser();
   let handle: string | null = null;
+  let admin = false;
+  let curator = false;
   if (user) {
+    admin = isAdminEmail(user.email);
     try {
       handle = await getHandleForUser(user.id);
+      // Admins already have their panel link; only ask for the stored role of
+      // everyone else.
+      curator = !admin && (await isCuratorUser(user.id));
     } catch {
       /* a header must not break because of a database hiccup */
     }
@@ -53,31 +61,40 @@ export async function SiteHeader() {
           <Preferences className="mr-1" />
           {user ? (
             <>
-              <Link
-                href="/shop"
-                className="hidden items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] font-medium text-accent transition-colors duration-200 hover:bg-accent/15 sm:inline-flex"
-              >
-                <ShoppingBag className="size-3.5" strokeWidth={2} />
-                {t("shop")}
-              </Link>
-              <Link
-                href="/dashboard"
-                className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
-              >
-                {handle ? `@${handle}` : t("my page")}
-              </Link>
-              <a
-                href="/api/logout"
-                className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
-              >
-                {t("log out")}
-              </a>
-              <Link
-                href="/dashboard"
-                className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                {t("my page")}
-              </Link>
+              <AccountMenu
+                handle={handle}
+                handleOk={Boolean(handle)}
+                admin={admin}
+                curator={curator}
+                className="md:hidden"
+              />
+              <div className="hidden items-center gap-1.5 md:flex">
+                <Link
+                  href="/shop"
+                  className="hidden items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] font-medium text-accent transition-colors duration-200 hover:bg-accent/15 sm:inline-flex"
+                >
+                  <ShoppingBag className="size-3.5" strokeWidth={2} />
+                  {t("shop")}
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="hidden rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white sm:inline"
+                >
+                  {handle ? `@${handle}` : t("my page")}
+                </Link>
+                <a
+                  href="/api/logout"
+                  className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
+                >
+                  {t("log out")}
+                </a>
+                <Link
+                  href="/dashboard"
+                  className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+                >
+                  {t("my page")}
+                </Link>
+              </div>
             </>
           ) : (
             <>
