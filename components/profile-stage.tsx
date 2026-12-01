@@ -17,7 +17,13 @@ import { PlayerDock } from "@/components/player-dock";
 import { PlayerGate } from "@/components/player-gate";
 import { PlayerGateContext } from "@/components/player-gate-context";
 import { LEGAL } from "@/lib/legal";
-import type { BiaProfile, EnterEffect, PlayerCorner } from "@/lib/profile";
+import {
+  CARD_WIDTH_MAX,
+  CARD_WIDTH_MIN,
+  type BiaProfile,
+  type EnterEffect,
+  type PlayerCorner,
+} from "@/lib/profile";
 
 const ENTER_CLASS: Record<EnterEffect, string> = {
   none: "",
@@ -51,7 +57,11 @@ export function ProfileStage({
 }) {
   const t = useTr();
   const [entered, setEntered] = useState(false);
-  const cardWidth = clamp(profile.cardWidth ?? 600, 380, 860);
+  const cardWidth = clamp(
+    profile.cardWidth ?? 600,
+    CARD_WIDTH_MIN,
+    CARD_WIDTH_MAX,
+  );
   const enterDuration = clamp(profile.enterDuration ?? 700, 120, 2000);
   const enterClass = ENTER_CLASS[profile.enterEffect] ?? "";
   const needsGate = Boolean(
@@ -101,7 +111,12 @@ export function ProfileStage({
         )}
         <ClickFxLayer mode={profile.clickFx} hueA={profile.hueA} />
 
-        <div className="relative mx-auto flex min-h-dvh w-full max-w-[1100px] flex-col px-5 py-5 sm:px-8 sm:py-7">
+        <div
+          className="relative mx-auto flex min-h-dvh w-full flex-col px-5 py-5 sm:px-8 sm:py-7"
+          // The frame only grows for a card that needs the room; every page at
+          // the default width keeps the familiar 1100px column.
+          style={{ maxWidth: Math.max(1100, cardWidth + 64) }}
+        >
           <header className="flex items-center justify-between">
             <Link
               href="/"
@@ -147,8 +162,10 @@ export function ProfileStage({
             )}
           </div>
 
-          {/* Legal belongs at the page edge: it must stay reachable, but it must
-              not compete with the card. */}
+          {/* The age mark and the report route stay at the page edge. The terms
+              apply to signed-in owners (accepted at registration) and the
+              privacy policy lives on the operator's own pages, so neither has
+              to compete with somebody's card. */}
           <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-faint/70 sm:justify-between">
             <span
               className="rounded border border-line px-1.5 py-0.5 font-mono text-[9px]"
@@ -157,18 +174,6 @@ export function ProfileStage({
               {LEGAL.contentRating}
             </span>
             <nav className="flex items-center gap-3">
-              <Link
-                href="/terms"
-                className="transition-colors duration-200 hover:text-ink"
-              >
-                {t("terms")}
-              </Link>
-              <Link
-                href="/privacy"
-                className="transition-colors duration-200 hover:text-ink"
-              >
-                {t("privacy")}
-              </Link>
               <Link
                 href="/abuse"
                 className="transition-colors duration-200 hover:text-ink"

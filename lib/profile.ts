@@ -446,6 +446,15 @@ export const ICON_OPTIONS: IconName[] = [
   "donationalerts",
 ];
 
+/**
+ * One card-width scale for the editor slider and the public page. The upper
+ * bound is intentionally generous: the stage grows to fit the card, so on a
+ * wide monitor a page can fill most of the screen. Reaching past ~1600 only
+ * leaves the card thin on screens that can show it.
+ */
+export const CARD_WIDTH_MIN = 380;
+export const CARD_WIDTH_MAX = 1600;
+
 export const DEFAULT_PROFILE: BiaProfile = {
   handle: "you",
   cardHandles: ["you"],

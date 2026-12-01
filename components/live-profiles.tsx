@@ -122,8 +122,9 @@ export function LiveFeedPanel({
 }) {
   const t = (text: string) => tr(locale, text);
   // One copy has to outrun the tallest viewport (lg) or the loop would
-  // expose a gap at the seam.
-  const rows = fillRows(profiles.slice(0, 8), 8);
+  // expose a gap at the seam. Every fetched page rides the marquee, so the
+  // feed keeps rotating through the whole window instead of a handful.
+  const rows = fillRows(profiles, 8);
 
   if (rows.length === 0) {
     return (
@@ -281,6 +282,10 @@ export function LiveProfileWall({
 }) {
   const t = (text: string, vars?: Record<string, string | number>) =>
     tr(locale, text, vars);
+  // The wall is a showcase, not an archive: four newest pages keep the grid
+  // readable however many people join. The scrolling feed above still rotates
+  // through its own set, so nobody disappears from the landing entirely.
+  const wall = profiles.slice(0, 4);
 
   return (
     <section
@@ -294,10 +299,9 @@ export function LiveProfileWall({
           </h2>
           {profiles.length > 0 && (
             <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-ink/70">
-              {t(
-                "{count} on the wall — saved pages, with their real view counts.",
-                { count: profiles.length },
-              )}
+              {t("the last {count} — saved pages, with their real view counts.", {
+                count: wall.length,
+              })}
             </p>
           )}
         </div>
@@ -314,9 +318,9 @@ export function LiveProfileWall({
         </Link>
       </div>
 
-      {profiles.length > 0 ? (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {profiles.map((profile) => (
+      {wall.length > 0 ? (
+        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {wall.map((profile) => (
             <ProfileTile
               key={profile.userId}
               profile={profile}

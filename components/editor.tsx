@@ -98,6 +98,8 @@ import {
   CURSOR_TRAILS,
   DEFAULT_PROFILE,
   ENTER_EFFECTS,
+  CARD_WIDTH_MAX,
+  CARD_WIDTH_MIN,
   ICON_OPTIONS,
   LAYOUTS,
   LINK_STYLES,
@@ -3540,8 +3542,8 @@ export function Editor({
                       <Range
                         label="card width"
                         value={profile.cardWidth}
-                        min={380}
-                        max={860}
+                        min={CARD_WIDTH_MIN}
+                        max={CARD_WIDTH_MAX}
                         step={10}
                         suffix="px"
                         onChange={(value) => patch("cardWidth", value)}

@@ -32,7 +32,7 @@ export default async function HomePage() {
       console.error("[landing] stats lookup failed", error);
       return { pages: 0, links: 0, views: 0 };
     }),
-    getRecentPublicProfiles(12).catch((error) => {
+    getRecentPublicProfiles(20).catch((error) => {
       console.error("[landing] live feed lookup failed", error);
       return [] as PublicProfileTile[];
     }),

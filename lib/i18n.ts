@@ -111,8 +111,8 @@ const RU: Record<string, string> = {
   "see a live page": "посмотреть живую страницу",
   "see who's live": "посмотреть, кто тут живёт",
   "the wall": "стена",
-  "{count} on the wall — saved pages, with their real view counts.":
-    "{count} на стене — реальные страницы с настоящими счётчиками просмотров.",
+  "the last {count} — saved pages, with their real view counts.":
+    "последние {count} — реальные страницы с настоящими счётчиками просмотров.",
   "claim the next name": "занять следующее имя",
   "the wall is still quiet": "на стене пока тихо",
   "the first name is free — the feed starts with it.":
