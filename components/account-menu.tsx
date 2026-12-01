@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  ArrowUpRight,
   ExternalLink,
   LogOut,
   MoreHorizontal,
+  PenLine,
   ShieldCheck,
   ShoppingBag,
   Trash2,
-  UserRound,
   X,
 } from "lucide-react";
 import { useTr } from "@/components/locale-provider";
@@ -24,6 +25,8 @@ type AccountMenuProps = {
   curator?: boolean;
   /** The editor saves the page before it navigates to it. */
   onOpenPage?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** Off inside the editor itself, where the first row would go nowhere. */
+  showEditor?: boolean;
   className?: string;
 };
 
@@ -44,6 +47,7 @@ export function AccountMenu({
   admin = false,
   curator = false,
   onOpenPage,
+  showEditor = true,
   className = "",
 }: AccountMenuProps) {
   const t = useTr();
@@ -159,9 +163,28 @@ export function AccountMenu({
               </div>
 
               <nav className="grid gap-0.5" aria-label={t("account")}>
-                <Link href="/me" onClick={go} className={ROW}>
-                  <UserRound className={ROW_ICON} strokeWidth={2} />
-                  {t("my page")}
+                {showEditor && (
+                  <Link
+                    href="/dashboard"
+                    onClick={go}
+                    className="shine grad-brand mb-1 flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-[14px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+                  >
+                    <PenLine className="size-4 shrink-0" strokeWidth={2} />
+                    {t("editor")}
+                  </Link>
+                )}
+                {/* A destination worth noticing, but still a row, not the CTA. */}
+                <Link
+                  href="/shop"
+                  onClick={go}
+                  className="mb-1 flex items-center gap-2.5 rounded-[14px] border border-accent/25 bg-accent/[0.06] px-3 py-2.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent/12"
+                >
+                  <ShoppingBag className="size-4 shrink-0" strokeWidth={2} />
+                  {t("shop")}
+                  <ArrowUpRight
+                    className="ml-auto size-3.5 text-accent/70"
+                    strokeWidth={2}
+                  />
                 </Link>
                 <Link
                   href={`/${handle ?? ""}`}
@@ -177,10 +200,6 @@ export function AccountMenu({
                 >
                   <ExternalLink className={ROW_ICON} strokeWidth={2} />
                   {t("open page")}
-                </Link>
-                <Link href="/shop" onClick={go} className={ROW}>
-                  <ShoppingBag className={ROW_ICON} strokeWidth={2} />
-                  {t("shop")}
                 </Link>
                 {admin && (
                   <Link href="/admin" onClick={go} className={ROW}>

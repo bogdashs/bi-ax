@@ -121,7 +121,9 @@ export function LiveFeedPanel({
   locale: Locale;
 }) {
   const t = (text: string) => tr(locale, text);
-  const rows = fillRows(profiles.slice(0, 8), 7);
+  // One copy has to outrun the tallest viewport (lg) or the loop would
+  // expose a gap at the seam.
+  const rows = fillRows(profiles.slice(0, 8), 8);
 
   if (rows.length === 0) {
     return (
@@ -137,9 +139,9 @@ export function LiveFeedPanel({
   }
 
   return (
-    <div className="glass relative w-full max-w-[430px] overflow-hidden rounded-[28px]">
+    <div className="glass relative w-full max-w-[430px] overflow-hidden rounded-[28px] lg:max-w-[560px]">
       <div
-        className="feed-marquee-viewport relative h-[352px] overflow-hidden sm:h-[416px]"
+        className="feed-marquee-viewport relative h-[352px] overflow-hidden sm:h-[416px] lg:h-[480px]"
         style={{
           maskImage:
             "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",

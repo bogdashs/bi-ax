@@ -1542,6 +1542,7 @@ export function Editor({
             admin={admin}
             curator={curator}
             onOpenPage={openPage}
+            showEditor={false}
             className="md:hidden"
           />
           <div className="hidden flex-wrap items-center justify-end gap-2 md:flex">
@@ -1568,12 +1569,6 @@ export function Editor({
                 {t("curator")}
               </Link>
             )}
-            <Link
-              href="/me"
-              className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
-            >
-              {t("my page")}
-            </Link>
             <Link
               href={`/${profile.handle}`}
               onClick={openPage}
