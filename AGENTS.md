@@ -76,15 +76,23 @@ is a dev convenience only; production uses a normal `DATABASE_URL`.
 - Load saved JSON through `mergeProfile()` in `lib/profile.ts` (editor and
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
-- `profile.views` is real: the public page POSTs to `/api/views/<handle>`, the
-  server stores one `profile_views` row per salted visitor hash per day and
-  increments `profiles.views` only for new rows. The visitor is a random
-  first-party `biax_vid` cookie (`lib/visitors.ts`); IP+UA are only the
-  fallback, because a carrier NAT plus a shared Chrome UA used to collapse
-  thousands of phone readers into one daily view. Bots, link unfurlers,
-  prefetches and the owner do not increment. Seeded demos are counted the same
-  way in `demo_views`; `lib/demos.ts` stores no view numbers any more. There is
-  no local boost (`lib/views.ts` was removed).
+- `profile.views` is real: the public page POSTs to `/api/views/<handle>` only
+  after it has been visible for a moment and only with the single-use token the
+  render signed (`createViewToken()`), so a blind POST loop counts nothing. The
+  server stores one `profile_views` row per network prefix + browser class per
+  day and increments `profiles.views` only for new rows. The visitor is the /24
+  (IPv4) or /64 (IPv6) block plus a coarse platform+browser class
+  (`networkPrefix()`/`uaClass()` in `lib/visitors.ts`) — deliberately **not** a
+  cookie: anything the client can mint can be rotated, which is how incognito
+  and airplane mode used to inflate the counter. The trade is that several
+  readers behind one carrier NAT on the same platform and browser count once;
+  that is the point. `clientIp()` therefore prefers `cf-connecting-ip` /
+  `x-real-ip` / the right-most `X-Forwarded-For` hop — the left-most entry is
+  client-supplied and must never key a limit or a view. Bots (a missing UA
+  counts as a bot), link unfurlers, prefetches, paused pages and the owner do
+  not increment. Seeded demos are counted the same way in `demo_views`;
+  `lib/demos.ts` stores no view numbers any more. There is no local boost
+  (`lib/views.ts` was removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
 - UI language lives in the `biax_locale` cookie (`lib/i18n.ts`): English is the

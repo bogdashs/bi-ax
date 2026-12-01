@@ -130,8 +130,10 @@ export const profileHandles = pgTable(
 );
 
 /**
- * One row per visitor per profile per day. `visitor_key` is a salted hash of
- * IP + user agent + date — enough to dedupe refreshes without storing either.
+ * One row per network prefix + browser class per profile per day. `visitor_key`
+ * is a salted hash of the /24 (IPv4) or /64 (IPv6) prefix, a coarse
+ * platform+browser class and the date — enough to dedupe refreshes, incognito
+ * and airplane mode without storing an address or a user agent.
  */
 export const profileViews = pgTable(
   "profile_views",

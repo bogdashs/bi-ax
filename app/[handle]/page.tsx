@@ -11,6 +11,7 @@ import {
   type BiaProfile,
 } from "@/lib/profile";
 import { RESERVED_USERNAMES } from "@/lib/username";
+import { createViewToken } from "@/lib/visitors";
 
 type Params = Promise<{ handle: string }>;
 
@@ -38,6 +39,7 @@ export async function generateMetadata({
 export default async function HandlePage({ params }: { params: Params }) {
   const { handle } = await params;
   const clean = decodeHandle(handle).toLowerCase();
+  const viewToken = createViewToken(clean);
 
   // Demo names are owned by the platform and always win.
   const demo = getDemo(clean);
@@ -51,6 +53,7 @@ export default async function HandlePage({ params }: { params: Params }) {
     return (
       <PublicProfile
         handle={clean}
+        viewToken={viewToken}
         profile={{ ...toBiaProfile(demo), views }}
       />
     );
@@ -106,6 +109,7 @@ export default async function HandlePage({ params }: { params: Params }) {
   return (
     <PublicProfile
       handle={clean}
+      viewToken={viewToken}
       profile={profile}
       reportable={Boolean(profile)}
     />

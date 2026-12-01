@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { clientKey, rateLimit } from "@/lib/auth/rate-limit";
+import { clientIp, clientKey, rateLimit } from "@/lib/auth/rate-limit";
 import { getSessionUser } from "@/lib/auth/session";
 import {
   getDemoViewCount,
@@ -13,11 +12,10 @@ import { getDemo } from "@/lib/demos";
 import { pauseActive } from "@/lib/moderation";
 import { normalizeUsername } from "@/lib/username";
 import {
-  VISITOR_COOKIE,
-  VISITOR_COOKIE_MAX_AGE,
+  consumeViewToken,
   isBot,
   isPrefetch,
-  readVisitorId,
+  networkPrefix,
   visitorKeyFor,
 } from "@/lib/visitors";
 
@@ -25,12 +23,20 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ handle: string }>;
 
+/** One warning per process; a misconfigured proxy is not a per-request event. */
+let warnedNoAddress = false;
+
 /**
- * Real view counter. One row per visitor per page per day. The visitor is a
- * random first-party cookie (hashed with the day and a salt before it touches
- * the database); IP + user agent are only the fallback. The owner of a profile
- * does not increment it, bots and prefetches never do, and paused pages don't
- * either. The same endpoint also counts the seeded demo pages.
+ * Real view counter. One row per network prefix + browser class per page per
+ * day, so clearing cookies, opening incognito or flipping airplane mode does
+ * not mint a view: none of those change the address block the request comes
+ * from. The reader is identified by the /24 (IPv4) or /64 (IPv6) prefix plus a
+ * coarse platform+browser class, hashed with a salt before it touches the
+ * database; the exact address and the user agent are never stored.
+ *
+ * The count is also gated on a single-use token minted by the server render, so
+ * a blind POST loop does not work. Bots, link unfurlers, prefetches, paused
+ * pages and the owner never increment.
  */
 export async function POST(request: Request, { params }: { params: Params }) {
   const { handle: raw } = await params;
@@ -48,38 +54,53 @@ export async function POST(request: Request, { params }: { params: Params }) {
   }
 
   const userAgent = request.headers.get("user-agent");
-  const storedVisitor = readVisitorId(request.headers.get("cookie"));
-  const visitorId = storedVisitor ?? randomUUID();
-  const shouldSetCookie = !storedVisitor;
+  const prefix = networkPrefix(clientIp(request.headers));
 
-  /** Every branch goes through here so the visitor id lands even on a 404. */
-  function reply(
-    body: { views: number; error?: string },
-    init?: { status?: number; headers?: Record<string, string> },
-  ) {
-    const response = NextResponse.json(body, init);
-    if (shouldSetCookie) {
-      response.cookies.set(VISITOR_COOKIE, visitorId, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: VISITOR_COOKIE_MAX_AGE,
-      });
-    }
-    return response;
+  // A proxy that forwards no address header would collapse every visitor into
+  // one daily view. That is a deployment bug, not traffic.
+  const noAddress =
+    prefix === "local" && process.env.NODE_ENV === "production";
+  if (noAddress && !warnedNoAddress) {
+    warnedNoAddress = true;
+    console.warn(
+      "[views] no client address in the request headers; every visitor shares one view key. Check the proxy's X-Real-IP / X-Forwarded-For.",
+    );
   }
 
-  // A carrier NAT puts thousands of readers behind one IP, so the tight limit
-  // belongs to the visitor id; the IP cap only stops an obvious flood.
-  const perVisitor = rateLimit(`views:${visitorId}`, 60, 60_000);
-  const perIp = rateLimit(clientKey(request.headers, "views-ip"), 600, 60_000);
-  const limit = !perVisitor.ok ? perVisitor : !perIp.ok ? perIp : null;
-  if (limit) {
-    return reply(
-      { views: 0, error: "too many requests" },
-      { status: 429, headers: { "retry-after": String(limit.retryIn) } },
+  // Link unfurlers fetch the page without a reader, and router prefetches are
+  // not a visit. Report the current total but never add a row.
+  const countsNothing = isBot(userAgent) || isPrefetch(request);
+
+  // Only a page that was actually rendered can be counted. A missing or used
+  // token leaves the number alone and looks like a normal response, so a
+  // script cannot tell a rejected count from an accepted one.
+  const token = new URL(request.url).searchParams.get("t");
+  const countable = !countsNothing && consumeViewToken(handle, token);
+
+  // Rate limits are checked only for requests that would actually count, so a
+  // bot cannot spend a network's quota and lock real readers out. A carrier NAT
+  // puts many readers behind one address, so the per-network cap is the
+  // meaningful one; the IP cap only stops an obvious flood.
+  if (countable) {
+    const perNetwork = rateLimit(`views-net:${prefix}`, 60, 60_000);
+    const perIp = rateLimit(
+      clientKey(request.headers, "views-ip"),
+      600,
+      60_000,
     );
+    const limit = !perNetwork.ok ? perNetwork : !perIp.ok ? perIp : null;
+    if (limit) {
+      return NextResponse.json(
+        { views: 0, error: "too many requests" },
+        {
+          status: 429,
+          headers: {
+            "retry-after": String(limit.retryIn),
+            "cache-control": "no-store",
+          },
+        },
+      );
+    }
   }
 
   const day = new Date().toISOString().slice(0, 10);
@@ -88,29 +109,22 @@ export async function POST(request: Request, { params }: { params: Params }) {
     process.env.SMARTCAPTCHA_SERVER_KEY ??
     "biax-view-v1";
 
-  // Link unfurlers fetch the page without a reader, and router prefetches are
-  // not a visit. Report the current total but never add a row.
-  const countsNothing = isBot(userAgent) || isPrefetch(request);
-  // Use the fresh id right away: the same key then comes back with the cookie
-  // on the next visit and the daily index dedupes it.
-  const visitorKey = visitorKeyFor({
-    day,
-    request,
-    visitorId,
-    salt,
-  });
+  const visitorKey = visitorKeyFor({ day, request, salt });
 
   // Seeded demo pages have no profile row; count them in demo_views.
   const demo = getDemo(handle);
   if (demo) {
     try {
-      const views = countsNothing
-        ? await getDemoViewCount(demo.slug)
-        : await recordDemoView({ slug: demo.slug, visitorKey, day });
-      return reply({ views }, { headers: { "cache-control": "no-store" } });
+      const views = countable
+        ? await recordDemoView({ slug: demo.slug, visitorKey, day })
+        : await getDemoViewCount(demo.slug);
+      return NextResponse.json(
+        { views },
+        { headers: { "cache-control": "no-store" } },
+      );
     } catch (error) {
       console.error("[views] could not record a demo view", error);
-      return reply({ views: 0 }, { status: 503 });
+      return NextResponse.json({ views: 0 }, { status: 503 });
     }
   }
 
@@ -119,20 +133,23 @@ export async function POST(request: Request, { params }: { params: Params }) {
     owner = await getProfileOwner(handle);
   } catch (error) {
     console.error("[views] lookup failed", error);
-    return reply({ views: 0 }, { status: 503 });
+    return NextResponse.json({ views: 0 }, { status: 503 });
   }
 
   if (!owner || owner.bannedAt || pauseActive(owner)) {
-    return reply({ views: 0 }, { status: 404 });
+    return NextResponse.json({ views: 0 }, { status: 404 });
   }
 
   const session = await getSessionUser();
   const isOwner = session?.id === owner.userId;
-  if (isOwner || countsNothing) {
+  if (isOwner || !countable) {
     try {
-      return reply({ views: await getProfileViewCount(owner.userId) });
+      return NextResponse.json(
+        { views: await getProfileViewCount(owner.userId) },
+        { headers: { "cache-control": "no-store" } },
+      );
     } catch {
-      return reply({ views: 0 });
+      return NextResponse.json({ views: 0 });
     }
   }
 
@@ -142,14 +159,17 @@ export async function POST(request: Request, { params }: { params: Params }) {
       visitorKey,
       day,
     });
-    return reply({ views }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json(
+      { views },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (error) {
     console.error("[views] could not record a view", error);
     try {
       const views = await getProfileViewCount(owner.userId);
-      return reply({ views });
+      return NextResponse.json({ views });
     } catch {
-      return reply({ views: 0 }, { status: 503 });
+      return NextResponse.json({ views: 0 }, { status: 503 });
     }
   }
 }

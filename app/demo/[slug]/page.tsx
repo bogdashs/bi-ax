@@ -4,6 +4,7 @@ import { PublicProfile } from "@/components/public-profile";
 import { getDemoViewCount } from "@/lib/db/queries";
 import { DEMOS, getDemo } from "@/lib/demos";
 import { toBiaProfile } from "@/lib/profile";
+import { createViewToken } from "@/lib/visitors";
 
 type Params = Promise<{ slug: string }>;
 
@@ -42,6 +43,7 @@ export default async function DemoPage({ params }: { params: Params }) {
   return (
     <PublicProfile
       handle={demo.slug}
+      viewToken={createViewToken(demo.slug)}
       profile={{ ...toBiaProfile(demo), views }}
     />
   );

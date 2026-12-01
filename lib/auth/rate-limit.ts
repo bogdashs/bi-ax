@@ -36,14 +36,33 @@ export function rateLimit(
   return { ok: true };
 }
 
+/**
+ * Best-effort client address.
+ *
+ * The left-most `X-Forwarded-For` entry is whatever the client chose to send,
+ * so trusting it lets a script pick its own address — enough to escape every
+ * per-address limit and to mint "unique" readers. Prefer the headers only a
+ * proxy can set, then the right-most hop (added by the nearest proxy), and keep
+ * the left-most entry as a last resort.
+ */
 export function clientIp(headers: Headers): string {
+  const cloudflare = headers.get("cf-connecting-ip");
+  if (cloudflare?.trim()) return cloudflare.trim();
+
+  const real = headers.get("x-real-ip");
+  if (real?.trim()) return real.trim();
+
   const forwarded = headers.get("x-forwarded-for");
-  return (
-    forwarded?.split(",")[0]?.trim() || headers.get("x-real-ip") || ""
-  );
+  if (!forwarded) return "";
+
+  const hops = forwarded
+    .split(",")
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+  return hops.length ? hops[hops.length - 1] : "";
 }
 
-/** Best-effort client address; behind a proxy this is the left-most entry. */
+/** Best-effort client address key for the in-memory limiter. */
 export function clientKey(headers: Headers, scope: string): string {
   return `${scope}:${clientIp(headers) || "local"}`;
 }
