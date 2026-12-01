@@ -27,6 +27,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Some GitHub runners' egress ranges cannot reach the box on 22 at all —
+      # the connection just times out. Fail in seconds instead of building a
+      # bundle nobody can upload; a rerun lands on a different runner.
+      - name: Reach the box
+        env:
+          VDS_HOST: ${{ secrets.VDS_HOST }}
+        run: |
+          reachable=0
+          for attempt in 1 2 3; do
+            if timeout 12 bash -c "exec 3<>/dev/tcp/$VDS_HOST/22"; then
+              reachable=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$reachable" != "1" ]; then
+            echo "::error::this runner cannot reach $VDS_HOST:22 — rerun the job"
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
         with:
           version: 12.15.0
