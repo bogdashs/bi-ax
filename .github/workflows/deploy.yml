@@ -76,9 +76,21 @@ jobs:
             -o IdentitiesOnly=yes
             -o StrictHostKeyChecking=accept-new
             -o ServerAliveInterval=15
+            -o ConnectTimeout=20
           )
 
-          ssh -M -S "$SOCKET" -fN "${SSH_OPTS[@]}" "$VDS_USER@$VDS_HOST"
+          # The path to the box drops connections now and then (some runners'
+          # egress ranges are refused outright), so open the master with a few
+          # attempts before giving up on the run.
+          for attempt in 1 2 3 4 5; do
+            if ssh -M -S "$SOCKET" -fN "${SSH_OPTS[@]}" "$VDS_USER@$VDS_HOST"; then
+              break
+            fi
+            echo "ssh attempt $attempt failed, retrying in 15s"
+            sleep 15
+          done
+
+          ssh -S "$SOCKET" -O check "$VDS_USER@$VDS_HOST"
 
           rsync -az --delete -e "ssh -S $SOCKET" \
             deploy/ "$VDS_USER@$VDS_HOST:/home/opencode/bi-ax/app/"
