@@ -211,6 +211,12 @@ the route. Seeded demo handles are reserved there too.
 
 ## Styling & UI
 
+- Do not add all-caps word labels. Tier tags, status chips and similar micro
+  labels read as `common`, not `COMMON`; `uppercase` + wide tracking on a word
+  looks like a placeholder and the owner has explicitly rejected it. Uppercase
+  is fine only for things that are not words, like the `16+` rating. The
+  `uppercase` mono captions inside the card layouts are the existing design —
+  don't copy that pattern into new UI or admin panels.
 - Tailwind v4 is CSS-first: tokens live in `@theme` in `app/globals.css`; there
   is no `tailwind.config.*`. Use the existing oklch tokens (`bg`, `ink`,
   `muted`, `faint`, `line`, `accent`, `cyan`, `ok`, `err`) and utilities

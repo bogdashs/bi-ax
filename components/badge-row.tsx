@@ -27,14 +27,6 @@ const TIER_GLOW: Record<BadgeTier, string> = {
   special: "hover:shadow-[0_0_18px_-6px_oklch(0.8_0.14_300/0.65)]",
 };
 
-const TIER_TEXT: Record<BadgeTier, string> = {
-  common: "common",
-  rare: "rare",
-  epic: "epic",
-  legendary: "legendary",
-  special: "special",
-};
-
 type Tip = {
   badge: BadgeDef;
   x: number;
@@ -166,11 +158,6 @@ export function BadgeRow({
                 />
                 <span className="text-[12px] font-semibold text-ink">
                   {tip.badge.label}
-                </span>
-                <span
-                  className={`ml-auto rounded-full border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] ${TIER_CLASS[tip.badge.tier]}`}
-                >
-                  {t(TIER_TEXT[tip.badge.tier])}
                 </span>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-ink/70">
