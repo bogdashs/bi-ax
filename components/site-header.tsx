@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { PenLine, ShoppingBag } from "lucide-react";
 import { AccountMenu } from "@/components/account-menu";
 import { BrandMark } from "@/components/brand-mark";
 import { Preferences } from "@/components/preferences";
@@ -61,6 +61,15 @@ export async function SiteHeader() {
           <Preferences className="mr-1" />
           {user ? (
             <>
+              {/* The sheet hides the editor behind three dots, and people do
+                  not look there: the way in stays visible on a phone. */}
+              <Link
+                href="/dashboard"
+                className="shine grad-brand inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 md:hidden"
+              >
+                <PenLine className="size-3.5" strokeWidth={2} />
+                {t("editor")}
+              </Link>
               <AccountMenu
                 handle={handle}
                 handleOk={Boolean(handle)}
