@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Award,
   Check,
+  ChevronDown,
   CircleDashed,
   Copy,
   ExternalLink,
@@ -1608,22 +1609,31 @@ export function Editor({
               onClick={() => setSectionNavOpen(true)}
               aria-expanded={sectionNavOpen}
               aria-controls="editor-section-picker"
-              className="mb-4 flex w-full items-center gap-2 rounded-full border border-line bg-white/4 px-3.5 py-2 text-left text-[13px] text-muted transition-colors hover:bg-white/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 md:hidden"
+              className="sticky top-2 z-10 mb-4 flex w-full items-center gap-2.5 rounded-[16px] border border-accent/35 bg-bg-2/95 px-3 py-2.5 text-left shadow-[0_10px_24px_-18px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors hover:border-accent/60 hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan/80 md:hidden"
             >
-              <Menu className="size-4 shrink-0" strokeWidth={2} aria-hidden />
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
-                {t("sections")}
+              <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-accent/15 text-accent">
+                <Menu className="size-4" strokeWidth={2} aria-hidden />
               </span>
-              <span className="ml-auto flex min-w-0 items-center gap-1.5">
-                <activeTab.icon
-                  className="size-3.5 shrink-0 text-accent"
-                  strokeWidth={2}
-                  aria-hidden
-                />
-                <span className="truncate text-[13px] text-ink">
-                  {tabLabel(activeTab)}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] leading-none text-faint">
+                  {t("sections")}
+                </span>
+                <span className="mt-1 flex items-center gap-1.5">
+                  <activeTab.icon
+                    className="size-3.5 shrink-0 text-accent"
+                    strokeWidth={2}
+                    aria-hidden
+                  />
+                  <span className="truncate text-[14px] font-semibold text-ink">
+                    {tabLabel(activeTab)}
+                  </span>
                 </span>
               </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-faint"
+                strokeWidth={2}
+                aria-hidden
+              />
             </button>
 
             <div
