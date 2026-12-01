@@ -82,6 +82,8 @@ export function Avatar({
         <img
           src={url}
           alt=""
+          loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
           className="absolute inset-0 h-full w-full object-cover"
           style={{

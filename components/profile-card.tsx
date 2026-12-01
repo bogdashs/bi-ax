@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Eye, Link2 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -483,7 +483,7 @@ function Links({
   );
 }
 
-export function ProfileCard({
+export const ProfileCard = memo(function ProfileCard({
   profile,
   className = "",
 }: {
@@ -1431,4 +1431,4 @@ export function ProfileCard({
       </div>
     </div>
   );
-}
+});

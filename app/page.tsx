@@ -87,88 +87,90 @@ export default async function HomePage() {
 
       <main>
         {/* HERO */}
-        <section className="relative mx-auto grid w-[min(1180px,calc(100%-2rem))] items-center gap-16 pb-10 pt-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:pt-16">
-          <div>
-            <Link
-              href="#playground"
-              className="group inline-flex items-center gap-2 rounded-full border border-line bg-white/4 py-1 pl-1 pr-3 text-[12px] text-ink/75 backdrop-blur-md transition-colors duration-200 hover:border-line-strong hover:text-ink"
-            >
-              <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
-                {t("new")}
-              </span>
-              {t("14 layouts + audio-reactive cards")}
-              <ArrowUpRight
-                className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                strokeWidth={2}
-              />
-            </Link>
-
-            <h1 className="mt-6 font-display text-[clamp(3.1rem,7.2vw,5.6rem)] font-semibold leading-[0.85] tracking-[-0.045em]">
-              {t("one link.")}
-              <br />
-              <span className="grad-text">{t("all of you.")}</span>
-            </h1>
-
-            <p className="mt-6 max-w-[36ch] text-[16px] leading-relaxed text-ink/75">
-              {t(
-                "video, music, socials and a pile of effects on a single page. pick a name — everything after that is switches.",
-              )}
-            </p>
-
-            <div className="mt-8">
-              <UsernameField />
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-faint">
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-accent/80" strokeWidth={2} />
-                {t("no signup wall")}
-              </span>
-              <span className="h-3 w-px bg-line" />
+        <Reveal>
+          <section className="relative mx-auto grid w-[min(1180px,calc(100%-2rem))] items-center gap-16 pb-10 pt-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:pt-16">
+            <div>
               <Link
-                href="#live"
-                className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
+                href="#playground"
+                className="group inline-flex items-center gap-2 rounded-full border border-line bg-white/4 py-1 pl-1 pr-3 text-[12px] text-ink/75 backdrop-blur-md transition-colors duration-200 hover:border-line-strong hover:text-ink"
               >
-                {t("see who's live")}
-                <ArrowUpRight className="size-3" strokeWidth={2} />
+                <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
+                  {t("new")}
+                </span>
+                {t("14 layouts + audio-reactive cards")}
+                <ArrowUpRight
+                  className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  strokeWidth={2}
+                />
               </Link>
-            </div>
 
-            <div className="mt-7 flex items-center gap-2.5">
-              <span aria-hidden="true" className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/60" />
-                <span className="relative inline-flex size-2 rounded-full bg-ok" />
-              </span>
-              <p className="text-[13px] text-muted">
-                <CountUp to={stats.pages} /> {t("pages already made")}
+              <h1 className="mt-6 font-display text-[clamp(3.1rem,7.2vw,5.6rem)] font-semibold leading-[0.85] tracking-[-0.045em]">
+                {t("one link.")}
+                <br />
+                <span className="grad-text">{t("all of you.")}</span>
+              </h1>
+
+              <p className="mt-6 max-w-[36ch] text-[16px] leading-relaxed text-ink/75">
+                {t(
+                  "video, music, socials and a pile of effects on a single page. pick a name — everything after that is switches.",
+                )}
               </p>
-            </div>
-          </div>
 
-          <div className="relative flex min-h-0 items-center justify-center sm:min-h-[480px]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 grid place-items-center"
-            >
-              <div className="size-[min(640px,100%)] rounded-full border border-line" />
+              <div className="mt-8">
+                <UsernameField />
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-faint">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="size-3.5 text-accent/80" strokeWidth={2} />
+                  {t("no signup wall")}
+                </span>
+                <span className="h-3 w-px bg-line" />
+                <Link
+                  href="#live"
+                  className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
+                >
+                  {t("see who's live")}
+                  <ArrowUpRight className="size-3" strokeWidth={2} />
+                </Link>
+              </div>
+
+              <div className="mt-7 flex items-center gap-2.5">
+                <span aria-hidden="true" className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-ok" />
+                </span>
+                <p className="text-[13px] text-muted">
+                  <CountUp to={stats.pages} /> {t("pages already made")}
+                </p>
+              </div>
             </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 grid place-items-center"
-            >
+
+            <div className="relative flex min-h-0 items-center justify-center sm:min-h-[480px]">
               <div
-                className="size-[min(500px,78%)] rounded-full border border-dashed border-line"
-                style={{ animation: "spin-slow 80s linear infinite" }}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid place-items-center"
+              >
+                <div className="size-[min(640px,100%)] rounded-full border border-line" />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid place-items-center"
+              >
+                <div
+                  className="size-[min(500px,78%)] rounded-full border border-dashed border-line"
+                  style={{ animation: "spin-slow 80s linear infinite" }}
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute size-[360px] rounded-full bg-accent/20 blur-[120px]"
               />
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute size-[360px] rounded-full bg-accent/20 blur-[120px]"
-            />
 
-            <LiveFeedPanel profiles={profiles} locale={locale} />
-          </div>
-        </section>
+              <LiveFeedPanel profiles={profiles} locale={locale} />
+            </div>
+          </section>
+        </Reveal>
 
         {/* LIVE WALL */}
         <Reveal delay={60}>

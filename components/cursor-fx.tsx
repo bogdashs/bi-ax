@@ -132,27 +132,41 @@ export function CursorFx({
           (node) => node && (node.style.opacity = String(alpha)),
         );
       }
+
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onOver = (event: Event) => {
       targetScale = isInteractive((event as PointerEvent).target) ? 0.55 : 1;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onDown = () => {
       targetScale = 0.32;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onUp = (event: Event) => {
       targetScale = isInteractive((event as PointerEvent).target) ? 0.55 : 1;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const tick = () => {
+      raf = 0;
       pointerScale += (targetScale - pointerScale) * 0.18;
+
+      let settled = Math.abs(targetScale - pointerScale) < 0.002;
 
       positions.forEach((position, index) => {
         const lerp = layers[index].lerp;
         position.x += (targetX - position.x) * lerp;
         position.y += (targetY - position.y) * lerp;
+        if (
+          Math.abs(targetX - position.x) > 0.1 ||
+          Math.abs(targetY - position.y) > 0.1
+        ) {
+          settled = false;
+        }
         const node = nodes[index];
         if (node) {
           const grow = reactive
@@ -165,7 +179,11 @@ export function CursorFx({
         }
       });
 
-      raf = requestAnimationFrame(tick);
+      // Once the glow has caught up with the cursor there is nothing left to
+      // draw until the next pointer event; a permanently scheduled frame is
+      // pure heat on a phone. `--bx-level` still updates the reactive scale
+      // through CSS while the loop sleeps.
+      if (!settled) raf = requestAnimationFrame(tick);
     };
 
     host.addEventListener("pointermove", onMove, { passive: true });

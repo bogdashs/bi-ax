@@ -95,6 +95,9 @@ export function attachAudioLevel(audio: HTMLAudioElement): () => void {
 
     const resume = () => {
       void context?.resume().catch(() => {});
+      // A paused element produces no sound, so the analyser is pure waste.
+      // Start the loop again the moment playback resumes.
+      if (!frame) frame = requestAnimationFrame(tick);
     };
     audio.addEventListener("play", resume);
 
@@ -102,6 +105,24 @@ export function attachAudioLevel(audio: HTMLAudioElement): () => void {
       const node = analyser;
       const buffer = samples;
       if (!node || !buffer) return;
+
+      if (audio.paused) {
+        /*
+         * Keep the exact decay the old always-on loop produced for a paused
+         * element (silence → target 0, the slow branch of the smoothing) and
+         * stop once it has settled. Same pixels, no per-frame FFT.
+         */
+        if (level <= 0.002) {
+          level = 0;
+          writeLevel(0);
+          frame = 0;
+          return;
+        }
+        level += (0 - level) * 0.12;
+        writeLevel(level);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
 
       node.getByteTimeDomainData(buffer);
       let sum = 0;

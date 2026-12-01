@@ -14,6 +14,11 @@ export function ProfileBackground({ profile }: { profile: BiaProfile }) {
   const src = useMediaSrc(profile.background);
   const [failed, setFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  // The editor renders this behind the live preview, which on a phone sits
+  // below the whole form. A looping upload must not decode while nobody is
+  // looking at it.
+  const onScreen = useRef(true);
 
   const dim = clamp(profile.bgDim ?? 45, 0, 90) / 100;
   const blur = clamp(profile.bgBlur ?? 0, 0, 24);
@@ -26,10 +31,36 @@ export function ProfileBackground({ profile }: { profile: BiaProfile }) {
   }, [src]);
 
   useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        onScreen.current = visible;
+
+        const video = videoRef.current;
+        if (!video) return;
+        if (visible && !profile.bgPaused) {
+          void video.play().catch(() => {
+            /* autoplay may be blocked; the frame still shows */
+          });
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: "200px 0px 200px 0px" },
+    );
+
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [profile.bgPaused, src]);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     video.playbackRate = speed;
-    if (profile.bgPaused) {
+    if (profile.bgPaused || !onScreen.current) {
       video.pause();
     } else {
       video.play().catch(() => {
@@ -41,7 +72,7 @@ export function ProfileBackground({ profile }: { profile: BiaProfile }) {
   const showMedia = Boolean(src) && !failed;
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div ref={hostRef} className="absolute inset-0 overflow-hidden">
       {showMedia ? (
         <>
           {profile.mediaType === "video" ? (

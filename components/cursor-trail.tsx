@@ -159,21 +159,27 @@ export function CursorDot({
         if (dot.current) dot.current.style.opacity = "1";
         if (ring.current) ring.current.style.opacity = "1";
       }
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onDown = () => {
       targetScale = 0.7;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     const onUp = () => {
       targetScale = 1;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     const hide = () => {
       started = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
       if (dot.current) dot.current.style.opacity = "0";
       if (ring.current) ring.current.style.opacity = "0";
     };
 
     const tick = () => {
+      raf = 0;
       scale += (targetScale - scale) * 0.2;
       ringX += (targetX - ringX) * 0.16;
       ringY += (targetY - ringY) * 0.16;
@@ -182,6 +188,16 @@ export function CursorDot({
       }
       if (ring.current) {
         ring.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+      }
+
+      // Sleep once the dot and the ring have caught up: identical pixels, no
+      // idle frame loop on a phone.
+      if (
+        Math.abs(targetScale - scale) < 0.002 &&
+        Math.abs(targetX - ringX) < 0.1 &&
+        Math.abs(targetY - ringY) < 0.1
+      ) {
+        return;
       }
       raf = requestAnimationFrame(tick);
     };

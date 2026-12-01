@@ -1,4 +1,5 @@
 import { Eye, Link2, MousePointer2, Play, Sparkles } from "lucide-react";
+import { AmbientVideo } from "@/components/ambient-video";
 import { LinkIcon } from "@/components/link-icon";
 import { tr, type Locale } from "@/lib/i18n";
 
@@ -23,16 +24,9 @@ export function LandingBento({ locale = "en" }: { locale?: Locale }) {
     <div className="mt-8 grid gap-3.5 md:grid-cols-6">
       {/* media */}
       <article className="group relative min-h-[330px] overflow-hidden rounded-[30px] border border-line bg-[#08101c] md:col-span-3 md:row-span-2">
-        <video
+        <AmbientVideo
           className="absolute inset-0 size-full object-cover opacity-55 transition-transform duration-[1400ms] ease-out group-hover:scale-105"
           src="/media/bg-night.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          tabIndex={-1}
         />
         <div
           aria-hidden="true"

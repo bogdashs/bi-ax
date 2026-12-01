@@ -384,6 +384,22 @@
     transition: transform 90ms linear;
   }
 
+  /*
+   * `<Reveal>` marks a wrapper whose section is far outside the viewport
+   * (`components/reveal.tsx`). Everything inside it is invisible, so pausing
+   * its CSS animation removes a permanent compositor/style-recalc tick on a
+   * weak phone without changing a single rendered pixel. `!important` beats
+   * the inline `animation` shorthands used by the CTA and the backdrop.
+   */
+  [data-anim-paused],
+  [data-anim-paused] *,
+  [data-anim-paused]::before,
+  [data-anim-paused]::after,
+  [data-anim-paused] *::before,
+  [data-anim-paused] *::after {
+    animation-play-state: paused !important;
+  }
+
   .scroll-hide {
     scrollbar-width: none;
   }
