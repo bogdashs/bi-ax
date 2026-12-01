@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { cache } from "react";
 import type { AvatarShape, BiaProfile } from "@/lib/profile";
 import { pauseActive, type ModerationSnapshot } from "@/lib/moderation";
 import { MAX_HANDLES } from "@/lib/username";
@@ -291,6 +292,17 @@ export async function getProfileByHandle(
     handleBonus: row.handleBonus,
   };
 }
+
+/**
+ * Request-scoped alias of `getProfileByHandle()`.
+ *
+ * A public page resolves the same handle twice in one render: once in
+ * `generateMetadata` for the link tags and once in the page body. React's
+ * `cache()` keeps that to a single query for the request, so the tags cost no
+ * extra database round-trip. Outside a render (route handlers, server actions)
+ * it simply calls through.
+ */
+export const getProfileByHandleCached = cache(getProfileByHandle);
 
 export async function getProfileForUser(
   userId: string,
