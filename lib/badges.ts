@@ -1,6 +1,7 @@
 import {
   DEFAULT_PROFILE,
   VIDEO_PRESET,
+  hasPro,
   hasTeamTag,
   type BiaProfile,
 } from "@/lib/profile";
@@ -40,6 +41,14 @@ export type BadgeDef = {
 };
 
 export const MAX_PINNED_BADGES = 4;
+/** Pro owners get two more slots; nothing is deleted when the period lapses. */
+export const PRO_PINNED_BADGES = 6;
+
+export function pinnedBadgeLimit(
+  profile: Pick<BiaProfile, "proUntil">,
+): number {
+  return hasPro(profile) ? PRO_PINNED_BADGES : MAX_PINNED_BADGES;
+}
 
 const viewBadge = (
   id: string,
@@ -80,6 +89,16 @@ export const BADGES: BadgeDef[] = [
   manualBadge("admin", "admin", "runs the moderation desk", "shield"),
   manualBadge("team", "team", "part of the r1x.lol team", "sparkles"),
   manualBadge("beta", "beta", "helped test the closed beta", "rocket"),
+  {
+    id: "supporter",
+    label: "supporter",
+    description: "keeps r1x.lol running",
+    icon: "award",
+    // Deliberately not "special": a paid badge must never unlock the blue
+    // check, which stays a team-issued mark.
+    tier: "epic",
+    earned: (profile) => hasPro(profile),
+  },
   {
     id: "connected",
     label: "connected",
@@ -260,7 +279,7 @@ export function displayBadges(profile: BiaProfile): BadgeDef[] {
   const pinned = (profile.pinnedBadges ?? [])
     .map((id) => earned.find((badge) => badge.id === id))
     .filter((badge): badge is BadgeDef => Boolean(badge))
-    .slice(0, MAX_PINNED_BADGES);
+    .slice(0, pinnedBadgeLimit(profile));
 
   if (pinned.length > 0) return pinned;
 
@@ -268,5 +287,5 @@ export function displayBadges(profile: BiaProfile): BadgeDef[] {
   const ordered = [...earned].sort(
     (a, b) => Number(granted.has(b.id)) - Number(granted.has(a.id)),
   );
-  return ordered.slice(0, MAX_PINNED_BADGES);
+  return ordered.slice(0, pinnedBadgeLimit(profile));
 }

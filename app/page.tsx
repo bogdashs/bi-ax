@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  BarChart3,
+  Pin,
+  Sparkles,
+} from "lucide-react";
 import { CountUp } from "@/components/count-up";
 import { CursorFx } from "@/components/cursor-fx";
 import { LandingBento, LandingProof } from "@/components/landing-bento";
@@ -20,6 +26,7 @@ import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
 import { LAYOUTS } from "@/lib/profile";
+import { PRO_PLANS, formatRubles, monthlyRub } from "@/lib/shop";
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -46,6 +53,9 @@ export default async function HomePage() {
     { value: LAYOUTS.length, label: t("layouts") },
   ];
 
+  // The cheapest monthly equivalent, so the band can say "from 99 ₽".
+  const PRO_FROM = Math.min(...PRO_PLANS.map((plan) => monthlyRub(plan)));
+
   const STEPS = [
     { n: "1", title: t("pick a name"), text: t("type it, we check it live.") },
     {
@@ -59,7 +69,9 @@ export default async function HomePage() {
   const FAQ = [
     {
       q: t("is it free?"),
-      a: t("yes, the whole thing. a pro tier with your own domain comes later."),
+      a: t(
+        "yes — the page, media and effects are free. r1x pro adds stats, a supporter badge and hides our line under the card; your own domain is still ahead.",
+      ),
     },
     {
       q: t("can i use my own video?"),
@@ -267,6 +279,77 @@ export default async function HomePage() {
           </section>
         </Reveal>
 
+        {/* PRO */}
+        <Reveal delay={60}>
+          <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
+            <div className="glass relative overflow-hidden rounded-[28px] px-6 py-7 md:px-10 md:py-9">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-20 -top-24 size-[300px] rounded-full bg-accent/15 blur-[100px]"
+              />
+              <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+                <div className="max-w-[46ch]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink/4 px-2.5 py-1 text-[11px] text-muted">
+                    <Sparkles className="size-3 text-accent" strokeWidth={2} />
+                    {t("r1x pro")}
+                  </span>
+                  <h2 className="mt-3 font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
+                    {t("a little more, if you post every day")}
+                  </h2>
+                  <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
+                    {t(
+                      "stats, a supporter badge and no r1x.lol line under your card. no auto-renewal — you top it up yourself.",
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-4 lg:items-end">
+                  <ul className="grid gap-2 text-[12.5px] text-ink/75 sm:grid-cols-2 lg:w-[440px]">
+                    {[
+                      {
+                        icon: <BarChart3 className="size-4 text-accent/80" strokeWidth={2} />,
+                        label: t("readers by day for up to a year"),
+                      },
+                      {
+                        icon: <BadgeCheck className="size-4 text-accent/80" strokeWidth={2} />,
+                        label: t("a supporter badge on your card"),
+                      },
+                      {
+                        icon: <Sparkles className="size-4 text-accent/80" strokeWidth={2} />,
+                        label: t("no r1x.lol line under the card"),
+                      },
+                      {
+                        icon: <Pin className="size-4 text-accent/80" strokeWidth={2} />,
+                        label: t("six pinned badges instead of four"),
+                      },
+                    ].map((perk) => (
+                      <li key={perk.label} className="flex items-start gap-2">
+                        <span className="mt-px shrink-0">{perk.icon}</span>
+                        {perk.label}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-[11.5px] text-faint">
+                      {t("from {price} per month", {
+                        price: formatRubles(PRO_FROM),
+                      })}
+                    </span>
+                    <Link
+                      href="/shop"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-4 py-2 text-[12.5px] text-ink transition-colors duration-200 hover:bg-white/5"
+                    >
+                      {t("see what's inside")}
+                      <ArrowUpRight className="size-3.5" strokeWidth={2} />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </Reveal>
+
         {/* STEPS */}
         <Reveal delay={60}>
           <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
@@ -432,6 +515,9 @@ export default async function HomePage() {
             </Link>
             <Link href="/terms" className="transition-colors hover:text-white">
               {t("terms")}
+            </Link>
+            <Link href="/offer" className="transition-colors hover:text-white">
+              {t("offer")}
             </Link>
           </div>
 

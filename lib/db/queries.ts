@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
 import { cache } from "react";
 import type { AvatarShape, BiaProfile } from "@/lib/profile";
 import { pauseActive, type ModerationSnapshot } from "@/lib/moderation";
@@ -344,6 +344,91 @@ export async function setBrandingRemovalForUser(
   return rows.length > 0;
 }
 
+/**
+ * Adds paid days to the current period. One statement, because two clicks in a
+ * row must not read the same old value and overwrite each other. The timestamp
+ * is written in UTC with millisecond precision so `Date.parse` reads it back
+ * exactly; only the shop action writes it.
+ */
+export async function extendProForUser(
+  userId: string,
+  days: number,
+): Promise<string | null> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(
+        ${profiles.data},
+        '{proUntil}',
+        to_jsonb(to_char(
+          (
+            greatest(
+              now(),
+              case
+                when (${profiles.data} ->> 'proUntil') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                  then (${profiles.data} ->> 'proUntil')::timestamptz
+                else now()
+              end
+            ) + make_interval(days => ${days})
+          ) AT TIME ZONE 'UTC',
+          'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'
+        ))
+      )`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.userId, userId))
+    .returning({
+      proUntil: sql<string | null>`${profiles.data} ->> 'proUntil'`,
+    });
+
+  return rows[0]?.proUntil ?? null;
+}
+
+/** Ends the paid period now. Only the demo checkout exposes this. */
+export async function clearProForUser(userId: string): Promise<boolean> {
+  const rows = await db()
+    .update(profiles)
+    .set({
+      data: sql`jsonb_set(${profiles.data}, '{proUntil}', 'null'::jsonb)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.userId, userId))
+    .returning({ userId: profiles.userId });
+
+  return rows.length > 0;
+}
+
+/**
+ * One row per day that had at least one reader. The viewer key is a salted
+ * hash, so day counts are the only cut the stored rows support — no device,
+ * no country, and nothing that points back at a person.
+ */
+export async function getDailyViewStatsForUser(
+  userId: string,
+  days: number,
+): Promise<{ day: string; count: number }[]> {
+  const since = new Date(Date.now() - (days - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  const rows = await db()
+    .select({
+      day: profileViews.viewedOn,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(profileViews)
+    .where(
+      and(
+        eq(profileViews.profileUserId, userId),
+        gte(profileViews.viewedOn, since),
+      ),
+    )
+    .groupBy(profileViews.viewedOn)
+    .orderBy(profileViews.viewedOn);
+
+  return rows;
+}
+
 /** Base address limit plus the curator perk. */
 export async function getHandleLimitForUser(userId: string): Promise<number> {
   const rows = await db()
@@ -626,6 +711,7 @@ export async function saveProfileForUser(
           teamTags: [],
           brandingRemoved: false,
           brandingRemovedAt: null,
+          proUntil: null,
         },
       })
       .onConflictDoUpdate({
@@ -638,7 +724,8 @@ export async function saveProfileForUser(
             'grantedBadges', coalesce(${profiles.data} -> 'grantedBadges', '[]'::jsonb),
             'teamTags', coalesce(${profiles.data} -> 'teamTags', '[]'::jsonb),
             'brandingRemoved', coalesce(${profiles.data} -> 'brandingRemoved', 'false'::jsonb),
-            'brandingRemovedAt', coalesce(${profiles.data} -> 'brandingRemovedAt', 'null'::jsonb)
+            'brandingRemovedAt', coalesce(${profiles.data} -> 'brandingRemovedAt', 'null'::jsonb),
+            'proUntil', coalesce(${profiles.data} -> 'proUntil', 'null'::jsonb)
           )`,
           updatedAt: new Date(),
         },

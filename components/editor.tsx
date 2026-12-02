@@ -51,7 +51,7 @@ import {
   BADGES,
   earnedBadges,
   hasVerification,
-  MAX_PINNED_BADGES,
+  pinnedBadgeLimit,
   verificationLabels,
 } from "@/lib/badges";
 import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
@@ -1027,7 +1027,7 @@ export function Editor({
       const pinned = current.pinnedBadges ?? [];
       const next = pinned.includes(id)
         ? pinned.filter((badgeId) => badgeId !== id)
-        : [...pinned, id].slice(-MAX_PINNED_BADGES);
+        : [...pinned, id].slice(-pinnedBadgeLimit(current));
 
       return { ...current, pinnedBadges: next };
     });
@@ -4816,8 +4816,8 @@ export function Editor({
                   <div className="flex items-start justify-between gap-4">
                     <p className="max-w-[52ch] text-[14px] leading-relaxed text-muted">
                       {t(
-                        "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.",
-                        { max: MAX_PINNED_BADGES },
+                        "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first {max} show up automatically.",
+                        { max: pinnedBadgeLimit(profile) },
                       )}
                     </p>
                     <span className="shrink-0 font-mono text-[12px] text-faint">

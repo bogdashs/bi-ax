@@ -2,10 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth/session";
-import { getProfileForUser, setBrandingRemovalForUser } from "@/lib/db/queries";
+import {
+  clearProForUser,
+  extendProForUser,
+  getProfileForUser,
+  setBrandingRemovalForUser,
+} from "@/lib/db/queries";
+import { proPlan } from "@/lib/shop";
+import { demoCheckoutEnabled } from "@/lib/shop/env";
 
 export type ShopResult =
   | { ok: true; enabled: boolean }
+  | { ok: false; error: string };
+
+export type ProResult =
+  | { ok: true; proUntil: string }
   | { ok: false; error: string };
 
 /**
@@ -18,6 +29,10 @@ export type ShopResult =
 export async function setBrandingRemovalAction(
   enabled: boolean,
 ): Promise<ShopResult> {
+  if (!demoCheckoutEnabled()) {
+    return { ok: false, error: "checkout is not live yet" };
+  }
+
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "unauthorized" };
 
@@ -33,4 +48,59 @@ export async function setBrandingRemovalAction(
   revalidatePath(`/${profile.handle}`);
 
   return { ok: true, enabled };
+}
+
+/**
+ * Buys (demo) or extends one pro period. Days come from the server catalogue,
+ * so a crafted call cannot grant itself a decade, and the database adds them to
+ * `max(now, proUntil)` in one statement.
+ */
+export async function activateProAction(planId: string): Promise<ProResult> {
+  if (!demoCheckoutEnabled()) {
+    return { ok: false, error: "checkout is not live yet" };
+  }
+
+  const plan = proPlan(planId);
+  if (!plan) return { ok: false, error: "unknown plan" };
+
+  const user = await getSessionUser();
+  if (!user) return { ok: false, error: "unauthorized" };
+
+  const profile = await getProfileForUser(user.id);
+  if (!profile) return { ok: false, error: "no page yet" };
+
+  const proUntil = await extendProForUser(user.id, plan.days);
+  if (!proUntil) return { ok: false, error: "no page yet" };
+
+  revalidatePath("/shop");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/stats");
+  revalidatePath("/me");
+  revalidatePath(`/${profile.handle}`);
+
+  return { ok: true, proUntil };
+}
+
+/** Demo-only undo: end the paid period now, no refund flow exists yet. */
+export async function endProAction(): Promise<ShopResult> {
+  if (!demoCheckoutEnabled()) {
+    return { ok: false, error: "checkout is not live yet" };
+  }
+
+  const user = await getSessionUser();
+  if (!user) return { ok: false, error: "unauthorized" };
+
+  const profile = await getProfileForUser(user.id);
+  if (!profile) return { ok: false, error: "no page yet" };
+
+  const saved = await clearProForUser(user.id);
+  if (!saved) return { ok: false, error: "no page yet" };
+
+  revalidatePath("/shop");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/stats");
+  revalidatePath("/me");
+  revalidatePath(`/${profile.handle}`);
+
+  return { ok: true, enabled: false };
 }

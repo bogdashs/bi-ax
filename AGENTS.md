@@ -121,6 +121,24 @@ means nothing is deployed.
   (`lib/views.ts` was removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
+- The shop (`/shop`) sells one permanent unlock and `r1x pro`, and it is still
+  a demo: no money moves. `SHOP_DEMO_CHECKOUT=0` turns the buttons off in
+  production without touching the UI markup; the server actions refuse too.
+  Paid state is `profiles.data.proUntil` (ISO), server-owned like
+  `brandingRemoved`, so an editor draft cannot grant itself a subscription.
+  "Active" is `proUntil > now`, evaluated on read — no cron, and no stored
+  boolean to drift. Renewals extend from `max(now, proUntil)` in one SQL
+  statement, so two clicks cannot lose days. A lapsed period deletes nothing:
+  the badge and the extra pinned slots just stop rendering.
+- The `supporter` badge is `tier: "epic"`, deliberately not `manualBadge()`
+  (which hardcodes `special` and would sell the blue check). `pinnedBadgeLimit()`
+  is 4, or 6 while pro is active; pins beyond the limit stay stored.
+- Page stats (`/dashboard/stats`) read `profile_views` grouped by `viewed_on`.
+  The visitor key is a salted hash, so day counts are the only cut the schema
+  supports — do not promise device or country breakdowns without a migration.
+- `/offer` is the public offer for the paid tier. Like the other legal pages it
+  is Russian-only, `noindex`, and listed in `components/legal-page.tsx`. It must
+  keep saying that there is no auto-renewal while that is true.
 - UI language lives in the `biax_locale` cookie (`lib/i18n.ts`): English is the
   source language and the default, Russian is an override. The cookie value
   `auto` (and no cookie at all) follows the browser's `Accept-Language`, so a

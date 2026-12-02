@@ -21,6 +21,7 @@ import { LEGAL } from "@/lib/legal";
 import {
   CARD_WIDTH_MAX,
   CARD_WIDTH_MIN,
+  isBrandingHidden,
   isSpreadLayout,
   type BiaProfile,
   type EnterEffect,
@@ -159,7 +160,7 @@ export function ProfileStage({
               <ProfileCard profile={profile} />
             </div>
 
-            {!profile.brandingRemoved && (
+            {!isBrandingHidden(profile) && (
               <Link
                 href="/"
                 className="group inline-flex items-center gap-2 text-[11.5px] text-faint transition-colors duration-200 hover:text-ink"

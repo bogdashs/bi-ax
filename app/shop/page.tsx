@@ -4,6 +4,7 @@ import { Shop } from "@/components/shop";
 import { getSessionUser } from "@/lib/auth/session";
 import { getProfileForUser } from "@/lib/db/queries";
 import { BRANDING_REMOVAL } from "@/lib/shop";
+import { demoCheckoutEnabled } from "@/lib/shop/env";
 
 export const metadata: Metadata = {
   title: "shop",
@@ -37,6 +38,8 @@ export default async function ShopPage() {
       hueB={profile.hueB}
       brandingRemoved={profile.brandingRemoved === true}
       priceRub={BRANDING_REMOVAL.priceRub}
+      proUntil={profile.proUntil ?? null}
+      demoCheckout={demoCheckoutEnabled()}
     />
   );
 }

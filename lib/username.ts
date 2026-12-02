@@ -22,7 +22,7 @@ export const RESERVED_USERNAMES = new Set([
   "forgot", "delete-account", "account-deleted",
   // content & legal
   "about", "blog", "docs", "help", "support", "pricing", "terms", "privacy",
-  "legal", "press", "careers", "status", "team", "official",
+  "offer", "legal", "press", "careers", "status", "team", "official",
   "cookies", "cookie",
   // infra & assets
   "www", "mail", "static", "assets", "uploads", "media", "img", "cdn",

@@ -182,6 +182,12 @@ export type BiaProfile = {
   brandingRemoved: boolean;
   /** ISO timestamp of that purchase; null until bought. Server-owned. */
   brandingRemovedAt: string | null;
+  /**
+   * End of the paid r1x pro period, ISO timestamp or null. Server-owned: only
+   * the shop action writes it. "Active" is `proUntil > now`, evaluated on read,
+   * so an expired subscription needs no cron and cannot drift from a flag.
+   */
+  proUntil: string | null;
 
   // — card composition —
   linkStyle: LinkStyle;
@@ -647,6 +653,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   hideVerified: false,
   brandingRemoved: false,
   brandingRemovedAt: null,
+  proUntil: null,
 
   linkStyle: "auto",
   linkHover: "none",
@@ -871,6 +878,13 @@ export function mergeProfile(raw: unknown): BiaProfile {
       typeof value.brandingRemovedAt === "string"
         ? value.brandingRemovedAt
         : null,
+    // Paid time is written by the shop only. A value that does not parse as a
+    // date is dropped rather than trusted, otherwise it would freeze the badge.
+    proUntil:
+      typeof value.proUntil === "string" &&
+      Number.isFinite(Date.parse(value.proUntil))
+        ? value.proUntil
+        : null,
     customFont:
       typeof value.customFont === "string"
         ? value.customFont
@@ -1052,4 +1066,26 @@ export function formatViews(views: number): string {
   if (views >= 1_000_000) return `${(views / 1_000_000).toFixed(1)}M`;
   if (views >= 1_000) return `${(views / 1_000).toFixed(1)}K`;
   return String(views);
+}
+
+/**
+ * Paid access is a timestamp, not a boolean. Reading it is the only expiry
+ * check in the app: nothing schedules a job, and a lapsed subscription simply
+ * stops being true on the next render.
+ */
+export function hasPro(profile: Pick<BiaProfile, "proUntil">): boolean {
+  if (!profile.proUntil) return false;
+  const until = Date.parse(profile.proUntil);
+  return Number.isFinite(until) && until > Date.now();
+}
+
+/**
+ * The "made with r1x.lol" line disappears for a one-time purchase forever, and
+ * while pro is active. Both live in the same check so the card, the editor and
+ * the shop cannot disagree about it.
+ */
+export function isBrandingHidden(
+  profile: Pick<BiaProfile, "brandingRemoved" | "proUntil">,
+): boolean {
+  return profile.brandingRemoved === true || hasPro(profile);
 }

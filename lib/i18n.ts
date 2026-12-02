@@ -144,8 +144,6 @@ const RU: Record<string, string> = {
   "still curious? open a demo and poke at it.":
     "всё ещё интересно? открой демо и потыкай.",
   "is it free?": "это бесплатно?",
-  "yes, the whole thing. a pro tier with your own domain comes later.":
-    "да, целиком. pro-тариф со своим доменом будет позже.",
   "can i use my own video?": "можно своё видео?",
   "yes — upload a clip and it loops full screen, muted, on autoplay.":
     "да — загрузи клип, он залупится на весь экран без звука.",
@@ -690,8 +688,6 @@ const RU: Record<string, string> = {
   "zoom": "зум",
   "granted": "выдан",
   "only the r1x.lol team can grant this.": "выдаёт только команда r1x.lol.",
-  "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first four show up automatically.":
-    "бейджи выдаются автоматически за твою страницу. нажми на полученный, чтобы закрепить — до {max}. если ничего не закреплено, показываются первые четыре.",
   "shown before the page — the click is what lets the browser start your track.":
     "показывается перед страницей — клик нужен, чтобы браузер запустил трек.",
   "switch to black theme": "включить чёрную тему",
@@ -945,6 +941,57 @@ const RU: Record<string, string> = {
   "turn the badge back on": "вернуть значок",
   "buy for {price}": "купить за {price}",
   "demo checkout — no money is taken yet": "демо-оплата — деньги пока не списываются",
+  // r1x pro
+  "r1x pro": "r1x pro",
+  "{days} days": "{days} дней",
+  "per month": "в месяц",
+  "a month at a time, no auto-renewal": "по месяцу, без автопродления",
+  "for the people who post every day": "для тех, кто постит каждый день",
+  "active until {date}. top it up whenever.": "активно до {date}. продлить можно когда угодно.",
+  "the r1x.lol badge disappears": "значок r1x.lol пропадает",
+  "stats for 7, 30, 90 and 365 days": "статистика за 7, 30, 90 и 365 дней",
+  "a supporter badge on your card": "бейдж supporter на карточке",
+  "six pinned badges instead of four": "шесть закреплённых бейджей вместо четырёх",
+  "no auto-renewal — top it up when you want": "без автопродления — продлеваешь сам",
+  "get pro for {price}": "подключить pro за {price}",
+  "extend by {days} days for {price}": "продлить на {days} дней за {price}",
+  "checkout is coming soon": "оплата скоро появится",
+  "payment is not connected yet": "оплата пока не подключена",
+  "end the pro period (demo)": "завершить период pro (демо)",
+  "something went wrong — try again": "что-то пошло не так — попробуй ещё раз",
+  "back to the shop": "назад в магазин",
+  "page stats": "статистика страницы",
+  "readers by day, up to a year back": "читатели по дням, до года назад",
+  "included in r1x pro": "входит в r1x pro",
+  "open the shop": "открыть магазин",
+  "from {price} per month": "от {price} в месяц",
+  // stats
+  "total views": "всего просмотров",
+  "period": "период",
+  "readers in this window": "читателей за период",
+  "best day": "лучший день",
+  "days with readers": "дней с читателями",
+  "no readers in this window yet.": "за этот период читателей пока нет.",
+  "{count} readers over {days} days": "{count} читателей за {days} дней",
+  "each reader counts once per network and browser per day — this is not a page-load counter.":
+    "каждый читатель считается один раз в сутки на сеть и браузер — это не счётчик загрузок страницы.",
+  "stats are part of r1x pro": "статистика входит в r1x pro",
+  "see which days people actually open your page, and how the last year looks. the numbers are already being counted — pro just shows them.":
+    "видно, в какие дни страницу реально открывают и как выглядит последний год. цифры уже считаются — pro просто показывает их.",
+  "readers by day for 7, 30, 90 and 365 days": "читатели по дням за 7, 30, 90 и 365 дней",
+  "best day and days with readers": "лучший день и дни с читателями",
+  // landing pro band
+  "a little more, if you post every day": "чуть больше, если постишь каждый день",
+  "stats, a supporter badge and no r1x.lol line under your card. no auto-renewal — you top it up yourself.":
+    "статистика, бейдж supporter и без строки r1x.lol под карточкой. без автопродления — продлеваешь сам.",
+  "readers by day for up to a year": "читатели по дням за год",
+  "no r1x.lol line under the card": "без строки r1x.lol под карточкой",
+  "see what's inside": "посмотреть, что внутри",
+  "offer": "оферта",
+  "yes — the page, media and effects are free. r1x pro adds stats, a supporter badge and hides our line under the card; your own domain is still ahead.":
+    "да — страница, медиа и эффекты бесплатны. r1x pro добавляет статистику и бейдж supporter и убирает нашу строку под карточкой; свой домен ещё впереди.",
+  "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first {max} show up automatically.":
+    "выдаются автоматически за страницу. нажми на полученный бейдж, чтобы закрепить — до {max}. если ничего не закреплено, первые {max} показываются сами.",
   "share": "поделиться",
   "view": "открыть",
   "preview": "превью",

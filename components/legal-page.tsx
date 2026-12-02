@@ -5,6 +5,7 @@ import { LEGAL } from "@/lib/legal";
 const NAV = [
   { href: "/privacy", label: "конфиденциальность" },
   { href: "/terms", label: "соглашение" },
+  { href: "/offer", label: "оферта" },
   { href: "/cookies", label: "cookie" },
   { href: "/abuse", label: "жалобы" },
 ];
