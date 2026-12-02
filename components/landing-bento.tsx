@@ -35,10 +35,10 @@ export function LandingBento({ locale = "en" }: { locale?: Locale }) {
         <div className="relative flex h-full flex-col p-6 md:p-7">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-2.5 py-1 font-mono text-[10px] text-ink/80 backdrop-blur-md">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent/60" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
-              </span>
+              <span
+                aria-hidden="true"
+                className="inline-flex size-1.5 rounded-full bg-accent"
+              />
               {t("looping · muted")}
             </span>
             <span className="rounded-full border border-white/10 bg-black/25 px-2.5 py-1 font-mono text-[10px] text-ink/60 backdrop-blur-md">

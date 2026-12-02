@@ -171,11 +171,22 @@ function ProfileName({
   const scale = clamp(profile.nameScale || 1, 0.8, 1.4);
   const fontSize = Math.round(NAME_SIZE[size] * scale);
   const verified = hasVerification(profile) && !profile.hideVerified;
+  // A solid hue would kill the clipped gradient, so those two effects keep
+  // their own palette.
+  const nameTint =
+    profile.nameHue >= 0 &&
+    profile.nameEffect !== "gradient" &&
+    profile.nameEffect !== "shine"
+      ? `oklch(0.93 0.12 ${profile.nameHue})`
+      : undefined;
 
   return (
     <h1
       className={`flex min-w-0 max-w-full items-center gap-1.5 font-semibold leading-none tracking-[-0.02em] ${effectClass} ${className}`}
-      style={{ fontSize }}
+      style={{
+        fontSize,
+        color: nameTint,
+      }}
     >
       <span className="truncate">
         <AnimatedText
@@ -222,7 +233,14 @@ function Bio({
 }) {
   if (!profile.showBio || !profile.bio.trim()) return null;
   return (
-    <p className={className}>
+    <p
+      className={className}
+      style={
+        profile.bioHue >= 0
+          ? { color: `oklch(0.88 0.08 ${profile.bioHue})` }
+          : undefined
+      }
+    >
       <AnimatedText
         text={profile.bio}
         effect={profile.textAnim}
@@ -364,7 +382,9 @@ function Stats({
           {profile.showViews && (
             <span className="inline-flex items-center gap-1.5">
               <Eye className="size-3.5" strokeWidth={1.8} />
-              {formatViews(profile.views)} {t("views")}
+              {profile.views === 1
+                ? t("1 view")
+                : `${formatViews(profile.views)} ${t("views")}`}
             </span>
           )}
           <span className="inline-flex items-center gap-1.5">
@@ -432,32 +452,92 @@ function previewAttrs(link: ProfileLink) {
   } as const;
 }
 
-function Links({
-  profile,
-  layout,
-  dense = false,
+/** The link icon: an uploaded image when the owner set one, a brand glyph otherwise. */
+function LinkGlyph({
+  link,
   className = "",
 }: {
-  profile: BiaProfile;
-  layout: CardLayout;
-  dense?: boolean;
+  link: ProfileLink;
   className?: string;
 }) {
-  const style = profile.linkStyle === "auto" ? NATIVE_LINKS[layout] : profile.linkStyle;
-  const pad = dense ? "px-2.5 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[12.5px]";
+  const url = useMediaSrc(link.iconImage ?? "");
+  const [failed, setFailed] = useState(false);
 
-  if (profile.links.length === 0) {
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
+
+  if (url && !failed) {
     return (
-      <p className={`font-mono text-[11px] text-faint ${className}`}>
-        no links yet
-      </p>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className={`${className} object-contain`}
+      />
     );
   }
+  return <LinkIcon name={link.icon} className={className} />;
+}
+
+/** One link rendered as a wide tile above the rest. */
+function FeaturedLink({ link, tint }: { link: ProfileLink; tint?: string }) {
+  return (
+    <a
+      {...previewAttrs(link)}
+      href={safeHref(link.url)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-center gap-3.5 rounded-[18px] border border-line bg-ink/5 p-4 transition-[border-color,background-color] duration-300 hover:border-line-strong hover:bg-ink/10"
+    >
+      <span
+        className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-line bg-white/5 text-ink/85"
+        style={tint ? { color: tint } : undefined}
+      >
+        <LinkGlyph link={link} className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span
+          className="block truncate text-[15px] font-semibold text-ink"
+          style={tint ? { color: tint } : undefined}
+        >
+          {link.label}
+        </span>
+        <span className="mt-0.5 block truncate font-mono text-[10.5px] text-faint">
+          {linkHost(link.url)}
+        </span>
+      </span>
+      <ArrowUpRight
+        className="size-4 shrink-0 text-faint transition-colors group-hover:text-ink"
+        strokeWidth={2}
+      />
+    </a>
+  );
+}
+
+function LinkList({
+  links,
+  style,
+  dense = false,
+  className = "",
+  tint,
+}: {
+  links: ProfileLink[];
+  style: LinkStyle;
+  dense?: boolean;
+  className?: string;
+  tint?: string;
+}) {
+  const pad = dense ? "px-2.5 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[12.5px]";
+  const color = tint ? { color: tint } : undefined;
 
   if (style === "icon") {
     return (
       <div className={`flex flex-wrap gap-1.5 ${className}`}>
-        {profile.links.map((link) => (
+        {links.map((link) => (
           <a
             key={link.id}
             {...previewAttrs(link)}
@@ -469,8 +549,9 @@ function Links({
             className={`grid place-items-center rounded-full border border-line bg-ink/5 text-ink/80 transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-ink/10 ${
               dense ? "size-8" : "size-10"
             }`}
+            style={color}
           >
-            <LinkIcon name={link.icon} className={dense ? "size-3.5" : "size-4"} />
+            <LinkGlyph link={link} className={dense ? "size-3.5" : "size-4"} />
           </a>
         ))}
       </div>
@@ -482,7 +563,7 @@ function Links({
       <div
         className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 ${className}`}
       >
-        {profile.links.map((link) => (
+        {links.map((link) => (
           <a
             key={link.id}
             {...previewAttrs(link)}
@@ -490,8 +571,9 @@ function Links({
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-w-0 items-center gap-2 rounded-[10px] border border-line bg-ink/5 px-2.5 py-2 text-[12px] transition-colors duration-200 hover:border-line-strong hover:bg-ink/10"
+            style={color}
           >
-            <LinkIcon name={link.icon} className="size-3.5 shrink-0" />
+            <LinkGlyph link={link} className="size-3.5 shrink-0" />
             <span className="truncate">{link.label}</span>
           </a>
         ))}
@@ -504,7 +586,7 @@ function Links({
       <div
         className={`grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2 ${className}`}
       >
-        {profile.links.map((link, index) => (
+        {links.map((link, index) => (
           <a
             key={link.id}
             {...previewAttrs(link)}
@@ -514,8 +596,11 @@ function Links({
             className="group flex min-h-[104px] min-w-0 flex-col justify-between gap-3 rounded-[18px] border border-line bg-ink/5 p-3.5 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
           >
             <span className="flex items-start justify-between gap-2">
-              <span className="grid size-9 place-items-center rounded-[11px] border border-line bg-white/5 text-ink/85">
-                <LinkIcon name={link.icon} className="size-4" />
+              <span
+                className="grid size-9 place-items-center rounded-[11px] border border-line bg-white/5 text-ink/85"
+                style={color}
+              >
+                <LinkGlyph link={link} className="size-4" />
               </span>
               <span className="font-mono text-[9.5px] text-faint/70">
                 {String(index + 1).padStart(2, "0")}
@@ -523,7 +608,10 @@ function Links({
             </span>
             <span className="min-w-0">
               <span className="flex items-center gap-1">
-                <span className="truncate text-[13.5px] font-semibold text-ink">
+                <span
+                  className="truncate text-[13.5px] font-semibold text-ink"
+                  style={color}
+                >
                   {link.label}
                 </span>
                 <ArrowUpRight
@@ -544,7 +632,7 @@ function Links({
   if (style === "block") {
     return (
       <div className={`space-y-2 ${className}`}>
-        {profile.links.map((link, index) => (
+        {links.map((link, index) => (
           <a
             key={link.id}
             {...previewAttrs(link)}
@@ -553,11 +641,17 @@ function Links({
             rel="noopener noreferrer"
             className="group flex items-center gap-3 rounded-[18px] border border-line bg-ink/5 p-3.5 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-line bg-white/5 text-ink/85">
-              <LinkIcon name={link.icon} className="size-4" />
+            <span
+              className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-line bg-white/5 text-ink/85"
+              style={color}
+            >
+              <LinkGlyph link={link} className="size-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold text-ink">
+              <span
+                className="block truncate text-[14px] font-semibold text-ink"
+                style={color}
+              >
                 {link.label}
               </span>
               <span className="block truncate font-mono text-[10.5px] text-faint">
@@ -580,7 +674,7 @@ function Links({
   if (style === "row") {
     return (
       <div className={`space-y-2 ${className}`}>
-        {profile.links.map((link) => (
+        {links.map((link) => (
           <a
             key={link.id}
             {...previewAttrs(link)}
@@ -589,10 +683,16 @@ function Links({
             rel="noopener noreferrer"
             className="group flex items-center gap-3 rounded-[16px] border border-line bg-ink/5 px-4 py-3 transition-[background-color,border-color] duration-300 hover:border-line-strong hover:bg-ink/10"
           >
-            <span className="grid size-9 place-items-center rounded-full border border-line text-ink/80">
-              <LinkIcon name={link.icon} className="size-4" />
+            <span
+              className="grid size-9 place-items-center rounded-full border border-line text-ink/80"
+              style={color}
+            >
+              <LinkGlyph link={link} className="size-4" />
             </span>
-            <span className="text-[13.5px] font-medium text-ink">
+            <span
+              className="text-[13.5px] font-medium text-ink"
+              style={color}
+            >
               {link.label}
             </span>
             <ArrowUpRight
@@ -607,7 +707,7 @@ function Links({
 
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
-      {profile.links.map((link) => (
+      {links.map((link) => (
         <a
           key={link.id}
           {...previewAttrs(link)}
@@ -615,10 +715,156 @@ function Links({
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center gap-2 rounded-full border border-line bg-ink/5 font-medium text-ink transition-[transform,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10 ${pad}`}
+          style={color}
         >
-          <LinkIcon name={link.icon} className="size-3.5" />
+          <LinkGlyph link={link} className="size-3.5" />
           {link.label}
         </a>
+      ))}
+    </div>
+  );
+}
+
+function Links({
+  profile,
+  layout,
+  dense = false,
+  className = "",
+}: {
+  profile: BiaProfile;
+  layout: CardLayout;
+  dense?: boolean;
+  className?: string;
+}) {
+  const style = profile.linkStyle === "auto" ? NATIVE_LINKS[layout] : profile.linkStyle;
+  const tint =
+    profile.linkHue >= 0
+      ? `oklch(0.88 0.12 ${profile.linkHue})`
+      : undefined;
+  const hover = profile.linkHover ?? "none";
+
+  if (profile.links.length === 0) {
+    return (
+      <p className={`font-mono text-[11px] text-faint ${className}`}>
+        no links yet
+      </p>
+    );
+  }
+
+  const featured = profile.links.find((link) => link.featured);
+  const rest = featured
+    ? profile.links.filter((link) => link.id !== featured.id)
+    : profile.links;
+  const grouped = rest.some((link) => (link.group ?? "").trim().length > 0);
+
+  const body =
+    !featured && !grouped ? (
+      <LinkList
+        links={rest}
+        style={style}
+        dense={dense}
+        className={className}
+        tint={tint}
+      />
+    ) : (
+      <div className={`space-y-4 ${className}`}>
+        {featured && <FeaturedLink link={featured} tint={tint} />}
+        {groupLinks(rest).map((group, index) => (
+          <div key={`${group.title}-${index}`}>
+            {group.title && (
+              <p className="mb-2 text-[11px] text-faint">{group.title}</p>
+            )}
+            <LinkList
+              links={group.links}
+              style={style}
+              dense={dense}
+              tint={tint}
+            />
+          </div>
+        ))}
+      </div>
+    );
+
+  return (
+    <div
+      className={`link-hover-${hover}`}
+      style={{
+        ["--bx-glow" as string]: `oklch(0.84 0.14 ${
+          profile.linkHue >= 0 ? profile.linkHue : profile.hueA
+        } / 0.45)`,
+      }}
+    >
+      {body}
+    </div>
+  );
+}
+
+/** Keeps the owner's order and only starts a new heading when the name changes. */
+function groupLinks(links: ProfileLink[]) {
+  const groups: { title: string; links: ProfileLink[] }[] = [];
+  for (const link of links) {
+    const title = (link.group ?? "").trim();
+    const last = groups[groups.length - 1];
+    if (last && last.title === title) last.links.push(link);
+    else groups.push({ title, links: [link] });
+  }
+  return groups;
+}
+
+/** The bare "text" layout: links are lines of words, no surfaces at all. */
+function TextLinks({ profile }: { profile: BiaProfile }) {
+  const tint =
+    profile.linkHue >= 0 ? `oklch(0.9 0.1 ${profile.linkHue})` : undefined;
+
+  if (profile.links.length === 0) {
+    return (
+      <p className="mt-6 font-mono text-[11px] text-faint">no links yet</p>
+    );
+  }
+
+  const featured = profile.links.find((link) => link.featured);
+  const rest = featured
+    ? profile.links.filter((link) => link.id !== featured.id)
+    : profile.links;
+
+  const line = (link: ProfileLink, bold = false) => (
+    <a
+      key={link.id}
+      {...previewAttrs(link)}
+      href={safeHref(link.url)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`group inline-flex min-w-0 max-w-full items-baseline gap-2 text-[15px] transition-colors duration-200 hover:text-ink ${
+        bold ? "font-semibold text-ink" : "text-ink/80"
+      }`}
+      style={tint ? { color: tint } : undefined}
+    >
+      <span className="truncate underline-offset-4 group-hover:underline">
+        {link.label}
+      </span>
+      <ArrowUpRight
+        className="size-3.5 shrink-0 text-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-ink"
+        strokeWidth={2}
+      />
+    </a>
+  );
+
+  return (
+    <div className="mt-6 space-y-5">
+      {featured && (
+        <div className="flex flex-col items-start gap-2">
+          {line(featured, true)}
+        </div>
+      )}
+      {groupLinks(rest).map((group, index) => (
+        <div key={`${group.title}-${index}`}>
+          {group.title && (
+            <p className="mb-1.5 text-[11px] text-faint">{group.title}</p>
+          )}
+          <div className="flex flex-col items-start gap-2">
+            {group.links.map((link) => line(link))}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -928,7 +1174,7 @@ export const ProfileCard = memo(function ProfileCard({
                   ))}
                 <span className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
                 {preview?.host && (
-                  <span className="absolute bottom-2 left-3 font-mono text-[9px] uppercase tracking-[0.16em] text-white/65">
+                  <span className="absolute bottom-2 left-3 font-mono text-[9px] tracking-[0.02em] text-white/65">
                     {preview.host.length > 28
                       ? `${preview.host.slice(0, 27)}…`
                       : preview.host}
@@ -1162,7 +1408,7 @@ export const ProfileCard = memo(function ProfileCard({
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 {addresses.length > 0 && (
-                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
+                  <p className="truncate font-mono text-[10px] tracking-[0.02em] text-faint">
                     {addresses
                       .map((handle) => `r1x.lol/${handle}`)
                       .join(" · ")}
@@ -1171,7 +1417,7 @@ export const ProfileCard = memo(function ProfileCard({
                 <ProfileName profile={profile} className="mt-3" size="lg" />
                 <Role
                   profile={profile}
-                  className="mt-2 text-[12px] uppercase tracking-[0.16em] text-muted"
+                  className="mt-2 text-[12px] tracking-[0.02em] text-muted"
                 />
                 <BadgeRow profile={profile} className="mt-3" />
               </div>
@@ -1254,7 +1500,7 @@ export const ProfileCard = memo(function ProfileCard({
 
               <div className="rounded-[20px] border border-line bg-ink/5 p-4 sm:col-span-2">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                  <p className="text-[10px] tracking-[0.02em] text-faint">
                     links
                   </p>
                   <span className="font-mono text-[10px] text-faint">
@@ -1271,7 +1517,7 @@ export const ProfileCard = memo(function ProfileCard({
 
               {showInlinePlayer && (
                 <div className="rounded-[20px] border border-line bg-ink/5 p-4">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                  <p className="text-[10px] tracking-[0.02em] text-faint">
                     now playing
                   </p>
                   <div className="mt-3">
@@ -1292,7 +1538,7 @@ export const ProfileCard = memo(function ProfileCard({
                     showInlinePlayer ? "" : "sm:col-span-2"
                   }`}
                 >
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+                  <p className="text-[10px] tracking-[0.02em] text-faint">
                     stats
                   </p>
                   <Stats className="mt-3" profile={profile} />
@@ -1339,7 +1585,7 @@ export const ProfileCard = memo(function ProfileCard({
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   {addresses.length > 0 && (
-                    <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
+                    <p className="truncate font-mono text-[9.5px] tracking-[0.02em] text-faint">
                       admit one ·{" "}
                       {addresses
                         .map((handle) => `r1x.lol/${handle}`)
@@ -1362,7 +1608,7 @@ export const ProfileCard = memo(function ProfileCard({
               />
             </div>
 
-            <div className="flex items-center gap-2 border-y border-dashed border-line-strong px-5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+            <div className="flex items-center gap-2 border-y border-dashed border-line-strong px-5 py-2 font-mono text-[9px] tracking-[0.02em] text-faint">
               <span>links</span>
               <span className="ml-auto">{profile.links.length} entries</span>
             </div>
@@ -1448,7 +1694,7 @@ export const ProfileCard = memo(function ProfileCard({
               <div className="flex items-center gap-3">
                 {profile.showAvatar && <Avatar {...avatarProps(profile, 52)} />}
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
+                  <p className="truncate font-mono text-[10px] tracking-[0.02em] text-white/60">
                     @{profile.handle}
                   </p>
                   <ProfileName profile={profile} className="mt-1 text-white" />
@@ -1503,7 +1749,7 @@ export const ProfileCard = memo(function ProfileCard({
                   />
                   <Role
                     profile={profile}
-                    className="mt-1 truncate text-[10.5px] uppercase tracking-[0.16em] text-[#5b6270]"
+                    className="mt-1 truncate text-[10.5px] tracking-[0.02em] text-[#5b6270]"
                   />
                 </div>
                 {profile.showAvatar && <Avatar {...avatarProps(profile, 40)} />}
@@ -1548,7 +1794,7 @@ export const ProfileCard = memo(function ProfileCard({
               </div>
 
               <div className="p-5 sm:p-6">
-                <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.24em] text-faint">
+                <p className="truncate font-mono text-[9.5px] tracking-[0.02em] text-faint">
                   issue 01 · @{profile.handle}
                 </p>
                 <ProfileName profile={profile} className="mt-2.5" size="lg" />
@@ -1706,32 +1952,7 @@ export const ProfileCard = memo(function ProfileCard({
             )}
 
             {profile.linkStyle === "auto" ? (
-              <div className="mt-6 flex flex-col items-start gap-2">
-                {profile.links.length === 0 ? (
-                  <p className="font-mono text-[11px] text-faint">
-                    no links yet
-                  </p>
-                ) : (
-                  profile.links.map((link) => (
-                    <a
-                      key={link.id}
-                      {...previewAttrs(link)}
-                      href={safeHref(link.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex min-w-0 max-w-full items-baseline gap-2 text-[15px] text-ink/80 transition-colors duration-200 hover:text-ink"
-                    >
-                      <span className="truncate underline-offset-4 group-hover:underline">
-                        {link.label}
-                      </span>
-                      <ArrowUpRight
-                        className="size-3.5 shrink-0 text-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-ink"
-                        strokeWidth={2}
-                      />
-                    </a>
-                  ))
-                )}
-              </div>
+              <TextLinks profile={profile} />
             ) : (
               <Links profile={profile} layout={layout} className="mt-6" />
             )}

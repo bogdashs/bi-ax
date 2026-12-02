@@ -157,7 +157,7 @@ export function Shop({
           <ShoppingBag className="size-3.5 text-faint" strokeWidth={2} />
           <h2
             id="shop-store"
-            className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-faint"
+            className="text-[10.5px] font-semibold tracking-[0.02em] text-faint"
           >
             {t("store")}
           </h2>

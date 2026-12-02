@@ -23,7 +23,8 @@ import { LAYOUTS } from "@/lib/profile";
 
 export default async function HomePage() {
   const locale = await getLocale();
-  const t = (text: string) => tr(locale, text);
+  const t = (text: string, vars?: Record<string, string | number>) =>
+    tr(locale, text, vars);
 
   // Real rows from Postgres. The landing must never invent numbers or people:
   // stats and the feed both degrade to an empty state when the DB is down.
@@ -94,10 +95,10 @@ export default async function HomePage() {
                 href="#playground"
                 className="group inline-flex items-center gap-2 rounded-full border border-line bg-white/4 py-1 pl-1 pr-3 text-[12px] text-ink/75 backdrop-blur-md transition-colors duration-200 hover:border-line-strong hover:text-ink"
               >
-                <span className="grad-brand rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white">
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold tracking-[0.02em] text-accent">
                   {t("new")}
                 </span>
-                {t("14 layouts + audio-reactive cards")}
+                {t("{count} layouts + audio-reactive cards", { count: LAYOUTS.length })}
                 <ArrowUpRight
                   className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                   strokeWidth={2}
@@ -107,7 +108,7 @@ export default async function HomePage() {
               <h1 className="mt-6 font-display text-[clamp(3.1rem,7.2vw,5.6rem)] font-semibold leading-[0.85] tracking-[-0.045em]">
                 {t("one link.")}
                 <br />
-                <span className="grad-text">{t("all of you.")}</span>
+                <span className="text-accent">{t("all of you.")}</span>
               </h1>
 
               <p className="mt-6 max-w-[36ch] text-[16px] leading-relaxed text-ink/75">
@@ -136,10 +137,10 @@ export default async function HomePage() {
               </div>
 
               <div className="mt-7 flex items-center gap-2.5">
-                <span aria-hidden="true" className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-ok" />
-                </span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-2 rounded-full bg-ok"
+                />
                 <p className="text-[13px] text-muted">
                   <CountUp to={stats.pages} /> {t("pages already made")}
                 </p>

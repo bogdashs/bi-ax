@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useMediaSrc } from "@/components/use-media-src";
 import type { AvatarRing, AvatarShape } from "@/lib/profile";
 
@@ -8,12 +8,28 @@ const SHAPE_CLASS: Record<AvatarShape, string> = {
   circle: "rounded-full",
   squircle: "rounded-[30%]",
   square: "rounded-[14%]",
+  blob: "",
+  hex: "",
+  arch: "",
 };
 
 const SHAPE_RADIUS: Record<AvatarShape, string> = {
   circle: "9999px",
   squircle: "30%",
   square: "14%",
+  blob: "44% 56% 58% 42% / 48% 42% 58% 52%",
+  hex: "16%",
+  arch: "50% 50% 14% 14% / 46% 46% 14% 14%",
+};
+
+/** Organic outlines that a plain border-radius cannot draw. */
+const SHAPE_STYLE: Partial<Record<AvatarShape, CSSProperties>> = {
+  blob: { borderRadius: SHAPE_RADIUS.blob },
+  arch: { borderRadius: SHAPE_RADIUS.arch },
+  hex: {
+    clipPath:
+      "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)",
+  },
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -78,6 +94,7 @@ export function Avatar({
 
   const radius = SHAPE_CLASS[shape] ?? SHAPE_CLASS.circle;
   const roundRadius = SHAPE_RADIUS[shape] ?? SHAPE_RADIUS.circle;
+  const shapeStyle = SHAPE_STYLE[shape];
   const hue = ringHue >= 0 ? ringHue : hueA;
   const color = `oklch(0.84 0.13 ${hue})`;
   const speed = clamp(ringSpeed, 2, 24);
@@ -87,7 +104,7 @@ export function Avatar({
     url && !failed ? (
       <span
         className={`relative block shrink-0 overflow-hidden ring-1 ring-inset ring-white/25 ${radius} ${className}`}
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, ...shapeStyle }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -113,6 +130,7 @@ export function Avatar({
           height: size,
           fontSize: Math.round(size * 0.42),
           backgroundImage: `linear-gradient(140deg, oklch(0.9 0.12 ${hueA}), oklch(0.78 0.17 ${hueB}))`,
+          ...shapeStyle,
         }}
       >
         {name.charAt(0).toUpperCase()}

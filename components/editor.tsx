@@ -104,6 +104,7 @@ import {
   ICON_OPTIONS,
   isSpreadLayout,
   LAYOUTS,
+  LINK_HOVERS,
   LINK_STYLES,
   MAX_UPLOAD_MB,
   MAX_VIDEO_MB,
@@ -571,6 +572,7 @@ export function Editor({
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
   const [stickerError, setStickerError] = useState("");
+  const [linkIconError, setLinkIconError] = useState("");
   const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -964,10 +966,60 @@ export function Editor({
   }
 
   function removeLink(id: string) {
+    const target = profileRef.current.links.find((link) => link.id === id);
     update((current) => ({
       ...current,
       links: current.links.filter((link) => link.id !== id),
     }));
+    if (target?.iconImage) void deleteStoredMedia(target.iconImage);
+  }
+
+  function toggleFeaturedLink(id: string) {
+    update((current) => ({
+      ...current,
+      links: current.links.map((link) => ({
+        ...link,
+        featured: link.id === id ? !link.featured : false,
+      })),
+    }));
+  }
+
+  async function uploadLinkIcon(id: string, file: File) {
+    setLinkIconError("");
+
+    if (!file.type.startsWith("image/")) {
+      setLinkIconError("pick an image — png, webp or gif");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    if (sizeError) {
+      setLinkIconError(sizeError);
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const previous =
+        profileRef.current.links.find((link) => link.id === id)?.iconImage ??
+        "";
+      const ref = await storeFile(file, "image");
+      patchLink(id, { iconImage: ref });
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setLinkIconError(
+        mediaErrorMessage(error, "couldn't save the icon — try a smaller file"),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearLinkIcon(id: string) {
+    const previous =
+      profileRef.current.links.find((link) => link.id === id)?.iconImage ?? "";
+    patchLink(id, { iconImage: "" });
+    void deleteStoredMedia(previous);
   }
 
   function toggleBadge(id: string) {
@@ -1457,6 +1509,7 @@ export function Editor({
       previous.customFont,
       previous.trackUrl,
       ...(previous.stickers ?? []).map((sticker) => sticker.src),
+      ...(previous.links ?? []).map((link) => link.iconImage ?? ""),
     ].forEach((ref) => {
       void deleteStoredMedia(ref);
     });
@@ -2426,7 +2479,7 @@ export function Editor({
                                 r1x.lol/{item.handle}
                               </span>
                               {item.primary && (
-                                <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.08em] text-accent">
+                                <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9.5px] font-medium tracking-[0.01em] text-accent">
                                   {t("main")}
                                 </span>
                               )}
@@ -3006,6 +3059,60 @@ export function Editor({
                         hint="turn off to freeze the background lights"
                         checked={profile.gradientMotion}
                         onChange={(value) => patch("gradientMotion", value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[14px] font-medium">
+                        {t("text colours")}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update((current) => ({
+                            ...current,
+                            nameHue: -1,
+                            linkHue: -1,
+                            bioHue: -1,
+                          }))
+                        }
+                        className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:bg-white/10 hover:text-ink"
+                      >
+                        {t("palette")}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-faint">
+                      {t("each one follows the palette until you move it.")}
+                    </p>
+                    <div className="mt-3 space-y-3">
+                      <Range
+                        label="name colour"
+                        value={
+                          profile.nameHue >= 0 ? profile.nameHue : profile.hueA
+                        }
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("nameHue", value)}
+                      />
+                      <Range
+                        label="link colour"
+                        value={
+                          profile.linkHue >= 0 ? profile.linkHue : profile.hueA
+                        }
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("linkHue", value)}
+                      />
+                      <Range
+                        label="bio colour"
+                        value={
+                          profile.bioHue >= 0 ? profile.bioHue : profile.hueA
+                        }
+                        min={0}
+                        max={360}
+                        onChange={(value) => patch("bioHue", value)}
                       />
                     </div>
                   </div>
@@ -3685,6 +3792,30 @@ export function Editor({
                     </div>
                   </div>
 
+                  <div className="mt-4">
+                    <p className="text-[14px] text-muted">{t("hover effect")}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {LINK_HOVERS.map((effect) => {
+                        const active = profile.linkHover === effect.id;
+                        return (
+                          <button
+                            key={effect.id}
+                            type="button"
+                            onClick={() => patch("linkHover", effect.id)}
+                            title={t(effect.hint)}
+                            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+                              active
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:bg-white/10 hover:text-ink"
+                            }`}
+                          >
+                            {t(effect.name)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="mt-3">
                     <Switch
                       label="hover previews"
@@ -3762,9 +3893,58 @@ export function Editor({
                             patchLink(link.id, { preview: event.target.value })
                           }
                         />
+                        <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
+                          <input
+                            className={`${inputClass} min-w-[160px] flex-1`}
+                            value={link.group ?? ""}
+                            maxLength={24}
+                            placeholder={t("group — empty means no heading")}
+                            onChange={(event) =>
+                              patchLink(link.id, { group: event.target.value })
+                            }
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleFeaturedLink(link.id)}
+                            className={`rounded-full border px-3 py-2 text-[12.5px] transition-colors ${
+                              link.featured
+                                ? "border-accent/60 bg-accent/10 text-ink"
+                                : "border-line bg-white/5 text-muted hover:text-ink"
+                            }`}
+                          >
+                            {link.featured ? t("featured") : t("make featured")}
+                          </button>
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-2 text-[12.5px] text-ink/75 transition-colors hover:bg-white/10 hover:text-ink">
+                            <Upload className="size-3.5" strokeWidth={2} />
+                            {link.iconImage ? t("replace icon") : t("icon image")}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) void uploadLinkIcon(link.id, file);
+                                event.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {link.iconImage && (
+                            <button
+                              type="button"
+                              onClick={() => clearLinkIcon(link.id)}
+                              className="rounded-full px-2.5 py-2 text-[12.5px] text-muted transition-colors hover:text-ink"
+                            >
+                              {t("remove")}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
+
+                  {linkIconError && (
+                    <p className="mt-2 text-[13px] text-err">{linkIconError}</p>
+                  )}
 
                   <button
                     type="button"
@@ -4709,7 +4889,7 @@ export function Editor({
                                   />
                                 )}
                                 {isGranted && (
-                                  <span className="rounded-full border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-accent">
+                                  <span className="rounded-full border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.02em] text-accent">
                                     {t("granted")}
                                   </span>
                                 )}
@@ -4843,7 +5023,7 @@ export function Editor({
                     <div className="rounded-[16px] border border-line bg-white/5 p-4">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-[14px] font-medium">{t("click-to-enter screen")}</p>
-                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-accent">{t("autoplay")}</span>
+                        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.02em] text-accent">{t("autoplay")}</span>
                       </div>
                       <p className="mt-0.5 text-[12.5px] leading-relaxed text-faint">
                         {t(
@@ -5072,7 +5252,7 @@ export function Editor({
                   >
                     <div
                       onPointerDown={startPlayerDrag}
-                      className="mb-1 flex cursor-grab touch-none select-none items-center justify-center gap-1 rounded-full border border-line bg-[#0b1220]/85 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-faint active:cursor-grabbing"
+                      className="mb-1 flex cursor-grab touch-none select-none items-center justify-center gap-1 rounded-full border border-line bg-[#0b1220]/85 py-1 font-mono text-[10px] tracking-[0.02em] text-faint active:cursor-grabbing"
                     >
                       <GripVertical className="size-3" strokeWidth={2} />{t("drag")}</div>
                     <PlayerDock profile={profile} />

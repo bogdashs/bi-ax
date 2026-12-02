@@ -79,7 +79,7 @@ export function ProfileIntro({ profile }: { profile: BiaProfile }) {
           )}
         </p>
         {addresses.length > 0 && (
-          <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.24em] text-faint">
+          <p className="mt-2 font-mono text-[10.5px] tracking-[0.02em] text-faint">
             {addresses.map((handle) => addressText(profile, handle)).join(" · ")}
           </p>
         )}

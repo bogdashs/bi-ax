@@ -71,7 +71,9 @@ function FeedRow({
           )}
         </span>
         <span className="mt-0.5 block truncate text-[12px] leading-tight tabular-nums text-muted">
-          {formatViews(profile.views)} {t("views")}
+          {profile.views === 1
+            ? t("1 view")
+            : `${formatViews(profile.views)} ${t("views")}`}
         </span>
       </span>
       <ArrowUpRight

@@ -247,7 +247,7 @@ export function LandingPlayground() {
       </div>
 
       <div>
-        <p className="font-mono text-[11.5px] uppercase tracking-[0.18em] text-faint">
+        <p className="font-mono text-[11.5px] tracking-[0.02em] text-faint">
           {t("try it right here")}
         </p>
         <h3 className="mt-3 font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
@@ -260,7 +260,7 @@ export function LandingPlayground() {
         </p>
 
         <div className="mt-7">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="text-[11.5px] font-semibold tracking-[0.02em] text-faint">
             {t("palette")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -290,7 +290,7 @@ export function LandingPlayground() {
         </div>
 
         <div className="mt-6">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="text-[11.5px] font-semibold tracking-[0.02em] text-faint">
             {t("surface")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -313,7 +313,7 @@ export function LandingPlayground() {
         </div>
 
         <div className="mt-6">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="text-[11.5px] font-semibold tracking-[0.02em] text-faint">
             {t("effects")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">

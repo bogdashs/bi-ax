@@ -165,7 +165,7 @@ export default async function ReportPage({
         <input type="hidden" name="handle" value={clean} />
 
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+          <span className="mb-1.5 block text-[11px] font-medium tracking-[0.01em] text-faint">
             {t("reason")}
           </span>
           <select
@@ -183,7 +183,7 @@ export default async function ReportPage({
         </label>
 
         <label className="mt-3 block">
-          <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+          <span className="mb-1.5 block text-[11px] font-medium tracking-[0.01em] text-faint">
             {t("details (optional)")}
           </span>
           <textarea

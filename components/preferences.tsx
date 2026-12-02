@@ -200,7 +200,7 @@ export function Preferences({ className = "" }: { className?: string }) {
                 </button>
               </div>
 
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+              <p className="mt-3 font-mono text-[10px] tracking-[0.02em] text-faint">
                 {t("language")}
               </p>
               <div
@@ -210,8 +210,8 @@ export function Preferences({ className = "" }: { className?: string }) {
               >
                 {[
                   { value: "auto" as const, label: t("auto") },
-                  { value: "en" as const, label: "EN" },
-                  { value: "ru" as const, label: "RU" },
+                  { value: "en" as const, label: "en" },
+                  { value: "ru" as const, label: "ru" },
                 ].map((item) => (
                   <button
                     key={item.value}
@@ -219,7 +219,7 @@ export function Preferences({ className = "" }: { className?: string }) {
                     role="radio"
                     aria-checked={choice === item.value}
                     onClick={() => chooseLocale(item.value)}
-                    className={`rounded-full px-2 py-1.5 font-mono text-[11px] uppercase transition-colors ${
+                    className={`rounded-full px-2 py-1.5 font-mono text-[11px] transition-colors ${
                       choice === item.value
                         ? "bg-accent text-[#08121f]"
                         : "text-faint hover:text-ink"
@@ -230,7 +230,7 @@ export function Preferences({ className = "" }: { className?: string }) {
                 ))}
               </div>
 
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+              <p className="mt-4 font-mono text-[10px] tracking-[0.02em] text-faint">
                 {t("theme")}
               </p>
               <div

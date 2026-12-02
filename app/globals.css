@@ -399,6 +399,30 @@
     animation: text-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Optional link hover treatments. `translate` is used instead of `transform`
+     so they stack on top of the per-layout hover transforms. */
+  .link-hover-lift a {
+    transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-hover-lift a:hover {
+      translate: 0 -2px;
+    }
+  }
+
+  .link-hover-glow a:hover {
+    box-shadow:
+      0 0 0 1px var(--bx-glow, oklch(0.84 0.14 200 / 0.45)),
+      0 12px 28px -16px var(--bx-glow, oklch(0.84 0.14 200 / 0.45));
+  }
+
+  .link-hover-underline a:hover {
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
   .trail-spark {
     border-radius: 9999px;
     background: currentColor;

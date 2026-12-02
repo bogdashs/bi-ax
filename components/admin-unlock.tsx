@@ -47,7 +47,7 @@ export function AdminUnlock() {
         </p>
 
         <label className="mt-6 block">
-          <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+          <span className="mb-1.5 block text-[11px] font-medium tracking-[0.01em] text-faint">
             {t("password")}
           </span>
           <input

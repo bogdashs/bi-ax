@@ -106,7 +106,7 @@ export default function CookiesPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <code className="font-mono text-[12px] text-ink">{row.name}</code>
               <span
-                className={`text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
+                className={`text-[10.5px] font-semibold tracking-[0.01em] ${
                   row.optional ? "text-accent" : "text-faint"
                 }`}
               >

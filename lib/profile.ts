@@ -8,6 +8,12 @@ export type ProfileLink = {
   icon: IconName;
   /** Optional image shown in the hover preview; falls back to the site favicon. */
   preview?: string;
+  /** Optional uploaded icon; falls back to `icon` when empty. */
+  iconImage?: string;
+  /** Heading this link sits under, "" = no heading. */
+  group?: string;
+  /** One featured link is drawn as a wide tile above the rest. */
+  featured?: boolean;
 };
 
 export type CursorMode = "glow" | "ring" | "spotlight" | "none";
@@ -41,7 +47,9 @@ export type LinkStyle =
   | "grid"
   | "tiles"
   | "icon";
-export type AvatarShape = "circle" | "squircle" | "square";
+/** Optional hover treatment for every link on the page. */
+export type LinkHover = "none" | "lift" | "glow" | "underline";
+export type AvatarShape = "circle" | "squircle" | "square" | "blob" | "hex" | "arch";
 export type PhotoFit = "cover" | "contain";
 export type PlayerStyle = "full" | "compact" | "vinyl";
 export type PlayerCorner =
@@ -177,6 +185,11 @@ export type BiaProfile = {
 
   // — card composition —
   linkStyle: LinkStyle;
+  linkHover: LinkHover;
+  /** Per-element text hues, -1 = follow the palette. */
+  nameHue: number;
+  linkHue: number;
+  bioHue: number;
   cursorHue: number;
   cursorOpacity: number;
   cursorSize: number;
@@ -410,10 +423,20 @@ export const LINK_STYLES: { id: LinkStyle; name: string; hint: string }[] = [
   { id: "icon", name: "icons", hint: "no labels" },
 ];
 
+export const LINK_HOVERS: { id: LinkHover; name: string; hint: string }[] = [
+  { id: "none", name: "none", hint: "keep the preset's own hover" },
+  { id: "lift", name: "lift", hint: "links rise under the cursor" },
+  { id: "glow", name: "glow", hint: "a soft halo in your colour" },
+  { id: "underline", name: "underline", hint: "a line under the label" },
+];
+
 export const AVATAR_SHAPES: { id: AvatarShape; name: string }[] = [
   { id: "circle", name: "circle" },
   { id: "squircle", name: "squircle" },
   { id: "square", name: "square" },
+  { id: "blob", name: "blob" },
+  { id: "hex", name: "hexagon" },
+  { id: "arch", name: "arch" },
 ];
 
 export const PLAYER_STYLES: { id: PlayerStyle; name: string; hint: string }[] = [
@@ -626,6 +649,10 @@ export const DEFAULT_PROFILE: BiaProfile = {
   brandingRemovedAt: null,
 
   linkStyle: "auto",
+  linkHover: "none",
+  nameHue: -1,
+  linkHue: -1,
+  bioHue: -1,
   cursorHue: -1,
   cursorOpacity: 100,
   cursorSize: 100,
@@ -731,6 +758,11 @@ export function mergeProfile(raw: unknown): BiaProfile {
     Number.isFinite(input) ? (input as number) : fallback;
   const bounded = (input: unknown, fallback: number, min: number, max: number) =>
     Math.min(max, Math.max(min, number(input, fallback)));
+  /** -1 means "follow the palette"; anything else is a real hue. */
+  const hue = (input: unknown) => {
+    const next = number(input, -1);
+    return next >= 0 ? Math.round(next) % 360 : -1;
+  };
   const photoFit: PhotoFit =
     value.photoFit === "contain" ? "contain" : "cover";
   // Stickers arrive from localStorage drafts and old jsonb payloads alike, so
@@ -780,15 +812,29 @@ export function mergeProfile(raw: unknown): BiaProfile {
       : DEFAULT_PROFILE.addressStyle,
     addressLayout:
       value.addressLayout === "stacked" ? "stacked" : DEFAULT_PROFILE.addressLayout,
-    links: (Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links).map(
-      (link) => ({
+    links: (Array.isArray(value.links) ? value.links : DEFAULT_PROFILE.links)
+      .map((link) => ({
         ...link,
         // Drop icons removed from the picker instead of rendering a blank
         // select. Older saved payloads may still name a retired brand.
         icon: ICON_OPTIONS.includes(link.icon) ? link.icon : "globe",
-      }),
-    ),
+        iconImage:
+          typeof link.iconImage === "string" ? link.iconImage : "",
+        group: typeof link.group === "string" ? link.group.slice(0, 24) : "",
+        featured: link.featured === true,
+      }))
+      // Only ever one featured link: stale payloads may carry several.
+      .map((link, index, all) => ({
+        ...link,
+        featured: all.findIndex((item) => item.featured) === index && link.featured,
+      })),
     views: Number.isFinite(value.views) ? value.views! : DEFAULT_PROFILE.views,
+    linkHover: LINK_HOVERS.some((item) => item.id === value.linkHover)
+      ? value.linkHover!
+      : DEFAULT_PROFILE.linkHover,
+    nameHue: hue(value.nameHue),
+    linkHue: hue(value.linkHue),
+    bioHue: hue(value.bioHue),
     cardRadius: Number.isFinite(value.cardRadius)
       ? value.cardRadius!
       : DEFAULT_PROFILE.cardRadius,

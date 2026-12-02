@@ -218,7 +218,7 @@ function BanRequestCard({
         >
           @{request.handle}
         </Link>
-        <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+        <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-err">
           {t("block request")}
         </span>
         <span className="text-[12px] text-faint">
@@ -467,7 +467,7 @@ export default async function AdminPage({
                   >
                     @{profile.handle}
                   </Link>
-                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
+                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-amber-300">
                     {t("pause expired")}
                   </span>
                   <span className="text-[12px] text-faint">
@@ -684,25 +684,25 @@ export default async function AdminPage({
                         </Link>
 
                         {profile.bannedAt ? (
-                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-err">
                             {t("blocked")}
                           </span>
                         ) : active ? (
-                          <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300">
+                          <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-amber-300">
                             {t("paused")}
                           </span>
                         ) : expiredPause ? (
-                          <span className="rounded-full border border-amber-400/30 bg-amber-400/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300/80">
+                          <span className="rounded-full border border-amber-400/30 bg-amber-400/5 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-amber-300/80">
                             {t("pause expired")}
                           </span>
                         ) : (
-                          <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ok">
+                          <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-ok">
                             {t("live")}
                           </span>
                         )}
 
                         {profile.role === "curator" && (
-                          <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
+                          <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-accent">
                             {t("mod")}
                           </span>
                         )}
@@ -716,7 +716,7 @@ export default async function AdminPage({
                         )}
 
                         {requested && (
-                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-err">
+                          <span className="rounded-full border border-err/40 bg-err/10 px-2 py-0.5 text-[10px] font-semibold tracking-[0.01em] text-err">
                             {t("block requested")}
                           </span>
                         )}
