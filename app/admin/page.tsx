@@ -366,9 +366,11 @@ export default async function AdminPage({
               {t("lock")}
             </button>
           </form>
-          <a href="/api/logout" className={BTN}>
-            {t("log out")}
-          </a>
+          <form action="/api/logout" method="post" className="contents">
+            <button type="submit" className={`${BTN} cursor-pointer`}>
+              {t("log out")}
+            </button>
+          </form>
         </div>
       </header>
 

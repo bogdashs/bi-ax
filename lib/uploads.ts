@@ -84,12 +84,15 @@ export async function saveUpload(
 
   const name = uploadName(kind, ext);
   const directory = path.join(uploadRoot(), userId);
+  await assertQuota(userId, file.size);
   await mkdir(/* turbopackIgnore: true */ directory, { recursive: true });
   await writeFile(
     /* turbopackIgnore: true */ path.join(directory, name),
     Buffer.from(await file.arrayBuffer()),
     { flag: "wx" },
   );
+  addUsage(userId, file.size, 1);
+  maybeCleanup(userId);
 
   return {
     name,
@@ -112,6 +115,126 @@ const PART_ID_RE = /^[a-z0-9-]{8,40}$/;
 const PART_INDEX_RE = /^\d{6}$/;
 
 export const MAX_PART_BYTES = 64 * 1024;
+
+/**
+ * Storage ceiling for one account. The quota covers finished files and staged
+ * slices alike; without it a signed-in account could fill the disk because
+ * nothing else bounds the number of abandoned split uploads.
+ */
+export const ACCOUNT_QUOTA_BYTES = 1024 * 1024 * 1024;
+
+/**
+ * The file-count ceiling for one account. Bytes alone do not bound inodes:
+ * a one-byte slice is a valid slice, so a determined account could create
+ * millions of tiny files long before it spends the byte quota.
+ */
+export const ACCOUNT_QUOTA_FILES = 50_000;
+
+/**
+ * Upper bound on slices per upload. The editor sends ~6 KB slices, so a 50 MB
+ * video needs about 8.5k; the cap stops a one-byte-slice flood from burning
+ * inodes while still leaving room for the real client.
+ */
+const PART_COUNT_LIMIT = 20_000;
+/** Slice requests allowed per account in ten minutes; see the upload route. */
+export const MAX_PARTS_PER_WINDOW = 20_000;
+const USAGE_TTL_MS = 60_000;
+const CLEANUP_INTERVAL_MS = 10 * 60 * 1000;
+
+const usageCache = new Map<
+  string,
+  { bytes: number; files: number; at: number }
+>();
+const stagedBytes = new Map<string, number>();
+const lastCleanup = new Map<string, number>();
+
+type Usage = { bytes: number; files: number };
+
+async function directoryUsage(dir: string): Promise<Usage> {
+  const entries = await readdir(/* turbopackIgnore: true */ dir).catch(
+    () => [] as string[],
+  );
+
+  const total: Usage = { bytes: 0, files: 0 };
+  for (const entry of entries) {
+    const full = path.join(dir, entry);
+    const info = await stat(/* turbopackIgnore: true */ full).catch(() => null);
+    if (!info) continue;
+    if (info.isDirectory()) {
+      const nested = await directoryUsage(full);
+      total.bytes += nested.bytes;
+      total.files += nested.files;
+    } else {
+      total.bytes += info.size;
+      total.files += 1;
+    }
+  }
+  return total;
+}
+
+/** Cached per account; a write keeps the cache warm instead of rescanning. */
+async function accountUsage(userId: string): Promise<Usage> {
+  const cached = usageCache.get(userId);
+  if (cached && Date.now() - cached.at < USAGE_TTL_MS) return cached;
+
+  const usage = await directoryUsage(path.join(uploadRoot(), userId));
+  usageCache.set(userId, { ...usage, at: Date.now() });
+  return usage;
+}
+
+function addUsage(userId: string, bytes: number, files: number) {
+  const cached = usageCache.get(userId);
+  usageCache.set(userId, {
+    bytes: Math.max(0, (cached?.bytes ?? 0) + bytes),
+    files: Math.max(0, (cached?.files ?? 0) + files),
+    at: Date.now(),
+  });
+}
+
+function forgetUsage(userId: string) {
+  usageCache.delete(userId);
+  for (const key of stagedBytes.keys()) {
+    if (key.startsWith(`${userId}:`)) stagedBytes.delete(key);
+  }
+}
+
+async function assertQuota(userId: string, bytes: number, files = 1) {
+  const used = await accountUsage(userId);
+  if (
+    used.bytes + bytes > ACCOUNT_QUOTA_BYTES ||
+    used.files + files > ACCOUNT_QUOTA_FILES
+  ) {
+    throw new UploadError(
+      "this account's storage is full — remove some media first",
+    );
+  }
+}
+
+/** Staged bytes for one split upload, without walking the folder per slice. */
+async function stagedBytesFor(
+  userId: string,
+  partId: string,
+): Promise<number> {
+  const key = `${userId}:${partId}`;
+  const known = stagedBytes.get(key);
+  if (known !== undefined) return known;
+
+  // The cache is an optimisation, never a second source of truth: if a flood
+  // of part ids fills it, drop it and rebuild from disk.
+  if (stagedBytes.size > ACCOUNT_QUOTA_FILES + 5_000) stagedBytes.clear();
+
+  const usage = await directoryUsage(uploadPartsDirectory(userId, partId));
+  stagedBytes.set(key, usage.bytes);
+  return usage.bytes;
+}
+
+function maybeCleanup(userId: string) {
+  const now = Date.now();
+  const last = lastCleanup.get(userId) ?? 0;
+  if (now - last < CLEANUP_INTERVAL_MS) return;
+  lastCleanup.set(userId, now);
+  cleanupStaleParts(userId);
+}
 
 function partsDirectory(userId: string): string {
   return path.join(uploadRoot(), userId, ".parts");
@@ -152,6 +275,7 @@ export async function saveUploadPart(
   partId: string,
   index: number,
   data: Buffer,
+  total: number,
 ): Promise<void> {
   if (!Number.isInteger(index) || index < 0 || index > 999_999) {
     throw new UploadError("unknown upload");
@@ -159,8 +283,23 @@ export async function saveUploadPart(
   if (data.length === 0 || data.length > MAX_PART_BYTES) {
     throw new UploadError("bad part size");
   }
+  if (!Number.isFinite(total) || total <= 0) {
+    throw new UploadError("bad upload request");
+  }
+
+  // A slice index is a filename; without a bound a one-byte flood could create
+  // millions of inodes. The editor's slices are ~6 KB, so one per kilobyte of
+  // the declared size is generous.
+  const partLimit = Math.min(PART_COUNT_LIMIT, Math.ceil(total / 1024) + 16);
+  if (index >= partLimit) throw new UploadError("unknown upload");
 
   const directory = uploadPartsDirectory(userId, partId);
+  const already = await stagedBytesFor(userId, partId);
+  if (already + data.length > total) {
+    throw new UploadError("upload is larger than declared");
+  }
+  await assertQuota(userId, data.length);
+
   await mkdir(/* turbopackIgnore: true */ directory, { recursive: true });
   await writeFile(
     /* turbopackIgnore: true */
@@ -168,7 +307,9 @@ export async function saveUploadPart(
     data,
   );
 
-  if (index === 0) cleanupStaleParts(userId);
+  stagedBytes.set(`${userId}:${partId}`, already + data.length);
+  addUsage(userId, data.length, 1);
+  maybeCleanup(userId);
 }
 
 /** Shared checks for a split upload. Returns the final extension. */
@@ -256,6 +397,7 @@ export async function finalizeUploadParts(
       recursive: true,
       force: true,
     }).catch(() => {});
+    stagedBytes.delete(`${userId}:${partId}`);
     throw error instanceof UploadError
       ? error
       : new UploadError("upload was interrupted");
@@ -266,6 +408,7 @@ export async function finalizeUploadParts(
       recursive: true,
       force: true,
     }).catch(() => {});
+    stagedBytes.delete(`${userId}:${partId}`);
     throw new UploadError("upload is incomplete");
   }
 
@@ -274,6 +417,7 @@ export async function finalizeUploadParts(
     recursive: true,
     force: true,
   }).catch(() => {});
+  stagedBytes.delete(`${userId}:${partId}`);
 
   return { name, url: `/api/media/${userId}/${name}`, bytes: total };
 }
@@ -322,6 +466,7 @@ export async function deleteUpload(
   await rm(/* turbopackIgnore: true */ path.join(uploadRoot(), userId, name), {
     force: true,
   });
+  forgetUsage(userId);
 }
 
 /**
@@ -339,4 +484,5 @@ export async function deleteUserUploads(userId: string): Promise<void> {
   }).catch((error) => {
     console.error("[uploads] could not remove the account folder", error);
   });
+  forgetUsage(userId);
 }

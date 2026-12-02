@@ -517,8 +517,8 @@ export async function getRecentPublicProfiles(
       bio: sql<string>`coalesce(${profiles.data} ->> 'bio', '')`,
       avatar: sql<string>`coalesce(${profiles.data} ->> 'avatar', '')`,
       avatarShape: sql<AvatarShape>`coalesce(${profiles.data} ->> 'avatarShape', 'circle')`,
-      hueA: sql<number>`coalesce((${profiles.data} ->> 'hueA')::int, 205)`,
-      hueB: sql<number>`coalesce((${profiles.data} ->> 'hueB')::int, 265)`,
+      hueA: sql<number>`case when (${profiles.data} ->> 'hueA') ~ '^[0-9]{1,3}$' then least(360, (${profiles.data} ->> 'hueA')::int) else 205 end`,
+      hueB: sql<number>`case when (${profiles.data} ->> 'hueB') ~ '^[0-9]{1,3}$' then least(360, (${profiles.data} ->> 'hueB')::int) else 265 end`,
     })
     .from(profiles)
     .where(isNull(profiles.bannedAt))
@@ -617,7 +617,16 @@ export async function saveProfileForUser(
       .values({
         userId,
         handle,
-        data: { ...data, handle, grantedBadges: [], teamTags: [] },
+        // Server-owned fields start empty on the very first write too: a
+        // crafted editor payload must not arrive with the paid perk or a badge.
+        data: {
+          ...data,
+          handle,
+          grantedBadges: [],
+          teamTags: [],
+          brandingRemoved: false,
+          brandingRemovedAt: null,
+        },
       })
       .onConflictDoUpdate({
         target: profiles.userId,

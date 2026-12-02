@@ -91,12 +91,14 @@ export async function SiteHeader() {
                 >
                   {handle ? `@${handle}` : t("my page")}
                 </Link>
-                <a
-                  href="/api/logout"
-                  className="rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
-                >
-                  {t("log out")}
-                </a>
+                <form action="/api/logout" method="post" className="contents">
+                  <button
+                    type="submit"
+                    className="cursor-pointer rounded-full px-3 py-2 text-[13px] text-muted transition-colors duration-200 hover:text-white"
+                  >
+                    {t("log out")}
+                  </button>
+                </form>
                 <Link
                   href="/dashboard"
                   className="shine grad-brand rounded-full px-4 py-2 text-[13px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"

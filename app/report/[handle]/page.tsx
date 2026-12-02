@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
+import Script from "next/script";
+import { BrandMark } from "@/components/brand-mark";
 import { notFound } from "next/navigation";
 import { getTr } from "@/lib/i18n-server";
 import { getProfileOwner } from "@/lib/db/queries";
@@ -28,6 +29,7 @@ const ERRORS: Record<string, string> = {
   banned: "this page is already unavailable.",
   demo: "this is an official demo page — email us instead.",
   save: "couldn't save the report — try again.",
+  captcha: "captcha check failed — try again.",
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -145,6 +147,10 @@ export default async function ReportPage({
   }
 
   const errorText = error ? t(ERRORS[error] ?? ERRORS.save) : "";
+  // The widget is a plain script tag: this page stays a normal HTML form and
+  // never needs the app bundle. Without a site key (development) it is skipped
+  // and the route skips the check for the same reason.
+  const captchaSitekey = process.env.NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY;
 
   return (
     <Shell>
@@ -194,6 +200,16 @@ export default async function ReportPage({
             className="w-full resize-none rounded-[12px] border border-line bg-white/5 px-3 py-2.5 text-[13px] leading-relaxed text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/50"
           />
         </label>
+
+        {captchaSitekey && (
+          <>
+            <Script
+              src="https://smartcaptcha.yandexcloud.net/captcha.js"
+              strategy="afterInteractive"
+            />
+            <div className="smart-captcha mt-4" data-sitekey={captchaSitekey} />
+          </>
+        )}
 
         {errorText && (
           <p role="alert" className="mt-3 text-[12.5px] text-err">

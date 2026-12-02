@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { CodeInput } from "@/components/auth/code-input";
 import { HandleField } from "@/components/auth/handle-field";
 import { SmartCaptcha } from "@/components/auth/smart-captcha";
@@ -42,6 +48,8 @@ export function RegisterForm({
   const [notice, setNotice] = useState("");
   const [sending, startSending] = useTransition();
   const [captchaReset, setCaptchaReset] = useState(0);
+  const [requestCaptchaReset, setRequestCaptchaReset] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   // Controlled so a failed attempt does not uncheck the required consent box.
   const [consent, setConsent] = useState(false);
 
@@ -106,9 +114,19 @@ export function RegisterForm({
     setNotice("");
     startSending(async () => {
       try {
-        const result = await requestCodeAction({ handle, email });
+        // The widget writes its one-time token into a hidden input on the form.
+        const captchaToken = formRef.current
+          ? String(new FormData(formRef.current).get("smart-token") ?? "")
+          : "";
+        const result = await requestCodeAction({
+          handle,
+          email,
+          captchaToken,
+        });
         if (!result.ok) {
           setRequestError(result.error);
+          // A token is single use; ask for a fresh challenge on every retry.
+          setRequestCaptchaReset((count) => count + 1);
           return;
         }
         if (resend) {
@@ -124,6 +142,7 @@ export function RegisterForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         // Step one has no submit action: Enter should ask for the code, not
         // send the half-filled form to registerAction.
@@ -214,6 +233,8 @@ export function RegisterForm({
           </>
         ) : (
           <>
+            <SmartCaptcha resetSignal={requestCaptchaReset} />
+
             {requestError && (
               <p role="alert" className="mt-3 text-[12.5px] text-err">
                 {requestError}

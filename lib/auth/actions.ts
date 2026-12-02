@@ -74,6 +74,7 @@ function identityError(
 export async function requestCodeAction(input: {
   handle: string;
   email: string;
+  captchaToken?: string;
 }): Promise<CodeRequestState> {
   const mode = emailMode();
   const locale = await getLocale();
@@ -88,6 +89,7 @@ export async function requestCodeAction(input: {
     .toLowerCase();
 
   const requestHeaders = await headers();
+  const ip = clientIp(requestHeaders);
   const ipLimit = rateLimit(
     clientKey(requestHeaders, "code:ip"),
     10,
@@ -149,6 +151,12 @@ export async function requestCodeAction(input: {
         ),
       };
     }
+  }
+
+  // Without this a bot could mail-bomb an address through our SMTP: the IP
+  // limit alone was spoofable and there was no other human check here.
+  if (!(await verifyCaptcha(String(input.captchaToken ?? ""), ip))) {
+    return { ok: false, error: t("captcha check failed — try again.") };
   }
 
   const result = await issueRegistrationCode(email);

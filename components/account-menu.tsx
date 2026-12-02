@@ -225,10 +225,16 @@ export function AccountMenu({
                   <Trash2 className={ROW_ICON} strokeWidth={2} />
                   {t("delete account")}
                 </Link>
-                <a href="/api/logout" onClick={go} className={ROW}>
-                  <LogOut className={ROW_ICON} strokeWidth={2} />
-                  {t("log out")}
-                </a>
+                <form action="/api/logout" method="post" className="contents">
+                  <button
+                    type="submit"
+                    onClick={go}
+                    className={`${ROW} w-full cursor-pointer text-left`}
+                  >
+                    <LogOut className={ROW_ICON} strokeWidth={2} />
+                    {t("log out")}
+                  </button>
+                </form>
               </div>
             </div>
           </div>,

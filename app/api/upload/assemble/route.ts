@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/auth/rate-limit";
 import { finalizeUploadParts, UploadError } from "@/lib/uploads";
 import type { MediaKind } from "@/lib/media-kinds";
 import { assertUploadTarget } from "@/lib/uploads";
@@ -13,6 +14,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "sign in to upload files." },
       { status: 401 },
+    );
+  }
+
+  const limit = rateLimit(`upload-assemble:${user.id}`, 80, 10 * 60 * 1000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: `too many uploads — try again in ${limit.retryIn}s.` },
+      { status: 429 },
     );
   }
 

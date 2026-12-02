@@ -8,7 +8,6 @@ const buckets = new Map<string, Bucket>();
 const MAX_KEYS = 5000;
 
 function prune(now: number) {
-  if (buckets.size < MAX_KEYS) return;
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
   }
@@ -20,7 +19,17 @@ export function rateLimit(
   windowMs: number,
 ): { ok: true } | { ok: false; retryIn: number } {
   const now = Date.now();
-  prune(now);
+
+  // A flood of unique keys (an email per attempt, an address per request) must
+  // not grow this map without bound. Expired buckets go first; if the map is
+  // still full, the oldest insertion is dropped — the cap is memory safety,
+  // the limiters themselves stay in charge of behaviour.
+  if (buckets.size >= MAX_KEYS) prune(now);
+  while (buckets.size >= MAX_KEYS) {
+    const oldest = buckets.keys().next();
+    if (oldest.done) break;
+    buckets.delete(oldest.value);
+  }
 
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
@@ -39,15 +48,20 @@ export function rateLimit(
 /**
  * Best-effort client address.
  *
- * The left-most `X-Forwarded-For` entry is whatever the client chose to send,
- * so trusting it lets a script pick its own address — enough to escape every
- * per-address limit and to mint "unique" readers. Prefer the headers only a
- * proxy can set, then the right-most hop (added by the nearest proxy), and keep
- * the left-most entry as a last resort.
+ * Only a header the reverse proxy overwrites may key a limit or a view. The
+ * old code trusted `CF-Connecting-IP` first, but nothing on the box sets it:
+ * a client could pick its own address, escape every IP limit and mint
+ * "unique" readers. Cloudflare is supported explicitly through
+ * `TRUSTED_IP_HEADER=cf-connecting-ip`; with no such proxy configured the
+ * proxy-set headers (`X-Real-IP`, then the right-most `X-Forwarded-For` hop)
+ * are the only trustworthy sources.
  */
 export function clientIp(headers: Headers): string {
-  const cloudflare = headers.get("cf-connecting-ip");
-  if (cloudflare?.trim()) return cloudflare.trim();
+  const trusted = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase();
+  if (trusted) {
+    const value = headers.get(trusted)?.trim();
+    if (value) return value;
+  }
 
   const real = headers.get("x-real-ip");
   if (real?.trim()) return real.trim();

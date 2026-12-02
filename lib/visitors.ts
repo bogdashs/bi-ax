@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { clientIp } from "@/lib/auth/rate-limit";
 
 /**
@@ -132,11 +132,18 @@ export function uaClass(userAgent: string | null | undefined): string {
   return `${platform}|${browser}`;
 }
 
-function viewSecret(): string {
+/**
+ * Per-process fallback: a missing (or empty) variable must not turn the HMAC
+ * key into a value anyone can guess. `||` is deliberate — `??` treats an empty
+ * environment variable as a real secret, and then tokens are forgeable.
+ */
+const FALLBACK_SECRET = randomBytes(32).toString("hex");
+
+export function viewSecret(): string {
   return (
-    process.env.VIEW_HASH_SALT ??
-    process.env.SMARTCAPTCHA_SERVER_KEY ??
-    "biax-view-v1"
+    process.env.VIEW_HASH_SALT?.trim() ||
+    process.env.SMARTCAPTCHA_SERVER_KEY?.trim() ||
+    FALLBACK_SECRET
   );
 }
 

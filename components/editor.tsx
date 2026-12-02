@@ -1863,12 +1863,14 @@ export function Editor({
             >
               {t("delete account")}
             </Link>
-            <a
-              href="/api/logout"
-              className="rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
-            >
-              {t("log out")}
-            </a>
+            <form action="/api/logout" method="post" className="contents">
+              <button
+                type="submit"
+                className="cursor-pointer rounded-full px-3.5 py-2 text-[13.5px] text-muted transition-colors hover:text-ink"
+              >
+                {t("log out")}
+              </button>
+            </form>
           </div>
         </div>
       </header>

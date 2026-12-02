@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { assertUploadTarget, MAX_PART_BYTES, saveUploadPart, UploadError } from "@/lib/uploads";
+import { rateLimit } from "@/lib/auth/rate-limit";
+import {
+  assertUploadTarget,
+  MAX_PART_BYTES,
+  MAX_PARTS_PER_WINDOW,
+  saveUploadPart,
+  UploadError,
+} from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -11,6 +18,16 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "sign in to upload files." },
       { status: 401 },
+    );
+  }
+
+  // A 50 MB video is roughly 8.5k slices, so this only stops a flood, not a
+  // real upload. The quota in saveUploadPart is the actual disk bound.
+  const limit = rateLimit(`upload-part:${user.id}`, MAX_PARTS_PER_WINDOW, 10 * 60 * 1000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: `too many upload parts — try again in ${limit.retryIn}s.` },
+      { status: 429 },
     );
   }
 
@@ -37,7 +54,7 @@ export async function POST(request: Request) {
   const data = Buffer.from(await request.arrayBuffer());
 
   try {
-    await saveUploadPart(user.id, partId, index, data);
+    await saveUploadPart(user.id, partId, index, data, total);
     return new Response(null, { status: 204 });
   } catch (error) {
     if (error instanceof UploadError) {

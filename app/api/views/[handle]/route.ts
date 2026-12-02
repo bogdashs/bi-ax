@@ -16,6 +16,7 @@ import {
   isBot,
   isPrefetch,
   networkPrefix,
+  viewSecret,
   visitorKeyFor,
 } from "@/lib/visitors";
 
@@ -104,10 +105,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
   }
 
   const day = new Date().toISOString().slice(0, 10);
-  const salt =
-    process.env.VIEW_HASH_SALT ??
-    process.env.SMARTCAPTCHA_SERVER_KEY ??
-    "biax-view-v1";
+  const salt = viewSecret();
 
   const visitorKey = visitorKeyFor({ day, request, salt });
 

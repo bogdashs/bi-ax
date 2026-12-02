@@ -59,9 +59,11 @@ export async function GET(request: Request, context: Context) {
 
   // A hidden page must not leak its uploads through direct media URLs. The
   // owner keeps access so the editor can still preview and clear files.
+  let hidden = false;
   try {
     const moderation = await getProfileModerationByUser(ownerId);
     if (moderation?.bannedAt || (moderation && pauseActive(moderation))) {
+      hidden = true;
       const user = await getSessionUser();
       if (user?.id !== ownerId) {
         return new Response("not found", { status: 404 });
@@ -79,7 +81,9 @@ export async function GET(request: Request, context: Context) {
 
   const headers = new Headers({
     "content-type": upload.contentType,
-    "cache-control": CACHE_CONTROL,
+    // An owner-only response for a hidden page must never land in a shared
+    // cache: without this a CDN could serve it to everyone after the pause.
+    "cache-control": hidden ? "private, no-store" : CACHE_CONTROL,
     "accept-ranges": "bytes",
     "content-disposition": "inline",
     // Never let a browser reinterpret an upload as HTML or SVG.

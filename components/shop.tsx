@@ -341,13 +341,15 @@ export function Shop({
             {SITE.host}/{handle}
           </p>
         </div>
-        <a
-          href="/api/logout"
-          aria-label={t("log out")}
-          className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-faint transition-colors duration-200 hover:border-err/45 hover:text-err"
-        >
-          <LogOut className="size-4" strokeWidth={2} />
-        </a>
+        <form action="/api/logout" method="post" className="contents">
+          <button
+            type="submit"
+            aria-label={t("log out")}
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line text-faint transition-colors duration-200 hover:border-err/45 hover:text-err"
+          >
+            <LogOut className="size-4" strokeWidth={2} />
+          </button>
+        </form>
       </div>
 
       <nav

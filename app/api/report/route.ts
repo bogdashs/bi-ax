@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { clientKey, rateLimit } from "@/lib/auth/rate-limit";
+import { clientIp, clientKey, rateLimit } from "@/lib/auth/rate-limit";
+import { verifyCaptcha } from "@/lib/captcha";
 import { createReport, getProfileOwner } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
 import { pauseActive } from "@/lib/moderation";
@@ -18,6 +19,7 @@ type Body = {
   handle?: unknown;
   reason?: unknown;
   details?: unknown;
+  "smart-token"?: unknown;
 };
 
 /** The plain HTML form on /report/<handle> posts here; JSON clients still work. */
@@ -34,6 +36,13 @@ export async function POST(request: Request) {
 
   const redirect = (path: string) =>
     NextResponse.redirect(new URL(path, requestOrigin(request)), 303);
+
+  // The form is a few hundred bytes; anything larger is not a report.
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > 64 * 1024) {
+    if (form) return redirect("/?report=error");
+    return NextResponse.json({ error: "report is too large." }, { status: 413 });
+  }
 
   const limit = rateLimit(
     clientKey(request.headers, "report"),
@@ -108,6 +117,18 @@ export async function POST(request: Request) {
   if (!owner) return fail(404, "missing", "unknown page.");
   if (owner.bannedAt || pauseActive(owner)) {
     return fail(409, "banned", "this page is already unavailable.");
+  }
+
+  // A report has no session to gate it, so the captcha is the only proof a
+  // person is behind it. Checked late: a bad handle or a hidden page must not
+  // spend the visitor's one-time token.
+  if (
+    !(await verifyCaptcha(
+      String(read("smart-token") ?? ""),
+      clientIp(request.headers),
+    ))
+  ) {
+    return fail(400, "captcha", "captcha check failed — try again.");
   }
 
   const reporter = await getSessionUser();

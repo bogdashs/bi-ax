@@ -832,6 +832,14 @@ export function mergeProfile(raw: unknown): BiaProfile {
     linkHover: LINK_HOVERS.some((item) => item.id === value.linkHover)
       ? value.linkHover!
       : DEFAULT_PROFILE.linkHover,
+    // The palette is also read by the landing query with an ::int cast, so a
+    // string here would break the live feed for everyone. Keep it numeric.
+    hueA: Math.round(
+      bounded(value.hueA, DEFAULT_PROFILE.hueA, 0, 360),
+    ),
+    hueB: Math.round(
+      bounded(value.hueB, DEFAULT_PROFILE.hueB, 0, 360),
+    ),
     nameHue: hue(value.nameHue),
     linkHue: hue(value.linkHue),
     bioHue: hue(value.bioHue),

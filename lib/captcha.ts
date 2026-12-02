@@ -29,6 +29,8 @@ export async function verifyCaptcha(
           ...(ip ? { ip } : {}),
         }),
         cache: "no-store",
+        // A slow provider must not hold an auth/report request open forever.
+        signal: AbortSignal.timeout(8000),
       },
     );
 

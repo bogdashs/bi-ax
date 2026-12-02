@@ -80,7 +80,12 @@ means nothing is deployed.
   for minutes. The editor shows a percentage while it runs; real deployments
   upload in a single request. `saveUploadPart`/`finalizeUploadParts` in
   `lib/uploads.ts` keep the parts under `<UPLOAD_DIR>/<userId>/.parts` and join
-  them in index order.
+  them in index order. A split upload is bounded twice: every slice must fit
+  the declared `total`, and the index is capped at one per kilobyte (the real
+  client sends 6 KB slices); `ACCOUNT_QUOTA_BYTES` caps the whole per-user
+  folder, including abandoned parts. `POST /api/upload/part` and `/assemble`
+  are rate-limited per account, and stale parts are swept on any slice, not
+  only index 0.
 - Any component reading localStorage/IndexedDB must be a client component and
   render a loading state before hydration (see `MyProfile`).
 - Seeded demos (`mila`, `kai`, `nova`, `rio`, `juno` in `lib/demos.ts`) always
@@ -104,8 +109,11 @@ means nothing is deployed.
   cookie: anything the client can mint can be rotated, which is how incognito
   and airplane mode used to inflate the counter. The trade is that several
   readers behind one carrier NAT on the same platform and browser count once;
-  that is the point. `clientIp()` therefore prefers `cf-connecting-ip` /
-  `x-real-ip` / the right-most `X-Forwarded-For` hop — the left-most entry is
+  that is the point. `clientIp()` trusts only a header the proxy overwrites:
+  `TRUSTED_IP_HEADER` when a real Cloudflare sits in front, otherwise
+  `x-real-ip`, then the right-most `X-Forwarded-For` hop. `cf-connecting-ip`
+  is **not** trusted by default — nginx does not set it, so a client could
+  choose its own address and escape every limit. The left-most XFF entry is
   client-supplied and must never key a limit or a view. Bots (a missing UA
   counts as a bot), link unfurlers, prefetches, paused pages and the owner do
   not increment. Seeded demos are counted the same way in `demo_views`;
@@ -184,7 +192,9 @@ means nothing is deployed.
   Server actions re-check both, so the UI is not the boundary.
 - Abuse reports avoid hydration: the profile button is a plain link to
   `/report/<handle>`, and that page posts form-encoded to `/api/report`
-  (JSON clients still get JSON). Keep it JS-free.
+  (JSON clients still get JSON). Keep it a plain HTML form — the only script on
+  it is the SmartCaptcha widget, which writes its token into the enclosing form
+  as `smart-token`; the route verifies that token with `verifyCaptcha()`.
 - Registration uses Yandex SmartCaptcha when
   `NEXT_PUBLIC_SMARTCAPTCHA_SITEKEY` and `SMARTCAPTCHA_SERVER_KEY` are set.
   Without keys it is skipped in development and fails closed in production.
@@ -192,6 +202,18 @@ means nothing is deployed.
   pass `resetSignal` to `SmartCaptcha`; a failed login/registration shows a
   fresh challenge instead of a solved-but-dead widget. Auth fields are
   controlled because React 19 clears uncontrolled ones after a form action.
+  `requestCodeAction` is captcha-gated too (a code mail is the one action a
+  bot could otherwise use to mail-bomb an address), and the report route checks
+  the token before writing a report. `verifyCaptcha()` has an 8 s timeout so a
+  slow provider cannot pin an auth request open.
+- `/api/logout` is POST-only (a GET that destroys a session is CSRF-able) and
+  every caller is a small `<form method="post">`. `requestOrigin()` uses
+  `APP_URL` first and never `X-Forwarded-Host`, which nothing on the box sets.
+- `next.config.ts` adds HSTS, nosniff, XFO, Referrer-Policy,
+  Permissions-Policy and (production only) a CSP that allows the inline theme
+  and cookie scripts, remote owner media, and the SmartCaptcha origins.
+  `poweredByHeader` is off. The views HMAC falls back to a random per-process
+  secret when `VIEW_HASH_SALT`/the captcha key are empty.
 
 ## Routing trap
 
