@@ -33,6 +33,10 @@ export function Avatar({
   ring = "none",
   ringSpeed = 8,
   ringHue = -1,
+  frame = "",
+  frameScale = 130,
+  frameSpin = 0,
+  frameBehind = false,
   halo = false,
   online = false,
   reactive = false,
@@ -52,6 +56,12 @@ export function Avatar({
   ringSpeed?: number;
   /** -1 = follow the palette hue. */
   ringHue?: number;
+  /** "" or a media ref for the owner's own frame image. */
+  frame?: string;
+  frameScale?: number;
+  /** Seconds per turn, 0 keeps it still. */
+  frameSpin?: number;
+  frameBehind?: boolean;
   halo?: boolean;
   online?: boolean;
   reactive?: boolean;
@@ -59,6 +69,7 @@ export function Avatar({
   className?: string;
 }) {
   const url = useMediaSrc(src);
+  const frameUrl = useMediaSrc(frame) ?? "";
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -108,6 +119,33 @@ export function Avatar({
       </span>
     );
 
+  const showFrame = ring === "custom" && Boolean(frameUrl);
+  const frameSize = Math.round(
+    size * (clamp(frameScale, 80, 220) / 100),
+  );
+  const frameNode = showFrame ? (
+    // The owner's own png/gif, centred on the photo. Negative margins keep the
+    // rotation transform free for the spin.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={frameUrl}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      className={`pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none object-contain ${
+        frameSpin > 0 ? "avatar-ring-spin" : ""
+      }`}
+      style={{
+        width: frameSize,
+        height: frameSize,
+        marginLeft: -frameSize / 2,
+        marginTop: -frameSize / 2,
+        ["--ring-speed" as string]: `${clamp(frameSpin, 2, 60)}s`,
+      }}
+    />
+  ) : null;
+
   if (ring === "none" && !halo && !online) return core;
 
   return (
@@ -127,6 +165,8 @@ export function Avatar({
           }}
         />
       )}
+
+      {frameBehind && frameNode}
 
       {core}
 
@@ -313,6 +353,8 @@ export function Avatar({
             }}
           />
         ))}
+
+      {!frameBehind && frameNode}
 
       {online && (
         <span

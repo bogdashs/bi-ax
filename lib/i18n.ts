@@ -589,6 +589,7 @@ const RU: Record<string, string> = {
   "copy": "копировать",
   "open": "открыть",
   "remove": "убрать",
+  "replace": "заменить",
   "another name": "ещё имя",
   "show in card": "показывать в карточке",
   "hide from card": "скрыть из карточки",
@@ -990,6 +991,19 @@ const RU: Record<string, string> = {
   "sparkle": "искры",
   "twinkling stars around it": "мерцающие звёздочки вокруг",
   "corners": "уголки",
+  "your frame": "свой ободок",
+  "upload a transparent png or gif": "загрузи прозрачный png или gif",
+  "use a png or gif with a transparent middle. size above 100% lets the frame hang past the photo.":
+    "png или gif с прозрачной серединой. размер больше 100% выпускает ободок за пределы фото.",
+  "frame size": "размер ободка",
+  "frame spin": "вращение ободка",
+  "frame behind the photo": "ободок за фото",
+  "for frames that are painted, not cut out":
+    "для рамок, которые рисуют поверх, а не вырезают",
+  "pick an image — png, webp or gif with transparency":
+    "выбери картинку — png, webp или gif с прозрачностью",
+  "couldn't save the frame — try a smaller file":
+    "не удалось сохранить ободок — попробуй файл поменьше",
   "photo-style corner brackets": "рамка-уголки как у фото",
 
   // — badge tiers & descriptions —

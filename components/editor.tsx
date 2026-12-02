@@ -566,6 +566,7 @@ export function Editor({
   const [dirty, setDirty] = useState(false);
   const [mediaError, setMediaError] = useState("");
   const [avatarError, setAvatarError] = useState("");
+  const [frameError, setFrameError] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [fontError, setFontError] = useState("");
   const [audioError, setAudioError] = useState("");
@@ -586,6 +587,7 @@ export function Editor({
   const aliasRequest = useRef(0);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const frameInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const fontInput = useRef<HTMLInputElement>(null);
   const trackInput = useRef<HTMLInputElement>(null);
@@ -1162,6 +1164,52 @@ export function Editor({
     void deleteStoredMedia(previous);
   }
 
+  async function uploadFrame(file: File) {
+    setFrameError("");
+
+    if (!file.type.startsWith("image/")) {
+      setFrameError("pick an image — png, webp or gif with transparency");
+      return;
+    }
+
+    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    if (sizeError) {
+      setFrameError(sizeError);
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const previous = profileRef.current.avatarFrame;
+      const ref = await storeFile(file, "image");
+      commit({
+        ...profileRef.current,
+        avatarFrame: ref,
+        avatarRing: "custom",
+      });
+      void deleteStoredMedia(previous);
+    } catch (error) {
+      setFrameError(
+        mediaErrorMessage(error, "couldn't save the frame — try a smaller file"),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function clearFrame() {
+    const previous = profileRef.current.avatarFrame;
+    commit({
+      ...profileRef.current,
+      avatarFrame: "",
+      avatarRing:
+        profileRef.current.avatarRing === "custom"
+          ? "none"
+          : profileRef.current.avatarRing,
+    });
+    void deleteStoredMedia(previous);
+  }
+
   /**
    * Stickers are plain images pinned to the background. A new one lands near an
    * edge (never under the card) and is selected so the sliders are right there.
@@ -1405,6 +1453,7 @@ export function Editor({
       previous.background,
       previous.avatar,
       previous.photo,
+      previous.avatarFrame,
       previous.customFont,
       previous.trackUrl,
       ...(previous.stickers ?? []).map((sticker) => sticker.src),
@@ -1966,6 +2015,10 @@ export function Editor({
                       ring={profile.avatarRing}
                       ringSpeed={profile.avatarRingSpeed}
                       ringHue={profile.avatarRingHue}
+                      frame={profile.avatarFrame}
+                      frameScale={profile.avatarFrameScale}
+                      frameSpin={profile.avatarFrameSpin}
+                      frameBehind={profile.avatarFrameBehind}
                       halo={profile.avatarHalo}
                       online={profile.avatarOnline}
                       reactive={profile.audioReact}
@@ -2135,6 +2188,86 @@ export function Editor({
                           onChange={(value) => patch("avatarOnline", value)}
                         />
                       </div>
+
+                      {profile.avatarRing === "custom" && (
+                        <div className="mt-3 rounded-[12px] border border-line bg-white/5 p-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => frameInput.current?.click()}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-[12.5px] text-ink/80 transition-colors hover:bg-white/10 hover:text-ink"
+                            >
+                              <Upload className="size-3.5" strokeWidth={2} />
+                              {profile.avatarFrame ? t("replace") : t("upload")}
+                            </button>
+                            {profile.avatarFrame && (
+                              <button
+                                type="button"
+                                onClick={clearFrame}
+                                className="rounded-full px-2.5 py-1.5 text-[12.5px] text-muted transition-colors hover:text-ink"
+                              >
+                                {t("remove")}
+                              </button>
+                            )}
+                          </div>
+                          <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
+                            {t(
+                              "use a png or gif with a transparent middle. size above 100% lets the frame hang past the photo.",
+                            )}
+                          </p>
+                          <input
+                            ref={frameInput}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              if (file) void uploadFrame(file);
+                              event.target.value = "";
+                            }}
+                          />
+
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <Range
+                              label="frame size"
+                              value={profile.avatarFrameScale}
+                              min={80}
+                              max={220}
+                              suffix="%"
+                              onChange={(value) =>
+                                patch("avatarFrameScale", value)
+                              }
+                            />
+                            <Range
+                              label="frame spin"
+                              value={profile.avatarFrameSpin}
+                              min={0}
+                              max={60}
+                              suffix="s"
+                              onChange={(value) =>
+                                patch("avatarFrameSpin", value)
+                              }
+                            />
+                          </div>
+
+                          <div className="mt-3">
+                            <Switch
+                              label="frame behind the photo"
+                              hint="for frames that are painted, not cut out"
+                              checked={profile.avatarFrameBehind}
+                              onChange={(value) =>
+                                patch("avatarFrameBehind", value)
+                              }
+                            />
+                          </div>
+
+                          {frameError && (
+                            <p className="mt-2 text-[12.5px] text-err">
+                              {frameError}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {profile.avatar && (

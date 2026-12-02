@@ -64,7 +64,8 @@ export type AvatarRing =
   | "pulse"
   | "triple"
   | "sparkle"
-  | "corners";
+  | "corners"
+  | "custom";
 
 /** Decorative image/gif pinned to the page background, behind the card. */
 export type Sticker = {
@@ -196,6 +197,14 @@ export type BiaProfile = {
   avatarRing: AvatarRing;
   avatarRingHue: number;
   avatarRingSpeed: number;
+  /** "", http url or idb:<key> — a transparent png/gif drawn around the avatar. */
+  avatarFrame: string;
+  /** Percent of the avatar box; over 100 lets the frame hang past the photo. */
+  avatarFrameScale: number;
+  /** Seconds per turn, 0 keeps it still. */
+  avatarFrameSpin: number;
+  /** Draw the frame under the photo instead of over it. */
+  avatarFrameBehind: boolean;
   avatarHalo: boolean;
   avatarOnline: boolean;
   nameScale: number;
@@ -462,6 +471,11 @@ export const AVATAR_RINGS: { id: AvatarRing; name: string; hint: string }[] = [
   { id: "triple", name: "triple", hint: "three rings at different speeds" },
   { id: "sparkle", name: "sparkle", hint: "twinkling stars around it" },
   { id: "corners", name: "corners", hint: "photo-style corner brackets" },
+  {
+    id: "custom",
+    name: "your frame",
+    hint: "upload a transparent png or gif",
+  },
 ];
 
 export const CURSOR_TRAILS: {
@@ -630,6 +644,10 @@ export const DEFAULT_PROFILE: BiaProfile = {
   avatarRing: "none",
   avatarRingHue: -1,
   avatarRingSpeed: 8,
+  avatarFrame: "",
+  avatarFrameScale: 130,
+  avatarFrameSpin: 0,
+  avatarFrameBehind: false,
   avatarHalo: false,
   avatarOnline: false,
   nameScale: 1,
@@ -822,6 +840,21 @@ export function mergeProfile(raw: unknown): BiaProfile {
       value.avatarRingSpeed,
       DEFAULT_PROFILE.avatarRingSpeed,
     ),
+    avatarFrame:
+      typeof value.avatarFrame === "string" ? value.avatarFrame : "",
+    avatarFrameScale: bounded(
+      value.avatarFrameScale,
+      DEFAULT_PROFILE.avatarFrameScale,
+      80,
+      220,
+    ),
+    avatarFrameSpin: bounded(
+      value.avatarFrameSpin,
+      DEFAULT_PROFILE.avatarFrameSpin,
+      0,
+      60,
+    ),
+    avatarFrameBehind: value.avatarFrameBehind === true,
     cardBorderWidth: number(
       value.cardBorderWidth,
       DEFAULT_PROFILE.cardBorderWidth,
