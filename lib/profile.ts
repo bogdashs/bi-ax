@@ -27,7 +27,8 @@ export type CardLayout =
   | "polaroid"
   | "magazine"
   | "wall"
-  | "rail";
+  | "rail"
+  | "text";
 export type CardStyle = "glass" | "solid" | "outline" | "minimal";
 export type ProfileFont = "display" | "sans" | "mono" | "custom";
 export type NameEffect = "plain" | "gradient" | "glow" | "glitch" | "shine";
@@ -324,6 +325,7 @@ export const LAYOUTS: { id: CardLayout; name: string; hint: string }[] = [
   { id: "magazine", name: "magazine", hint: "editorial photo split" },
   { id: "wall", name: "wall", hint: "nothing but links, edge to edge" },
   { id: "rail", name: "rail", hint: "sidebar on the left, links on the right" },
+  { id: "text", name: "text", hint: "no boxes, just words" },
 ];
 
 /**
@@ -333,6 +335,14 @@ export const LAYOUTS: { id: CardLayout; name: string; hint: string }[] = [
  */
 export function isSpreadLayout(layout: CardLayout | undefined) {
   return layout === "wall" || layout === "rail";
+}
+
+/**
+ * Layouts that draw no card surface at all. `text` still keeps the card width,
+ * but the page is literally just words on the background.
+ */
+export function isBareLayout(layout: CardLayout | undefined) {
+  return isSpreadLayout(layout) || layout === "text";
 }
 
 export const CURSORS: { id: CursorMode; name: string; hint: string }[] = [

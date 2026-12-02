@@ -429,6 +429,15 @@ function LayoutPreview({ id }: { id: CardLayout }) {
           </div>
         </div>
       )}
+      {id === "text" && (
+        <div className="flex w-full flex-col gap-1.5 pl-0.5">
+          <span className="h-1.5 w-16 rounded-full bg-ink/40" />
+          <span className="h-1 w-24 rounded-full bg-ink/15" />
+          <span className="mt-1 h-1 w-14 rounded-full bg-ink/25" />
+          <span className="h-1 w-16 rounded-full bg-ink/25" />
+          <span className="h-1 w-12 rounded-full bg-ink/25" />
+        </div>
+      )}
     </div>
   );
 }

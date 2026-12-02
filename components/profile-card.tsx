@@ -18,7 +18,7 @@ import { VerifiedCheck } from "@/components/verified-check";
 import {
   addressText,
   formatViews,
-  isSpreadLayout,
+  isBareLayout,
   LAYOUTS,
   type AddressStyle,
   type BiaProfile,
@@ -74,6 +74,7 @@ const NATIVE_LINKS: Record<CardLayout, LinkStyle> = {
   magazine: "row",
   wall: "tiles",
   rail: "row",
+  text: "row",
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -282,9 +283,12 @@ function AddressLine({ profile }: { profile: BiaProfile }) {
 function Stats({
   profile,
   className = "",
+  inline = false,
 }: {
   profile: BiaProfile;
   className?: string;
+  /** One left-aligned line instead of counters spread across the card. */
+  inline?: boolean;
 }) {
   const t = useTr();
   const place = [profile.locationCity, profile.locationCountry]
@@ -349,9 +353,9 @@ function Stats({
 
       {profile.showStats && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 text-[11px] text-faint ${
-            blockMode && hasMeta ? "mt-2.5" : ""
-          }`}
+          className={`flex flex-wrap items-center text-[11px] text-faint ${
+            inline ? "gap-x-4 gap-y-1" : "justify-between gap-3"
+          } ${blockMode && hasMeta ? "mt-2.5" : ""}`}
         >
           {profile.showViews && (
             <span className="inline-flex items-center gap-1.5">
@@ -641,11 +645,12 @@ export const ProfileCard = memo(function ProfileCard({
     ? profile.layout
     : "classic";
   // The spread layouts are page compositions, not a card: no surface, no
-  // tilt, no border — their own panels carry the shape.
-  const spread = isSpreadLayout(layout);
+  // tilt, no border — their own panels carry the shape. `text` goes further
+  // and draws no panels either.
+  const bare = isBareLayout(layout);
   const addresses = cardAddresses(profile);
   const strength =
-    !spread && profile.tilt
+    !bare && profile.tilt
       ? Math.min(14, Math.max(0, profile.tiltStrength))
       : 0;
   const showInlinePlayer =
@@ -839,18 +844,18 @@ export const ProfileCard = memo(function ProfileCard({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       className={
-        spread
+        bare
           ? `relative w-full ${FONT_CLASS[profile.font]} ${className}`
           : `card-shell relative w-full overflow-hidden border shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out ${CARD_SURFACE[profile.card]} ${FONT_CLASS[profile.font]} ${className}`
       }
       style={{
-        borderRadius: spread ? undefined : profile.cardRadius,
+        borderRadius: bare ? undefined : profile.cardRadius,
         fontFamily: customFont
           ? `"${customFont}", var(--font-sans)`
           : undefined,
       }}
     >
-      {!spread && (
+      {!bare && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-70"
@@ -866,7 +871,7 @@ export const ProfileCard = memo(function ProfileCard({
         />
       )}
 
-      {!spread && profile.cardBorder !== "off" && (
+      {!bare && profile.cardBorder !== "off" && (
         <div
           aria-hidden="true"
           data-reveal={profile.cardBorder === "hover" ? "hover" : "always"}
@@ -1659,6 +1664,75 @@ export const ProfileCard = memo(function ProfileCard({
                 <Links profile={profile} layout={layout} className="mt-3" />
               </section>
             </div>
+          </div>
+        )}
+
+        {/* No card, no panels, no pills — only words on the background. */}
+        {layout === "text" && (
+          <div className="px-1 sm:px-2">
+            <div className="flex items-start gap-4">
+              {profile.showAvatar && (
+                <Avatar {...avatarProps(profile, 56)} />
+              )}
+              <div className="min-w-0 pt-0.5">
+                <ProfileName profile={profile} size="lg" />
+                <Role
+                  profile={profile}
+                  className="mt-2 text-[13px] text-muted"
+                />
+                <BadgeRow profile={profile} className="mt-2.5" />
+              </div>
+            </div>
+
+            <Bio
+              profile={profile}
+              className="mt-5 max-w-[58ch] text-[14.5px] leading-relaxed text-ink/80"
+            />
+
+            {showInlinePlayer && (
+              <div className="mt-5">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            {profile.linkStyle === "auto" ? (
+              <div className="mt-6 flex flex-col items-start gap-2">
+                {profile.links.length === 0 ? (
+                  <p className="font-mono text-[11px] text-faint">
+                    no links yet
+                  </p>
+                ) : (
+                  profile.links.map((link) => (
+                    <a
+                      key={link.id}
+                      {...previewAttrs(link)}
+                      href={safeHref(link.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex min-w-0 max-w-full items-baseline gap-2 text-[15px] text-ink/80 transition-colors duration-200 hover:text-ink"
+                    >
+                      <span className="truncate underline-offset-4 group-hover:underline">
+                        {link.label}
+                      </span>
+                      <ArrowUpRight
+                        className="size-3.5 shrink-0 text-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-ink"
+                        strokeWidth={2}
+                      />
+                    </a>
+                  ))
+                )}
+              </div>
+            ) : (
+              <Links profile={profile} layout={layout} className="mt-6" />
+            )}
+
+            <Stats className="mt-6" profile={profile} inline />
           </div>
         )}
       </div>

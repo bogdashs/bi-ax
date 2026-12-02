@@ -564,6 +564,7 @@ const RU: Record<string, string> = {
   "rail": "сайдбар",
   "nothing but links, edge to edge": "только ссылки, от края до края",
   "sidebar on the left, links on the right": "панель слева, ссылки справа",
+  "no boxes, just words": "без блоков, только слова",
   "all links": "все ссылки",
   "wall and rail lay panels across the page from 1000px and only widen from there.":
     "стена и сайдбар раскладывают панели по всей странице от 1000px и дальше только шире.",

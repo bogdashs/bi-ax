@@ -225,8 +225,10 @@ the route. Seeded demo handles are reserved there too.
   `components/profile-card.tsx`; every one of them draws inside one centred
   card. `wall` and `rail` are the exception: `isSpreadLayout()` makes the shell
   drop its surface and `ProfileStage` give them a 1000px floor, so they are
-  built from detached panels across the page. Add a layout to `LAYOUTS`, to
-  `NATIVE_LINKS`, to `LayoutPreview` in the editor, and to i18n.
+  built from detached panels across the page. `text` also drops the surface
+  (`isBareLayout()`) but keeps the card width: it draws no panels at all, only
+  words and links. Add a layout to `LAYOUTS`, to `NATIVE_LINKS`, to
+  `LayoutPreview` in the editor, and to i18n.
 - Fonts are wired in `app/layout.tsx`: Nunito body, Fredoka display, JetBrains
   Mono. README says "Unbounded" — that is stale.
 - The brand lockup is the sail mark `public/brand/mark.png` (transparent PNG cut
