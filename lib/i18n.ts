@@ -952,6 +952,7 @@ const RU: Record<string, string> = {
   "stats for 7, 30, 90 and 365 days": "статистика за 7, 30, 90 и 365 дней",
   "a supporter badge on your card": "бейдж supporter на карточке",
   "six pinned badges instead of four": "шесть закреплённых бейджей вместо четырёх",
+  "3 GiB of media and files up to 100 MB": "3 ГиБ под медиа и файлы до 100 МБ",
   "no auto-renewal — top it up when you want": "без автопродления — продлеваешь сам",
   "get pro for {price}": "подключить pro за {price}",
   "extend by {days} days for {price}": "продлить на {days} дней за {price}",

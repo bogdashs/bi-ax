@@ -130,6 +130,11 @@ means nothing is deployed.
   boolean to drift. Renewals extend from `max(now, proUntil)` in one SQL
   statement, so two clicks cannot lose days. A lapsed period deletes nothing:
   the badge and the extra pinned slots just stop rendering.
+- Pro also raises the disk bounds: `PRO_ACCOUNT_QUOTA_BYTES` (3 GiB vs 1) and
+  `PRO_ACCOUNT_QUOTA_FILES` (100k vs 50k) in `lib/uploads.ts`, plus the
+  per-file `proMb` ceilings. Upload routes resolve pro once with
+  `proForUser()` and pass it down; the quota itself stays enforced server-side
+  in `assertQuota`, never by the editor's numbers.
 - The `supporter` badge is `tier: "epic"`, deliberately not `manualBadge()`
   (which hardcodes `special` and would sell the blue check). `pinnedBadgeLimit()`
   is 4, or 6 while pro is active; pins beyond the limit stay stored.
@@ -293,11 +298,15 @@ the route. Seeded demo handles are reserved there too.
   and the `mask-composite` border trick in `app/globals.css`; keep them
   together.
 - Upload limits and allowed extensions live in `lib/media-kinds.ts` — one
-  source for the editor and the upload route. `lib/profile.ts`
-  (`MAX_UPLOAD_MB = 15`, `MAX_VIDEO_MB = 50`), `lib/audio.ts`
-  (`MAX_AUDIO_MB = 25`) and `lib/fonts.ts` (`MAX_FONT_MB = 5`) re-export them.
-  Replacing/clearing an upload deletes the old file (server or IndexedDB);
-  preserve that cleanup.
+  source for the editor and the upload route. Each kind has a `maxMb` and a
+  `proMb`; `maxUploadMb(kind, pro)` is what both sides call, so the browser
+  never promises more than the server accepts (images 15/30, video 50/100,
+  audio 25/50, fonts 5/10). `lib/profile.ts` (`MAX_UPLOAD_MB`, `MAX_VIDEO_MB`),
+  `lib/audio.ts` (`MAX_AUDIO_MB`) and `lib/fonts.ts` (`MAX_FONT_MB`) still
+  re-export the free ceilings. Pro status for a user id comes from
+  `proForUser()` in `lib/entitlements.ts` (30 s in-process cache; the shop
+  clears it on purchase). Replacing/clearing an upload deletes the old file
+  (server or IndexedDB); preserve that cleanup.
 - Uploaded fonts are stored like other media (a server URL or `idb:<key>`) and
   loaded through `useCustomFont` / `FontFace`; don't set a custom family
   without loading it.

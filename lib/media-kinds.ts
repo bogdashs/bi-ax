@@ -9,19 +9,37 @@ export type MediaKind = "image" | "video" | "audio" | "font";
 
 export const MEDIA_KINDS: Record<
   MediaKind,
-  { maxMb: number; extensions: readonly string[] }
+  { maxMb: number; proMb: number; extensions: readonly string[] }
 > = {
   image: {
     maxMb: 15,
+    proMb: 30,
     extensions: ["png", "jpg", "jpeg", "webp", "gif", "avif"],
   },
-  video: { maxMb: 50, extensions: ["mp4", "webm", "ogv"] },
+  video: { maxMb: 50, proMb: 100, extensions: ["mp4", "webm", "ogv"] },
   audio: {
     maxMb: 25,
+    proMb: 50,
     extensions: ["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac"],
   },
-  font: { maxMb: 5, extensions: ["woff2", "woff", "ttf", "otf"] },
+  font: { maxMb: 5, proMb: 10, extensions: ["woff2", "woff", "ttf", "otf"] },
 };
+
+/**
+ * The per-file ceiling for one account. Pro doubles it; both the editor and
+ * the upload route read the same function, so the browser cannot promise more
+ * than the server accepts.
+ */
+export function maxUploadMb(
+  kind: MediaKind,
+  pro: boolean,
+): number {
+  const rules = MEDIA_KINDS[kind];
+  return pro ? rules.proMb : rules.maxMb;
+}
+
+/** The largest file any account may send, for the body-size guard. */
+export const MAX_BODY_MB = MEDIA_KINDS.video.proMb;
 
 /**
  * Naming an SVG or an HTML file here would turn a profile into a stored-XSS

@@ -8,6 +8,7 @@ import {
   extFromMime,
   extFromName,
   isMediaKind,
+  maxUploadMb,
   mimeForExt,
   type MediaKind,
 } from "./media-kinds";
@@ -62,17 +63,19 @@ export async function saveUpload(
   userId: string,
   kind: MediaKind,
   file: File,
+  pro = false,
 ): Promise<SavedUpload> {
   if (!isMediaKind(kind)) throw new UploadError("unknown file type");
   if (!USER_ID_RE.test(userId)) throw new UploadError("unknown account");
 
   const rules = MEDIA_KINDS[kind];
-  const limit = rules.maxMb * 1024 * 1024;
+  const maxMb = maxUploadMb(kind, pro);
+  const limit = maxMb * 1024 * 1024;
 
   if (file.size <= 0) throw new UploadError("the file is empty");
   if (file.size > limit) {
     const mb = (file.size / (1024 * 1024)).toFixed(1);
-    throw new UploadError(`file is ${mb} MB, max is ${rules.maxMb} MB`);
+    throw new UploadError(`file is ${mb} MB, max is ${maxMb} MB`);
   }
 
   const ext = pickExtension(file, rules.extensions);
@@ -84,7 +87,7 @@ export async function saveUpload(
 
   const name = uploadName(kind, ext);
   const directory = path.join(uploadRoot(), userId);
-  await assertQuota(userId, file.size);
+  await assertQuota(userId, file.size, 1, pro);
   await mkdir(/* turbopackIgnore: true */ directory, { recursive: true });
   await writeFile(
     /* turbopackIgnore: true */ path.join(directory, name),
@@ -123,6 +126,9 @@ export const MAX_PART_BYTES = 64 * 1024;
  */
 export const ACCOUNT_QUOTA_BYTES = 1024 * 1024 * 1024;
 
+/** r1x pro gets three times the room; the base quota stays the free tier. */
+export const PRO_ACCOUNT_QUOTA_BYTES = 3 * 1024 * 1024 * 1024;
+
 /**
  * The file-count ceiling for one account. Bytes alone do not bound inodes:
  * a one-byte slice is a valid slice, so a determined account could create
@@ -130,9 +136,12 @@ export const ACCOUNT_QUOTA_BYTES = 1024 * 1024 * 1024;
  */
 export const ACCOUNT_QUOTA_FILES = 50_000;
 
+/** The inode ceiling scales with the byte ceiling. */
+export const PRO_ACCOUNT_QUOTA_FILES = 100_000;
+
 /**
- * Upper bound on slices per upload. The editor sends ~6 KB slices, so a 50 MB
- * video needs about 8.5k; the cap stops a one-byte-slice flood from burning
+ * Upper bound on slices per upload. The editor sends ~6 KB slices, so a 100 MB
+ * video needs about 17k; the cap stops a one-byte-slice flood from burning
  * inodes while still leaving room for the real client.
  */
 const PART_COUNT_LIMIT = 20_000;
@@ -198,11 +207,18 @@ function forgetUsage(userId: string) {
   }
 }
 
-async function assertQuota(userId: string, bytes: number, files = 1) {
+async function assertQuota(
+  userId: string,
+  bytes: number,
+  files = 1,
+  pro = false,
+) {
   const used = await accountUsage(userId);
+  const maxBytes = pro ? PRO_ACCOUNT_QUOTA_BYTES : ACCOUNT_QUOTA_BYTES;
+  const maxFiles = pro ? PRO_ACCOUNT_QUOTA_FILES : ACCOUNT_QUOTA_FILES;
   if (
-    used.bytes + bytes > ACCOUNT_QUOTA_BYTES ||
-    used.files + files > ACCOUNT_QUOTA_FILES
+    used.bytes + bytes > maxBytes ||
+    used.files + files > maxFiles
   ) {
     throw new UploadError(
       "this account's storage is full — remove some media first",
@@ -276,6 +292,7 @@ export async function saveUploadPart(
   index: number,
   data: Buffer,
   total: number,
+  pro = false,
 ): Promise<void> {
   if (!Number.isInteger(index) || index < 0 || index > 999_999) {
     throw new UploadError("unknown upload");
@@ -298,7 +315,7 @@ export async function saveUploadPart(
   if (already + data.length > total) {
     throw new UploadError("upload is larger than declared");
   }
-  await assertQuota(userId, data.length);
+  await assertQuota(userId, data.length, 1, pro);
 
   await mkdir(/* turbopackIgnore: true */ directory, { recursive: true });
   await writeFile(
@@ -317,15 +334,17 @@ export function assertUploadTarget(
   kind: unknown,
   originalName: string,
   total: number,
+  pro = false,
 ): { kind: MediaKind; ext: string } {
   if (!isMediaKind(kind)) throw new UploadError("unknown file type");
   if (!Number.isFinite(total)) throw new UploadError("bad upload request");
 
   const rules = MEDIA_KINDS[kind];
+  const maxMb = maxUploadMb(kind, pro);
   if (total <= 0) throw new UploadError("the file is empty");
-  if (total > rules.maxMb * 1024 * 1024) {
+  if (total > maxMb * 1024 * 1024) {
     const mb = (total / (1024 * 1024)).toFixed(1);
-    throw new UploadError(`file is ${mb} MB, max is ${rules.maxMb} MB`);
+    throw new UploadError(`file is ${mb} MB, max is ${maxMb} MB`);
   }
 
   const ext = extFromName(originalName);
@@ -345,10 +364,11 @@ export async function finalizeUploadParts(
   partId: string,
   originalName: string,
   total: number,
+  pro = false,
 ): Promise<SavedUpload> {
   if (!USER_ID_RE.test(userId)) throw new UploadError("unknown account");
 
-  const { ext } = assertUploadTarget(kind, originalName, total);
+  const { ext } = assertUploadTarget(kind, originalName, total, pro);
   const directory = uploadPartsDirectory(userId, partId);
 
   const entries = (

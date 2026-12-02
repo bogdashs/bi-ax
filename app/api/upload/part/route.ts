@@ -8,6 +8,7 @@ import {
   saveUploadPart,
   UploadError,
 } from "@/lib/uploads";
+import { proForUser } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // A 50 MB video is roughly 8.5k slices, so this only stops a flood, not a
+  // A 100 MB video is roughly 17k slices, so this only stops a flood, not a
   // real upload. The quota in saveUploadPart is the actual disk bound.
   const limit = rateLimit(`upload-part:${user.id}`, MAX_PARTS_PER_WINDOW, 10 * 60 * 1000);
   if (!limit.ok) {
@@ -37,8 +38,10 @@ export async function POST(request: Request) {
   const name = query.get("name") ?? "";
   const total = Number(query.get("total"));
 
+  const pro = await proForUser(user.id);
+
   try {
-    assertUploadTarget(query.get("kind"), name, total);
+    assertUploadTarget(query.get("kind"), name, total, pro);
   } catch (error) {
     if (error instanceof UploadError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
   const data = Buffer.from(await request.arrayBuffer());
 
   try {
-    await saveUploadPart(user.id, partId, index, data, total);
+    await saveUploadPart(user.id, partId, index, data, total, pro);
     return new Response(null, { status: 204 });
   } catch (error) {
     if (error instanceof UploadError) {

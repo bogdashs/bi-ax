@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/auth/rate-limit";
 import { finalizeUploadParts, UploadError } from "@/lib/uploads";
 import type { MediaKind } from "@/lib/media-kinds";
 import { assertUploadTarget } from "@/lib/uploads";
+import { proForUser } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
 
@@ -30,9 +31,11 @@ export async function POST(request: Request) {
   const name = query.get("name") ?? "";
   const total = Number(query.get("total"));
 
+  const pro = await proForUser(user.id);
+
   let kind: MediaKind;
   try {
-    kind = assertUploadTarget(query.get("kind"), name, total).kind;
+    kind = assertUploadTarget(query.get("kind"), name, total, pro).kind;
   } catch (error) {
     if (error instanceof UploadError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
@@ -41,7 +44,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const saved = await finalizeUploadParts(user.id, kind, partId, name, total);
+    const saved = await finalizeUploadParts(
+      user.id,
+      kind,
+      partId,
+      name,
+      total,
+      pro,
+    );
     return NextResponse.json(saved);
   } catch (error) {
     if (error instanceof UploadError) {

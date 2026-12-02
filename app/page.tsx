@@ -320,7 +320,7 @@ export default async function HomePage() {
                       },
                       {
                         icon: <Pin className="size-4 text-accent/80" strokeWidth={2} />,
-                        label: t("six pinned badges instead of four"),
+                        label: t("3 GiB of media and files up to 100 MB"),
                       },
                     ].map((perk) => (
                       <li key={perk.label} className="flex items-start gap-2">

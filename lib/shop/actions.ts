@@ -8,6 +8,7 @@ import {
   getProfileForUser,
   setBrandingRemovalForUser,
 } from "@/lib/db/queries";
+import { forgetPro } from "@/lib/entitlements";
 import { proPlan } from "@/lib/shop";
 import { demoCheckoutEnabled } from "@/lib/shop/env";
 
@@ -72,6 +73,9 @@ export async function activateProAction(planId: string): Promise<ProResult> {
   const proUntil = await extendProForUser(user.id, plan.days);
   if (!proUntil) return { ok: false, error: "no page yet" };
 
+  // Uploads read pro through a short cache; make the new limits visible now.
+  forgetPro(user.id);
+
   revalidatePath("/shop");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/stats");
@@ -95,6 +99,8 @@ export async function endProAction(): Promise<ShopResult> {
 
   const saved = await clearProForUser(user.id);
   if (!saved) return { ok: false, error: "no page yet" };
+
+  forgetPro(user.id);
 
   revalidatePath("/shop");
   revalidatePath("/dashboard");

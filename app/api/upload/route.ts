@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/auth/rate-limit";
-import { MEDIA_KINDS, isMediaKind } from "@/lib/media-kinds";
+import { MAX_BODY_MB, isMediaKind } from "@/lib/media-kinds";
+import { proForUser } from "@/lib/entitlements";
 import { saveUpload, UploadError } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
 /** Slightly above the largest allowed file so the JSON error can win. */
-const MAX_BODY = (MEDIA_KINDS.video.maxMb + 5) * 1024 * 1024;
+const MAX_BODY = (MAX_BODY_MB + 5) * 1024 * 1024;
 
 export async function POST(request: Request) {
   const user = await getSessionUser();
@@ -52,7 +53,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const saved = await saveUpload(user.id, kind, file);
+    const pro = await proForUser(user.id);
+    const saved = await saveUpload(user.id, kind, file, pro);
     return NextResponse.json(saved);
   } catch (error) {
     if (error instanceof UploadError) {

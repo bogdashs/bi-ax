@@ -337,6 +337,7 @@ export function Shop({
                 t("stats for 7, 30, 90 and 365 days"),
                 t("a supporter badge on your card"),
                 t("six pinned badges instead of four"),
+                t("3 GiB of media and files up to 100 MB"),
                 t("no auto-renewal — top it up when you want"),
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2">

@@ -54,10 +54,10 @@ import {
   pinnedBadgeLimit,
   verificationLabels,
 } from "@/lib/badges";
-import { AUDIO_ACCEPT, MAX_AUDIO_MB, isAudioFile } from "@/lib/audio";
+import { AUDIO_ACCEPT, isAudioFile } from "@/lib/audio";
 import { LOOKS, type LookPreset } from "@/lib/looks";
 import { getDemo, type IconName } from "@/lib/demos";
-import { FONT_ACCEPT, MAX_FONT_MB, isFontFile } from "@/lib/fonts";
+import { FONT_ACCEPT, isFontFile } from "@/lib/fonts";
 import {
   addHandleAction,
   removeHandleAction,
@@ -83,6 +83,7 @@ import {
   extFromMime,
   isDeviceMedia,
   isStoredMedia,
+  maxUploadMb,
   type MediaKind,
 } from "@/lib/media-kinds";
 import {
@@ -106,8 +107,7 @@ import {
   LAYOUTS,
   LINK_HOVERS,
   LINK_STYLES,
-  MAX_UPLOAD_MB,
-  MAX_VIDEO_MB,
+  hasPro,
   MAX_STICKERS,
   NAME_EFFECTS,
   PALETTES,
@@ -992,7 +992,10 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      maxUploadMb("image", hasPro(profile)),
+    );
     if (sizeError) {
       setLinkIconError(sizeError);
       return;
@@ -1149,7 +1152,7 @@ export function Editor({
     const isVideo = file.type.startsWith("video/");
     const sizeError = checkFileSize(
       file,
-      isVideo ? MAX_VIDEO_MB : MAX_UPLOAD_MB,
+      maxUploadMb(isVideo ? "video" : "image", hasPro(profile)),
     );
     if (sizeError) {
       setMediaError(sizeError);
@@ -1183,7 +1186,10 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      maxUploadMb("image", hasPro(profile)),
+    );
     if (sizeError) {
       setAvatarError(sizeError);
       return;
@@ -1224,7 +1230,10 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      maxUploadMb("image", hasPro(profile)),
+    );
     if (sizeError) {
       setFrameError(sizeError);
       return;
@@ -1274,7 +1283,10 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      maxUploadMb("image", hasPro(profile)),
+    );
     if (sizeError) {
       setStickerError(sizeError);
       return;
@@ -1387,7 +1399,10 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_UPLOAD_MB);
+    const sizeError = checkFileSize(
+      file,
+      maxUploadMb("image", hasPro(profile)),
+    );
     if (sizeError) {
       setPhotoError(sizeError);
       return;
@@ -1422,7 +1437,7 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_FONT_MB);
+    const sizeError = checkFileSize(file, maxUploadMb("font", hasPro(profile)));
     if (sizeError) {
       setFontError(sizeError);
       return;
@@ -1467,7 +1482,7 @@ export function Editor({
       return;
     }
 
-    const sizeError = checkFileSize(file, MAX_AUDIO_MB);
+    const sizeError = checkFileSize(file, maxUploadMb("audio", hasPro(profile)));
     if (sizeError) {
       setAudioError(sizeError);
       return;
@@ -3267,8 +3282,8 @@ export function Editor({
                       >
                         <Upload className="size-3.5" strokeWidth={2} />{t("upload your own")}</button>
                       <span className="text-[12.5px] text-faint">
-                        images up to {MAX_UPLOAD_MB} MB · video up to{" "}
-                        {MAX_VIDEO_MB} MB
+                        images up to {maxUploadMb("image", hasPro(profile))} MB ·
+                        video up to {maxUploadMb("video", hasPro(profile))} MB
                       </span>
                       {profile.background && (
                         <button
@@ -3571,7 +3586,8 @@ export function Editor({
                         >{t("remove")}</button>
                       )}
                       <span className="text-[12px] text-faint">
-                        mp3 · wav · ogg · m4a · flac · up to {MAX_AUDIO_MB} MB
+                        mp3 · wav · ogg · m4a · flac · up to{" "}
+                        {maxUploadMb("audio", hasPro(profile))} MB
                       </span>
                     </div>
 
@@ -4393,7 +4409,8 @@ export function Editor({
                           >{t("remove")}</button>
                         )}
                         <span className="text-[12px] text-faint">
-                          woff2 · woff · ttf · otf · up to {MAX_FONT_MB} MB
+                          woff2 · woff · ttf · otf · up to{" "}
+                          {maxUploadMb("font", hasPro(profile))} MB
                         </span>
                       </div>
 
