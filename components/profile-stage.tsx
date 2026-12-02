@@ -21,6 +21,7 @@ import { LEGAL } from "@/lib/legal";
 import {
   CARD_WIDTH_MAX,
   CARD_WIDTH_MIN,
+  isSpreadLayout,
   type BiaProfile,
   type EnterEffect,
   type PlayerCorner,
@@ -63,6 +64,11 @@ export function ProfileStage({
     CARD_WIDTH_MIN,
     CARD_WIDTH_MAX,
   );
+  // The spread layouts are built from panels across the page, so they keep the
+  // room to lay them out side by side even when the card width is small.
+  const layoutWidth = isSpreadLayout(profile.layout)
+    ? Math.max(cardWidth, 1000)
+    : cardWidth;
   const enterDuration = clamp(profile.enterDuration ?? 700, 120, 2000);
   const enterClass = ENTER_CLASS[profile.enterEffect] ?? "";
   const needsGate = Boolean(
@@ -117,7 +123,7 @@ export function ProfileStage({
           className="relative mx-auto flex min-h-dvh w-full flex-col px-5 py-5 sm:px-8 sm:py-7"
           // The frame only grows for a card that needs the room; every page at
           // the default width keeps the familiar 1100px column.
-          style={{ maxWidth: Math.max(1100, cardWidth + 64) }}
+          style={{ maxWidth: Math.max(1100, layoutWidth + 64) }}
         >
           <header className="flex items-center justify-between">
             <Link
@@ -146,7 +152,7 @@ export function ProfileStage({
               key={`${profile.enterEffect}-${enterDuration}`}
               className={`w-full ${enterClass}`}
               style={{
-                maxWidth: cardWidth,
+                maxWidth: layoutWidth,
                 animationDuration: `${enterDuration}ms`,
               }}
             >

@@ -25,12 +25,21 @@ export type CardLayout =
   | "cover"
   | "canvas"
   | "polaroid"
-  | "magazine";
+  | "magazine"
+  | "wall"
+  | "rail";
 export type CardStyle = "glass" | "solid" | "outline" | "minimal";
 export type ProfileFont = "display" | "sans" | "mono" | "custom";
 export type NameEffect = "plain" | "gradient" | "glow" | "glitch" | "shine";
 export type BackgroundEffect = "none" | "stars" | "grid" | "noise" | "orbs";
-export type LinkStyle = "auto" | "pill" | "row" | "block" | "grid" | "icon";
+export type LinkStyle =
+  | "auto"
+  | "pill"
+  | "row"
+  | "block"
+  | "grid"
+  | "tiles"
+  | "icon";
 export type AvatarShape = "circle" | "squircle" | "square";
 export type PhotoFit = "cover" | "contain";
 export type PlayerStyle = "full" | "compact" | "vinyl";
@@ -313,7 +322,18 @@ export const LAYOUTS: { id: CardLayout; name: string; hint: string }[] = [
   { id: "canvas", name: "canvas", hint: "photo fills the whole card" },
   { id: "polaroid", name: "polaroid", hint: "framed photo, caption below" },
   { id: "magazine", name: "magazine", hint: "editorial photo split" },
+  { id: "wall", name: "wall", hint: "nothing but links, edge to edge" },
+  { id: "rail", name: "rail", hint: "sidebar on the left, links on the right" },
 ];
+
+/**
+ * Layouts that leave the single centred card behind: the stage gives them the
+ * full page width and the card surface turns off, so the page is built from
+ * several independent panels instead of one block.
+ */
+export function isSpreadLayout(layout: CardLayout | undefined) {
+  return layout === "wall" || layout === "rail";
+}
 
 export const CURSORS: { id: CursorMode; name: string; hint: string }[] = [
   { id: "glow", name: "glow", hint: "soft light follows you" },
@@ -367,6 +387,7 @@ export const LINK_STYLES: { id: LinkStyle; name: string; hint: string }[] = [
   { id: "row", name: "rows", hint: "full width with arrow" },
   { id: "block", name: "blocks", hint: "title and address" },
   { id: "grid", name: "grid", hint: "two columns" },
+  { id: "tiles", name: "tiles", hint: "wide tiles that fill the row" },
   { id: "icon", name: "icons", hint: "no labels" },
 ];
 

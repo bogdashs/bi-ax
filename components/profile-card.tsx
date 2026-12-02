@@ -18,6 +18,7 @@ import { VerifiedCheck } from "@/components/verified-check";
 import {
   addressText,
   formatViews,
+  isSpreadLayout,
   LAYOUTS,
   type AddressStyle,
   type BiaProfile,
@@ -71,6 +72,8 @@ const NATIVE_LINKS: Record<CardLayout, LinkStyle> = {
   canvas: "pill",
   polaroid: "grid",
   magazine: "row",
+  wall: "tiles",
+  rail: "row",
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -488,6 +491,48 @@ function Links({
     );
   }
 
+  if (style === "tiles") {
+    return (
+      <div
+        className={`grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2 ${className}`}
+      >
+        {profile.links.map((link, index) => (
+          <a
+            key={link.id}
+            {...previewAttrs(link)}
+            href={safeHref(link.url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex min-h-[104px] min-w-0 flex-col justify-between gap-3 rounded-[18px] border border-line bg-ink/5 p-3.5 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-ink/10"
+          >
+            <span className="flex items-start justify-between gap-2">
+              <span className="grid size-9 place-items-center rounded-[11px] border border-line bg-white/5 text-ink/85">
+                <LinkIcon name={link.icon} className="size-4" />
+              </span>
+              <span className="font-mono text-[9.5px] text-faint/70">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            </span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1">
+                <span className="truncate text-[13.5px] font-semibold text-ink">
+                  {link.label}
+                </span>
+                <ArrowUpRight
+                  className="size-3 shrink-0 text-faint transition-colors group-hover:text-ink"
+                  strokeWidth={2.2}
+                />
+              </span>
+              <span className="mt-0.5 block truncate font-mono text-[10.5px] text-faint">
+                {linkHost(link.url)}
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    );
+  }
+
   if (style === "block") {
     return (
       <div className={`space-y-2 ${className}`}>
@@ -581,6 +626,7 @@ export const ProfileCard = memo(function ProfileCard({
   const ref = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: 0, y: 0 });
+  const t = useTr();
   const [preview, setPreview] = useState<{
     label: string;
     host: string;
@@ -594,10 +640,14 @@ export const ProfileCard = memo(function ProfileCard({
   const layout = LAYOUTS.some((item) => item.id === profile.layout)
     ? profile.layout
     : "classic";
+  // The spread layouts are page compositions, not a card: no surface, no
+  // tilt, no border — their own panels carry the shape.
+  const spread = isSpreadLayout(layout);
   const addresses = cardAddresses(profile);
-  const strength = profile.tilt
-    ? Math.min(14, Math.max(0, profile.tiltStrength))
-    : 0;
+  const strength =
+    !spread && profile.tilt
+      ? Math.min(14, Math.max(0, profile.tiltStrength))
+      : 0;
   const showInlinePlayer =
     profile.showPlayer &&
     !profile.playerHidden &&
@@ -788,29 +838,35 @@ export const ProfileCard = memo(function ProfileCard({
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={`card-shell relative w-full overflow-hidden border shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out ${CARD_SURFACE[profile.card]} ${FONT_CLASS[profile.font]} ${className}`}
+      className={
+        spread
+          ? `relative w-full ${FONT_CLASS[profile.font]} ${className}`
+          : `card-shell relative w-full overflow-hidden border shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out ${CARD_SURFACE[profile.card]} ${FONT_CLASS[profile.font]} ${className}`
+      }
       style={{
-        borderRadius: profile.cardRadius,
+        borderRadius: spread ? undefined : profile.cardRadius,
         fontFamily: customFont
           ? `"${customFont}", var(--font-sans)`
           : undefined,
       }}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-70"
-        style={{
-          background: `radial-gradient(circle, ${glow}, transparent 70%)`,
-          transform: profile.audioReact
-            ? `scale(calc(1 + var(--bx-level, 0) * ${(reactStrength * 0.5).toFixed(2)}))`
-            : undefined,
-          opacity: profile.audioReact
-            ? `calc(0.7 + var(--bx-level, 0) * ${(reactStrength * 0.3).toFixed(2)})`
-            : undefined,
-        }}
-      />
+      {!spread && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-70"
+          style={{
+            background: `radial-gradient(circle, ${glow}, transparent 70%)`,
+            transform: profile.audioReact
+              ? `scale(calc(1 + var(--bx-level, 0) * ${(reactStrength * 0.5).toFixed(2)}))`
+              : undefined,
+            opacity: profile.audioReact
+              ? `calc(0.7 + var(--bx-level, 0) * ${(reactStrength * 0.3).toFixed(2)})`
+              : undefined,
+          }}
+        />
+      )}
 
-      {profile.cardBorder !== "off" && (
+      {!spread && profile.cardBorder !== "off" && (
         <div
           aria-hidden="true"
           data-reveal={profile.cardBorder === "hover" ? "hover" : "always"}
@@ -1518,6 +1574,91 @@ export const ProfileCard = memo(function ProfileCard({
               className="border-t border-line px-5 py-3"
               profile={profile}
             />
+          </div>
+        )}
+
+        {/* The two spread layouts below are page compositions: the stage hands
+            them the whole width and the shell above draws no card at all. */}
+        {layout === "wall" && (
+          <div>
+            <section
+              className={`rounded-[26px] border p-5 sm:p-6 ${CARD_SURFACE[profile.card]}`}
+            >
+              <Header profile={profile} size={64} badgeLimit={3} />
+              <Bio
+                profile={profile}
+                className="mt-4 max-w-[62ch] text-[14px] leading-relaxed text-ink/80"
+              />
+              <Stats
+                className="mt-5 border-t border-line pt-4"
+                profile={profile}
+              />
+            </section>
+
+            {showInlinePlayer && (
+              <div className="mt-3">
+                <Player
+                  profile={profile}
+                  title={profile.trackTitle}
+                  src={profile.trackUrl}
+                  hueA={profile.hueA}
+                  hueB={profile.hueB}
+                />
+              </div>
+            )}
+
+            <Links profile={profile} layout={layout} className="mt-3" />
+          </div>
+        )}
+
+        {layout === "rail" && (
+          <div className="@container">
+            <div className="grid gap-3 @3xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] @3xl:items-start">
+              <section
+                className={`rounded-[26px] border p-5 ${CARD_SURFACE[profile.card]}`}
+              >
+                {profile.showAvatar && <Avatar {...avatarProps(profile, 88)} />}
+                <ProfileName profile={profile} className="mt-4" size="lg" />
+                <Role
+                  profile={profile}
+                  className="mt-1.5 text-[13px] text-muted"
+                />
+                <BadgeRow profile={profile} limit={3} className="mt-3" />
+                <Bio
+                  profile={profile}
+                  className="mt-4 text-[13.5px] leading-relaxed text-ink/75"
+                />
+                <Stats
+                  profile={profile}
+                  className="mt-5 border-t border-line pt-4"
+                />
+              </section>
+
+              <section
+                className={`rounded-[26px] border p-4 sm:p-5 ${CARD_SURFACE[profile.card]}`}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[12px] text-muted">{t("all links")}</p>
+                  <span className="font-mono text-[10.5px] text-faint">
+                    {profile.links.length}
+                  </span>
+                </div>
+
+                {showInlinePlayer && (
+                  <div className="mt-3">
+                    <Player
+                      profile={profile}
+                      title={profile.trackTitle}
+                      src={profile.trackUrl}
+                      hueA={profile.hueA}
+                      hueB={profile.hueB}
+                    />
+                  </div>
+                )}
+
+                <Links profile={profile} layout={layout} className="mt-3" />
+              </section>
+            </div>
           </div>
         )}
       </div>

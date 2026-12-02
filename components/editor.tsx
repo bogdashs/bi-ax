@@ -102,6 +102,7 @@ import {
   CARD_WIDTH_MAX,
   CARD_WIDTH_MIN,
   ICON_OPTIONS,
+  isSpreadLayout,
   LAYOUTS,
   LINK_STYLES,
   MAX_UPLOAD_MB,
@@ -394,6 +395,37 @@ function LayoutPreview({ id }: { id: CardLayout }) {
             <span className="h-1.5 w-12 rounded-full bg-ink/30" />
             <span className="h-1 w-9 rounded-full bg-ink/15" />
             <span className="mt-0.5 h-2 w-full rounded-[2px] bg-ink/10" />
+          </div>
+        </div>
+      )}
+      {id === "wall" && (
+        <div className="flex w-full flex-col gap-1">
+          <div className="flex items-center gap-1.5 rounded-[3px] border border-line bg-ink/10 p-1">
+            <span className="size-3 rounded-full bg-accent/50" />
+            <span className="h-1 w-10 rounded-full bg-ink/30" />
+            <span className="ml-auto h-1 w-6 rounded-full bg-ink/15" />
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            <span className="h-3 rounded-[2px] bg-ink/20" />
+            <span className="h-3 rounded-[2px] bg-ink/20" />
+            <span className="h-3 rounded-[2px] bg-ink/20" />
+            <span className="h-3 rounded-[2px] bg-ink/15" />
+            <span className="h-3 rounded-[2px] bg-ink/15" />
+            <span className="h-3 rounded-[2px] bg-ink/15" />
+          </div>
+        </div>
+      )}
+      {id === "rail" && (
+        <div className="grid h-full w-full grid-cols-[0.8fr_1.2fr] gap-1.5">
+          <div className="flex flex-col gap-1 rounded-[3px] border border-line bg-ink/10 p-1">
+            <span className="size-4 rounded-full bg-accent/50" />
+            <span className="h-1 w-8 rounded-full bg-ink/30" />
+            <span className="h-1 w-6 rounded-full bg-ink/15" />
+          </div>
+          <div className="flex flex-col gap-1 rounded-[3px] border border-line bg-ink/10 p-1">
+            <span className="h-2 w-full rounded-[2px] bg-ink/20" />
+            <span className="h-2 w-full rounded-[2px] bg-ink/20" />
+            <span className="h-2 w-2/3 rounded-[2px] bg-ink/15" />
           </div>
         </div>
       )}
@@ -3983,6 +4015,13 @@ export function Editor({
                       />
                     </div>
                     <p className="mt-2 text-[11.5px] text-faint">{t("card width applies to the public page and /me")}</p>
+                    {isSpreadLayout(profile.layout) && (
+                      <p className="mt-1 text-[11.5px] text-faint">
+                        {t(
+                          "wall and rail lay panels across the page from 1000px and only widen from there.",
+                        )}
+                      </p>
+                    )}
                   </div>
 
                   <div>
