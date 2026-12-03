@@ -560,6 +560,8 @@ export default async function HomePage() {
             </span>
           </span>
         </div>
+
+        <p className="mt-4 font-mono text-[10.5px] text-faint">плаtega</p>
       </footer>
     </>
   );
