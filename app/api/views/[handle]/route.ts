@@ -1,44 +1,65 @@
 import { NextResponse } from "next/server";
 import { clientIp, clientKey, rateLimit } from "@/lib/auth/rate-limit";
 import { getSessionUser } from "@/lib/auth/session";
-import {
-  getDemoViewCount,
-  getProfileOwner,
-  getProfileViewCount,
-  recordDemoView,
-  recordProfileView,
-} from "@/lib/db/queries";
+import { getProfileOwner } from "@/lib/db/queries";
 import { getDemo } from "@/lib/demos";
 import { pauseActive } from "@/lib/moderation";
 import { normalizeUsername } from "@/lib/username";
+import { VIEW_MIN_AGE_MS } from "@/lib/view-constants";
+import { claimView } from "@/lib/view-buffer";
 import {
-  consumeViewToken,
   isBot,
   isPrefetch,
   networkPrefix,
-  viewSecret,
-  visitorKeyFor,
+  verifyViewToken,
+  visitorHashFor,
 } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ handle: string }>;
 
+/**
+ * One counted view is one rendered page that stayed visible long enough for the
+ * client to send its single-use token, and one visit per client per profile per
+ * 24 hours. The visit key is a salted IP + coarse user-agent family hash kept
+ * only in an in-memory TTL cache; the raw address and UA never reach Postgres.
+ *
+ * Accepted views are buffered in memory and flushed in batches, so this route
+ * never updates the profile row on the request path.
+ */
+const VIEWS_PER_NETWORK_PER_MINUTE = 1200;
+const VIEWS_PER_IP_PER_MINUTE = 300;
+
 /** One warning per process; a misconfigured proxy is not a per-request event. */
 let warnedNoAddress = false;
 
-/**
- * Real view counter. One row per network prefix + browser class per page per
- * day, so clearing cookies, opening incognito or flipping airplane mode does
- * not mint a view: none of those change the address block the request comes
- * from. The reader is identified by the /24 (IPv4) or /64 (IPv6) prefix plus a
- * coarse platform+browser class, hashed with a salt before it touches the
- * database; the exact address and the user agent are never stored.
- *
- * The count is also gated on a single-use token minted by the server render, so
- * a blind POST loop does not work. Bots, link unfurlers, prefetches, paused
- * pages and the owner never increment.
- */
+function json(counted: boolean) {
+  return NextResponse.json(
+    { counted },
+    { headers: { "cache-control": "no-store" } },
+  );
+}
+
+function noCount() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
+function failure(error: string, status: number) {
+  return NextResponse.json(
+    { error },
+    { status, headers: { "cache-control": "no-store" } },
+  );
+}
+
+/** The UTC day the page was rendered, not the day the POST arrived. */
+function viewDay(issuedAt: number): string {
+  return new Date(issuedAt).toISOString().slice(0, 10);
+}
+
 export async function POST(request: Request, { params }: { params: Params }) {
   const { handle: raw } = await params;
 
@@ -51,79 +72,74 @@ export async function POST(request: Request, { params }: { params: Params }) {
   handle = normalizeUsername(handle);
 
   if (!/^[a-z0-9-]{3,20}$/.test(handle)) {
-    return NextResponse.json({ views: 0 }, { status: 404 });
+    return failure("not found", 404);
   }
 
   const userAgent = request.headers.get("user-agent");
   const prefix = networkPrefix(clientIp(request.headers));
 
-  // A proxy that forwards no address header would collapse every visitor into
-  // one daily view. That is a deployment bug, not traffic.
-  const noAddress =
-    prefix === "local" && process.env.NODE_ENV === "production";
-  if (noAddress && !warnedNoAddress) {
+  const noAddress = prefix === "local" || prefix === "invalid";
+  if (noAddress && process.env.NODE_ENV === "production" && !warnedNoAddress) {
     warnedNoAddress = true;
     console.warn(
-      "[views] no client address in the request headers; every visitor shares one view key. Check the proxy's X-Real-IP / X-Forwarded-For.",
+      "[views] no usable client address in the request headers; every visitor shares one dedupe/rate-limit key. Check the proxy's X-Real-IP / X-Forwarded-For.",
     );
   }
 
-  // Link unfurlers fetch the page without a reader, and router prefetches are
-  // not a visit. Report the current total but never add a row.
-  const countsNothing = isBot(userAgent) || isPrefetch(request);
+  // Link unfurlers and prefetches do not execute the client. Leave before any
+  // database or buffer work.
+  if (isBot(userAgent) || isPrefetch(request)) {
+    return noCount();
+  }
 
-  // Only a page that was actually rendered can be counted. A missing or used
-  // token leaves the number alone and looks like a normal response, so a
-  // script cannot tell a rejected count from an accepted one.
   const token = new URL(request.url).searchParams.get("t");
-  const countable = !countsNothing && consumeViewToken(handle, token);
+  const view = verifyViewToken(handle, token);
+  if (!view) return noCount();
 
-  // Rate limits are checked only for requests that would actually count, so a
-  // bot cannot spend a network's quota and lock real readers out. A carrier NAT
-  // puts many readers behind one address, so the per-network cap is the
-  // meaningful one; the IP cap only stops an obvious flood.
-  if (countable) {
-    const perNetwork = rateLimit(`views-net:${prefix}`, 60, 60_000);
-    const perIp = rateLimit(
-      clientKey(request.headers, "views-ip"),
-      600,
-      60_000,
-    );
-    const limit = !perNetwork.ok ? perNetwork : !perIp.ok ? perIp : null;
-    if (limit) {
-      return NextResponse.json(
-        { views: 0, error: "too many requests" },
-        {
-          status: 429,
-          headers: {
-            "retry-after": String(limit.retryIn),
-            "cache-control": "no-store",
-          },
-        },
-      );
-    }
+  // The client waits VIEW_DWELL_MS; reject a script that posts immediately.
+  if (Date.now() - view.issuedAt < VIEW_MIN_AGE_MS) {
+    return noCount();
   }
 
-  const day = new Date().toISOString().slice(0, 10);
-  const salt = viewSecret();
+  // These limits stop a flood. A duplicate 24h visit still costs one request
+  // here, but never reaches Postgres or the buffer.
+  const perNetwork = rateLimit(
+    `views-net:${prefix}:${handle}`,
+    VIEWS_PER_NETWORK_PER_MINUTE,
+    60_000,
+  );
+  const perIp = rateLimit(
+    clientKey(request.headers, "views-ip"),
+    VIEWS_PER_IP_PER_MINUTE,
+    60_000,
+  );
+  const limit = !perNetwork.ok ? perNetwork : !perIp.ok ? perIp : null;
+  if (limit) {
+    return NextResponse.json(
+      { error: "too many requests" },
+      {
+        status: 429,
+        headers: {
+          "retry-after": String(limit.retryIn),
+          "cache-control": "no-store",
+        },
+      },
+    );
+  }
 
-  const visitorKey = visitorKeyFor({ day, request, salt });
+  const day = viewDay(view.issuedAt);
+  const visitorHash = visitorHashFor(request);
 
   // Seeded demo pages have no profile row; count them in demo_views.
   const demo = getDemo(handle);
   if (demo) {
-    try {
-      const views = countable
-        ? await recordDemoView({ slug: demo.slug, visitorKey, day })
-        : await getDemoViewCount(demo.slug);
-      return NextResponse.json(
-        { views },
-        { headers: { "cache-control": "no-store" } },
-      );
-    } catch (error) {
-      console.error("[views] could not record a demo view", error);
-      return NextResponse.json({ views: 0 }, { status: 503 });
-    }
+    const counted = claimView({
+      profileKey: `demo:${demo.slug}`,
+      visitorHash,
+      viewKey: view.tokenId,
+      day,
+    });
+    return json(counted);
   }
 
   let owner: Awaited<ReturnType<typeof getProfileOwner>> = null;
@@ -131,43 +147,23 @@ export async function POST(request: Request, { params }: { params: Params }) {
     owner = await getProfileOwner(handle);
   } catch (error) {
     console.error("[views] lookup failed", error);
-    return NextResponse.json({ views: 0 }, { status: 503 });
+    return failure("view count unavailable", 503);
   }
 
   if (!owner || owner.bannedAt || pauseActive(owner)) {
-    return NextResponse.json({ views: 0 }, { status: 404 });
+    return failure("not found", 404);
   }
 
   const session = await getSessionUser();
-  const isOwner = session?.id === owner.userId;
-  if (isOwner || !countable) {
-    try {
-      return NextResponse.json(
-        { views: await getProfileViewCount(owner.userId) },
-        { headers: { "cache-control": "no-store" } },
-      );
-    } catch {
-      return NextResponse.json({ views: 0 });
-    }
+  if (session?.id === owner.userId) {
+    return json(false);
   }
 
-  try {
-    const views = await recordProfileView({
-      userId: owner.userId,
-      visitorKey,
-      day,
-    });
-    return NextResponse.json(
-      { views },
-      { headers: { "cache-control": "no-store" } },
-    );
-  } catch (error) {
-    console.error("[views] could not record a view", error);
-    try {
-      const views = await getProfileViewCount(owner.userId);
-      return NextResponse.json({ views });
-    } catch {
-      return NextResponse.json({ views: 0 }, { status: 503 });
-    }
-  }
+  const counted = claimView({
+    profileKey: `user:${owner.userId}`,
+    visitorHash,
+    viewKey: view.tokenId,
+    day,
+  });
+  return json(counted);
 }

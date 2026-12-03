@@ -141,9 +141,12 @@ this with object storage later.
 
 Badges are derived from the current profile in `lib/badges.ts` — there is no
 badge database. View milestones (50, 500, 5k, 50k) use `views`, which is the
-real server-side counter (`profiles.views` for accounts, `demo_views` for the
-seeded demo pages), incremented once per network prefix and browser class per
-day. Cookies are not part of the identity, so incognito does not add a view.
+real server-side view counter (`profiles.views` for accounts, `demo_views` for
+the seeded demo pages): one counted visitor per profile per rolling 24 hours.
+The visitor key is a salted IP + coarse browser-family hash kept only in an
+in-memory TTL cache; accepted views are buffered and flushed to Postgres in
+batches. A reload from the same client does not add a view; a different client
+or a later visit does. Bot, prefetch, paused-page and owner requests are not counted.
 
 ## Media
 

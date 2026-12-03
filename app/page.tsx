@@ -318,7 +318,7 @@ export default async function HomePage() {
                   {[
                     {
                       icon: <BarChart3 className="size-4 text-accent/80" strokeWidth={2} />,
-                      label: t("readers by day for up to a year"),
+                      label: t("views by day for up to a year"),
                     },
                     {
                       icon: <BadgeCheck className="size-4 text-accent/80" strokeWidth={2} />,

@@ -11,10 +11,10 @@ const WINDOWS = [7, 30, 90, 365] as const;
 type WindowDays = (typeof WINDOWS)[number];
 
 /**
- * The stats view. Every number here comes from `profile_views`, which stores
- * one row per network prefix + browser class per day — so "readers" means
- * distinct networks, not page loads. The note under the chart says that out
- * loud instead of pretending the counter is a headcount.
+ * The stats view. Every number here comes from `profile_views`, one row per
+ * counted visitor per 24 hours. Bots, prefetches, paused pages and the owner
+ * are excluded; the note under the chart says so instead of pretending this is
+ * a raw page-load counter.
  */
 export function StatsView({
   daily,
@@ -88,7 +88,7 @@ export function StatsView({
       <div className="mt-6 grid gap-2 sm:grid-cols-3">
         <Metric
           icon={<Users className="size-4" strokeWidth={2} />}
-          label={t("readers in this window")}
+          label={t("views in this window")}
           value={formatViews(sum)}
         />
         <Metric
@@ -99,7 +99,7 @@ export function StatsView({
         />
         <Metric
           icon={<CalendarDays className="size-4" strokeWidth={2} />}
-          label={t("days with readers")}
+          label={t("days with views")}
           value={`${activeDays} / ${days}`}
         />
       </div>
@@ -107,12 +107,12 @@ export function StatsView({
       <div className="mt-4 rounded-[22px] border border-line bg-ink/[0.02] p-4">
         {sum === 0 ? (
           <p className="py-10 text-center text-[13px] text-muted">
-            {t("no readers in this window yet.")}
+            {t("no views in this window yet.")}
           </p>
         ) : (
           <div
             role="img"
-            aria-label={t("{count} readers over {days} days", {
+            aria-label={t("{count} views over {days} days", {
               count: sum,
               days,
             })}
@@ -149,7 +149,7 @@ export function StatsView({
 
       <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
         {t(
-          "each reader counts once per network and browser per day — this is not a page-load counter.",
+          "each counted view is one visitor per profile per 24 hours; bots and the owner are not counted.",
         )}
       </p>
     </div>

@@ -26,8 +26,8 @@ export const LEGAL = {
   contactEmail: SITE.contactEmail,
 
   /** Дата вступления текущей редакции (менять вместе с текстом). */
-  updatedAt: "30 ноября 2026 г.",
-  updatedISO: "2026-11-30",
+  updatedAt: "3 декабря 2026 г.",
+  updatedISO: "2026-12-03",
   /** Оферта на платные функции; отдельная редакция, потому что тарифы меняются. */
   offerUpdatedAt: "2 декабря 2026 г.",
   /** Версия согласия; пишется в users.consent_version. */

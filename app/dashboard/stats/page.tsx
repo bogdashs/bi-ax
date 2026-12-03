@@ -86,8 +86,8 @@ export default async function StatsPage() {
 
             <ul className="mt-5 grid gap-2 text-[13px] text-muted sm:grid-cols-2">
               {[
-                t("readers by day for 7, 30, 90 and 365 days"),
-                t("best day and days with readers"),
+                t("views by day for 7, 30, 90 and 365 days"),
+                t("best day and days with views"),
                 t("the r1x.lol badge disappears"),
                 t("a supporter badge on your card"),
               ].map((line) => (

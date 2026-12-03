@@ -527,7 +527,7 @@ export function Shop({
           </span>
           <span className="block truncate text-[11.5px] text-faint">
             {proActive
-              ? t("readers by day, up to a year back")
+              ? t("views by day, up to a year back")
               : t("included in r1x pro")}
           </span>
         </span>

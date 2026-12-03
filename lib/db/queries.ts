@@ -1,12 +1,17 @@
 import { and, desc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
 import { cache } from "react";
+import { getDemoCountsFromDb } from "@/lib/demo-counts";
 import type { AvatarShape, BiaProfile } from "@/lib/profile";
 import { pauseActive, type ModerationSnapshot } from "@/lib/moderation";
 import { MAX_HANDLES } from "@/lib/username";
+import {
+  pendingDemoTotals,
+  pendingProfileTotal,
+  pendingProfileViews,
+} from "@/lib/view-buffer";
 import { db } from "./client";
 import {
   banRequests,
-  demoViews,
   emailCodes,
   moderationLog,
   profileHandles,
@@ -221,6 +226,7 @@ export type ProfileLookup = {
   userId: string;
   /** Primary handle first, then aliases. */
   handles: string[];
+  /** Postgres total plus any buffered views not flushed yet. */
   views: number;
   /** Extra address slots from the curator perk; never part of `views`. */
   handleBonus: number;
@@ -288,7 +294,7 @@ export async function getProfileByHandle(
       row.handle,
       ...owned.map((item) => item.handle).filter((h) => h !== row.handle),
     ],
-    views: row.views,
+    views: row.views + pendingProfileViews(row.userId),
     handleBonus: row.handleBonus,
   };
 }
@@ -318,7 +324,9 @@ export async function getProfileForUser(
     .limit(1);
 
   const row = rows[0];
-  return row ? { ...row.data, views: row.views } : null;
+  return row
+    ? { ...row.data, views: row.views + pendingProfileViews(userId) }
+    : null;
 }
 
 /**
@@ -399,9 +407,9 @@ export async function clearProForUser(userId: string): Promise<boolean> {
 }
 
 /**
- * One row per day that had at least one reader. The viewer key is a salted
- * hash, so day counts are the only cut the stored rows support — no device,
- * no country, and nothing that points back at a person.
+ * Counted visitors per UTC day. The rows contain only the token hash and date,
+ * so day counts are the only cut they support — no device, no country, and
+ * nothing that points back at a person.
  */
 export async function getDailyViewStatsForUser(
   userId: string,
@@ -528,7 +536,10 @@ export async function removeHandleForUser(
   return rows.length > 0;
 }
 
-/** Authoritative public counter (the jsonb `views` field is legacy). */
+/**
+ * Public counter (the jsonb `views` field is legacy). Includes buffered views
+ * that have not been flushed to Postgres yet.
+ */
 export async function getProfileViewCount(userId: string): Promise<number> {
   const rows = await db()
     .select({ views: profiles.views })
@@ -537,7 +548,7 @@ export async function getProfileViewCount(userId: string): Promise<number> {
     .limit(1);
 
   const row = rows[0];
-  return row ? row.views : 0;
+  return (row ? row.views : 0) + pendingProfileViews(userId);
 }
 
 export type PublicStats = {
@@ -560,7 +571,8 @@ export async function getPublicStats(): Promise<PublicStats> {
     .from(profiles)
     .where(isNull(profiles.bannedAt));
 
-  return rows[0] ?? { pages: 0, links: 0, views: 0 };
+  const row = rows[0] ?? { pages: 0, links: 0, views: 0 };
+  return { ...row, views: row.views + pendingProfileTotal() };
 }
 
 export type PublicProfileTile = {
@@ -622,50 +634,9 @@ export async function getRecentPublicProfiles(
       avatarShape: row.avatarShape,
       hueA: row.hueA,
       hueB: row.hueB,
-      views: row.views,
+      views: row.views + pendingProfileViews(row.userId),
       createdAt: row.createdAt,
     }));
-}
-
-/**
- * Counts at most one view per visitor per profile per day. The visitor key is
- * already a salted hash; nothing identifying is stored. Returns the new count.
- */
-export async function recordProfileView(input: {
-  userId: string;
-  visitorKey: string;
-  day: string;
-}): Promise<number> {
-  return db().transaction(async (tx) => {
-    const inserted = await tx
-      .insert(profileViews)
-      .values({
-        profileUserId: input.userId,
-        visitorKey: input.visitorKey,
-        viewedOn: input.day,
-      })
-      .onConflictDoNothing()
-      .returning({ id: profileViews.id });
-
-    if (!inserted.length) {
-      const rows = await tx
-        .select({ views: profiles.views })
-        .from(profiles)
-        .where(eq(profiles.userId, input.userId))
-        .limit(1);
-      const row = rows[0];
-      return row ? row.views : 0;
-    }
-
-    const rows = await tx
-      .update(profiles)
-      .set({ views: sql`${profiles.views} + 1` })
-      .where(eq(profiles.userId, input.userId))
-      .returning({ views: profiles.views });
-
-    const row = rows[0];
-    return row ? row.views : 0;
-  });
 }
 
 export async function isHandleTaken(handle: string): Promise<boolean> {
@@ -758,43 +729,21 @@ export async function saveProfileForUser(
   });
 }
 
-export async function getDemoViewCount(slug: string): Promise<number> {
-  const rows = await db()
-    .select({ views: sql<number>`count(*)::int` })
-    .from(demoViews)
-    .where(eq(demoViews.slug, slug));
-  return rows[0]?.views ?? 0;
-}
-
-/** One grouped query for the landing page's five demo cards. */
+/** One grouped query for the landing page's five demo cards, plus buffer. */
 export async function getDemoViewCounts(): Promise<Record<string, number>> {
-  const rows = await db()
-    .select({
-      slug: demoViews.slug,
-      views: sql<number>`count(*)::int`,
-    })
-    .from(demoViews)
-    .groupBy(demoViews.slug);
+  const counts = { ...(await getDemoCountsFromDb()) };
+  const pending = pendingDemoTotals();
 
-  return Object.fromEntries(rows.map((row) => [row.slug, row.views]));
+  for (const [slug, delta] of Object.entries(pending)) {
+    counts[slug] = (counts[slug] ?? 0) + delta;
+  }
+
+  return counts;
 }
 
-/** Same daily dedupe as profiles; demo pages have no account row. */
-export async function recordDemoView(input: {
-  slug: string;
-  visitorKey: string;
-  day: string;
-}): Promise<number> {
-  await db()
-    .insert(demoViews)
-    .values({
-      slug: input.slug,
-      visitorKey: input.visitorKey,
-      viewedOn: input.day,
-    })
-    .onConflictDoNothing();
-
-  return getDemoViewCount(input.slug);
+export async function getDemoViewCount(slug: string): Promise<number> {
+  const counts = await getDemoViewCounts();
+  return counts[slug] ?? 0;
 }
 
 /** True when a unique constraint was violated (email or handle). */

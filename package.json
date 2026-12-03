@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "NODE_OPTIONS=--require=./scripts/split-responses.cjs next dev",
-    "build": "next build",
+    "dev": "NODE_OPTIONS=--require=./scripts/split-responses.cjs next dev --webpack",
+    "build": "next build --webpack",
     "start": "NODE_OPTIONS=--require=./scripts/split-responses.cjs next start",
+    "test": "node --experimental-strip-types --test tests/views.test.ts",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "db:dev": "node scripts/dev-db.mjs",

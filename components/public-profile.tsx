@@ -4,17 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { FreeHandle } from "@/components/free-handle";
 import { ProfileStage } from "@/components/profile-stage";
 import type { BiaProfile } from "@/lib/profile";
-
-/** A view only counts after the page stayed visible this long. */
-const VIEW_DWELL_MS = 2500;
+import { VIEW_DWELL_MS } from "@/lib/view-constants";
 
 /**
  * The page is resolved on the server (demo or Postgres profile); the public
- * counter is then recorded once per visitor per day by POST /api/views/<handle>.
+ * counter is then recorded by POST /api/views/<handle>.
+ *
  * The request is delayed until the page has been visible for a moment and it
- * carries the single-use token minted by the render, so a bare POST loop counts
- * nothing. There is intentionally no localStorage fallback: it would shadow
- * every real profile with the visitor's own draft.
+ * carries the single-use token minted by the render. The server keeps a salted
+ * IP + coarse browser-family hash in memory for 24 hours, so a reload does not
+ * add a view; a different client or a later visit does. There is intentionally no
+ * localStorage fallback: it would shadow every real profile with the visitor's
+ * own draft.
  */
 export function PublicProfile({
   handle,
@@ -51,13 +52,16 @@ export function PublicProfile({
       if (sent) return;
       sent = true;
 
-      const query = `t=${encodeURIComponent(viewToken)}`;
-      const url = `/api/views/${encodeURIComponent(handle)}?${query}`;
+      const url = `/api/views/${encodeURIComponent(handle)}?t=${encodeURIComponent(
+        viewToken,
+      )}`;
       fetch(url, { method: "POST", cache: "no-store", keepalive: true })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data: { views?: number } | null) => {
-          if (!alive.current || typeof data?.views !== "number") return;
-          setViews(data.views);
+        .then((response) =>
+          response.ok && response.status !== 204 ? response.json() : null,
+        )
+        .then((data: { counted?: boolean } | null) => {
+          if (!alive.current || data?.counted !== true) return;
+          setViews((current) => current + 1);
         })
         .catch(() => {
           /* counting must never break the page */

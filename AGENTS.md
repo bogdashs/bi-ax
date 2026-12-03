@@ -9,7 +9,8 @@ server under `UPLOAD_DIR`.
 
 ```bash
 pnpm dev
-pnpm typecheck   # tsc --noEmit — the only working static gate
+pnpm typecheck   # tsc --noEmit
+pnpm test        # node:test unit tests for the view token/IP/bot logic
 pnpm build
 pnpm db:dev      # embedded Postgres on 127.0.0.1:55432, data in .data/pg
 pnpm db:generate # new migration from lib/db/schema.ts
@@ -44,8 +45,8 @@ so the upload and the restart ride the same socket — don't split them back int
 separate steps. Some runners' egress ranges cannot open 22 at all, so a cheap
 probe fails the job before the build instead of after it; the fix there is to
 rerun the job until a runner with a working path picks it up. The workflow runs
-`pnpm typecheck` and `pnpm build` before it touches the server; a failure there
-means nothing is deployed.
+`pnpm typecheck`, `pnpm test` and `pnpm build` before it touches the server; a
+failure there means nothing is deployed.
 
 ## Data model (easy to get wrong)
 
@@ -99,25 +100,32 @@ means nothing is deployed.
 - Load saved JSON through `mergeProfile()` in `lib/profile.ts` (editor and
   public profile do this). It backfills new `BiaProfile` fields for older
   localStorage payloads; a raw cast can leave them `undefined`.
-- `profile.views` is real: the public page POSTs to `/api/views/<handle>` only
-  after it has been visible for a moment and only with the single-use token the
-  render signed (`createViewToken()`), so a blind POST loop counts nothing. The
-  server stores one `profile_views` row per network prefix + browser class per
-  day and increments `profiles.views` only for new rows. The visitor is the /24
-  (IPv4) or /64 (IPv6) block plus a coarse platform+browser class
-  (`networkPrefix()`/`uaClass()` in `lib/visitors.ts`) — deliberately **not** a
-  cookie: anything the client can mint can be rotated, which is how incognito
-  and airplane mode used to inflate the counter. The trade is that several
-  readers behind one carrier NAT on the same platform and browser count once;
-  that is the point. `clientIp()` trusts only a header the proxy overwrites:
-  `TRUSTED_IP_HEADER` when a real Cloudflare sits in front, otherwise
-  `x-real-ip`, then the right-most `X-Forwarded-For` hop. `cf-connecting-ip`
-  is **not** trusted by default — nginx does not set it, so a client could
-  choose its own address and escape every limit. The left-most XFF entry is
-  client-supplied and must never key a limit or a view. Bots (a missing UA
+- `profile.views` counts **unique visitors per profile per rolling 24 hours**:
+  the public page POSTs to `/api/views/<handle>` after it has been visible for
+  `VIEW_DWELL_MS` and only with a random per-render token the render signed
+  (`createViewToken()`). The token hash is the row's durable replay key; the
+  24-hour dedupe key is a salted IP + coarse UA-family hash (`visitorHashFor()`)
+  in an in-memory TTL cache, never in Postgres. A reload from the same IP +
+  browser family does not add a view; a different client or a later visit does.
+- Accepted views are appended to `lib/view-buffer.ts`; a 15-second timer
+  flushes them in batches. Profile flushes insert the `profile_views` rows and
+  do `views = views + inserted` in one transaction; demo flushes batch-insert
+  rows and invalidate the demo count cache. The API returns `{counted}` and the
+  client adds 1 optimistically; the page render adds buffered deltas to the DB
+  total via `pendingProfileViews()`/`pendingDemoViews()`. Do not add a direct
+  `UPDATE profiles` on the request path.
+- `networkPrefix()`/`clientIp()` are used for rate limits (1200/min per network
+  + handle, 300/min per IP); `isBot()` handles user agents. The IP parser
+  handles IPv4, bracketed/ported addresses, IPv4-mapped IPv6 and compressed
+  IPv6; invalid values collapse into one bucket. The Next port must stay on
+  loopback: `clientIp()` only filters headers, it cannot prove a proxy
+  overwrote them. `TRUSTED_IP_HEADER` is the only source when set; otherwise
+  `x-real-ip`, then the right-most `X-Forwarded-For` hop. The left-most XFF
+  entry is client-supplied and must never key a limit. Bots (a missing UA
   counts as a bot), link unfurlers, prefetches, paused pages and the owner do
-  not increment. Seeded demos are counted the same way in `demo_views`;
-  `lib/demos.ts` stores no view numbers any more. There is no local boost
+  not increment. Seeded demos use the same buffer in `demo_views`; their total
+  is a 10 s in-process `count(*)` cache plus buffered deltas because there is no
+  counter column. `lib/demos.ts` stores no view numbers. There is no local boost
   (`lib/views.ts` was removed).
 - Badges in `lib/badges.ts` are derived from the profile, not stored; only
   `pinnedBadges` is persisted. Add new achievements there.
@@ -142,9 +150,11 @@ means nothing is deployed.
 - The `supporter` badge is `tier: "epic"`, deliberately not `manualBadge()`
   (which hardcodes `special` and would sell the blue check). `pinnedBadgeLimit()`
   is 4, or 6 while pro is active; pins beyond the limit stay stored.
-- Page stats (`/dashboard/stats`) read `profile_views` grouped by `viewed_on`.
-  The visitor key is a salted hash, so day counts are the only cut the schema
-  supports — do not promise device or country breakdowns without a migration.
+- Page stats (`/dashboard/stats`) read `profile_views` grouped by `viewed_on`,
+  which is one row per counted visitor per rolling 24 hours. The token hash
+  carries no network, device or country, so day counts are the only cut the
+  schema supports — do not promise device or country breakdowns without a
+  migration.
 - `/offer` is the public offer for the paid tier. Like the other legal pages it
   is Russian-only, `noindex`, and listed in `components/legal-page.tsx`. It must
   keep saying that there is no auto-renewal while that is true.

@@ -69,8 +69,9 @@ export const profiles = pgTable(
      */
     data: jsonb("data").$type<BiaProfile>().notNull(),
     /**
-     * Real, server-counted views. `data.views` is a legacy editor field and is
-     * deliberately not trusted for the public counter.
+     * Real, server-counted views: one per accepted client per rolling 24h.
+     * The counter is buffered and flushed in batches; `data.views` is a legacy
+     * editor field and is deliberately not trusted for the public counter.
      */
     views: integer("views").notNull().default(0),
     /**
@@ -130,10 +131,13 @@ export const profileHandles = pgTable(
 );
 
 /**
- * One row per network prefix + browser class per profile per day. `visitor_key`
- * is a salted hash of the /24 (IPv4) or /64 (IPv6) prefix, a coarse
- * platform+browser class and the date — enough to dedupe refreshes, incognito
- * and airplane mode without storing an address or a user agent.
+ * One row per counted visitor per profile per rolling 24 hours. `view_key` is
+ * the SHA-256 of the single-use render token; the unique index makes that token
+ * spendable exactly once. `viewed_on` is the UTC day the page was rendered.
+ *
+ * The column keeps its legacy `visitor_key` name so no migration is needed.
+ * It stores the token hash, not the network/user-agent dedupe hash: neither
+ * address nor UA is written to the database.
  */
 export const profileViews = pgTable(
   "profile_views",
@@ -142,7 +146,7 @@ export const profileViews = pgTable(
     profileUserId: uuid("profile_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    visitorKey: text("visitor_key").notNull(),
+    viewKey: text("visitor_key").notNull(),
     viewedOn: date("viewed_on").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -151,7 +155,7 @@ export const profileViews = pgTable(
   (table) => [
     uniqueIndex("profile_views_unique_idx").on(
       table.profileUserId,
-      table.visitorKey,
+      table.viewKey,
       table.viewedOn,
     ),
     index("profile_views_profile_idx").on(table.profileUserId),
@@ -159,15 +163,16 @@ export const profileViews = pgTable(
 );
 
 /**
- * Same daily-dedupe idea as `profileViews`, but for the seeded demo pages,
- * which have no account row. One row per visitor per demo per day.
+ * Same per-view log as `profileViews`, for seeded demo pages that have no
+ * account row. The legacy `visitor_key` column now holds the render-token hash;
+ * the unique index makes a token spendable once per demo and day.
  */
 export const demoViews = pgTable(
   "demo_views",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull(),
-    visitorKey: text("visitor_key").notNull(),
+    viewKey: text("visitor_key").notNull(),
     viewedOn: date("viewed_on").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -176,7 +181,7 @@ export const demoViews = pgTable(
   (table) => [
     uniqueIndex("demo_views_unique_idx").on(
       table.slug,
-      table.visitorKey,
+      table.viewKey,
       table.viewedOn,
     ),
     index("demo_views_slug_idx").on(table.slug),
