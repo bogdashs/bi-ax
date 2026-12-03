@@ -152,6 +152,8 @@ export type BiaProfile = {
   tiltStrength: number;
   card: CardStyle;
   cardRadius: number;
+  /** The soft light in the card's top corner. Off draws no glow at all. */
+  cardGlow: boolean;
   font: ProfileFont;
   /** "", http url or idb:<key> for a user-uploaded font */
   customFont: string;
@@ -641,6 +643,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   tiltStrength: 9,
   card: "glass",
   cardRadius: 32,
+  cardGlow: true,
   font: "display",
   customFont: "",
   customFontName: "",
@@ -853,6 +856,8 @@ export function mergeProfile(raw: unknown): BiaProfile {
     cardRadius: Number.isFinite(value.cardRadius)
       ? value.cardRadius!
       : DEFAULT_PROFILE.cardRadius,
+    // Defaults on: older payloads keep the look they were saved with.
+    cardGlow: value.cardGlow !== false,
     pinnedBadges: Array.isArray(value.pinnedBadges)
       ? value.pinnedBadges
       : DEFAULT_PROFILE.pinnedBadges,

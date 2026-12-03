@@ -1105,7 +1105,7 @@ export const ProfileCard = memo(function ProfileCard({
           : undefined,
       }}
     >
-      {!bare && (
+      {!bare && profile.cardGlow !== false && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-70"

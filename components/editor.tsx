@@ -4244,6 +4244,27 @@ export function Editor({
                     />
                   </div>
 
+                  <div className="rounded-[16px] border border-line bg-white/5 p-4">
+                    <label className="flex items-center justify-between gap-4">
+                      <span>
+                        <span className="block text-[14px] font-medium">
+                          {t("corner glow")}
+                        </span>
+                        <span className="block text-[12.5px] text-faint">
+                          {t("the soft light in the card's top corner")}
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={profile.cardGlow !== false}
+                        onChange={(event) =>
+                          patch("cardGlow", event.target.checked)
+                        }
+                        className="size-5 accent-[#87fbea]"
+                      />
+                    </label>
+                  </div>
+
                   <div>
                     <p className="text-[14px] text-muted">{t("gradient border")}</p>
                     <p className="mt-0.5 text-[12.5px] text-faint">{t("a light that travels around the edge of the card")}</p>

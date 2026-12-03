@@ -21,6 +21,7 @@ import { LEGAL } from "@/lib/legal";
 import {
   CARD_WIDTH_MAX,
   CARD_WIDTH_MIN,
+  addressText,
   isBrandingHidden,
   isSpreadLayout,
   type BiaProfile,
@@ -144,7 +145,17 @@ export function ProfileStage({
                   {t("report")}
                 </Link>
               )}
-              <CopyLink handle={profile.handle} />
+              <CopyLink
+                handle={profile.handle}
+                label={addressText(
+                  profile,
+                  // Mirrors the card footer: the first chosen address, and the
+                  // primary one when the owner picked none.
+                  Array.isArray(profile.cardHandles) && profile.cardHandles[0]
+                    ? profile.cardHandles[0]
+                    : profile.handle,
+                )}
+              />
             </div>
           </header>
 
