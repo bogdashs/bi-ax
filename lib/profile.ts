@@ -115,6 +115,12 @@ export type BiaProfile = {
   cardHandles: string[];
   /** Text before each address in the footer: "r1x.lol/", "@", "" or anything. */
   addressPrefix: string;
+  /**
+   * What the address pill above the card shows after the prefix. Empty keeps
+   * the first chosen handle. It is a label only: the copy button always writes
+   * the real `SITE.url/<handle>`.
+   */
+  headerNick: string;
   addressStyle: AddressStyle;
   addressLayout: AddressLayout;
   name: string;
@@ -611,6 +617,7 @@ export const DEFAULT_PROFILE: BiaProfile = {
   handle: "you",
   cardHandles: ["you"],
   addressPrefix: "r1x.lol/",
+  headerNick: "",
   addressStyle: "mono",
   addressLayout: "inline",
   name: "YOUR NAME",
@@ -817,6 +824,15 @@ export function mergeProfile(raw: unknown): BiaProfile {
       typeof value.addressPrefix === "string"
         ? value.addressPrefix.slice(0, 24)
         : DEFAULT_PROFILE.addressPrefix,
+    // A label, not a claim: keep it handle-shaped so it cannot smuggle a URL
+    // or a space into the pill.
+    headerNick:
+      typeof value.headerNick === "string"
+        ? value.headerNick
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, "")
+            .slice(0, 20)
+        : DEFAULT_PROFILE.headerNick,
     addressStyle: ADDRESS_STYLES.some((style) => style.id === value.addressStyle)
       ? value.addressStyle!
       : DEFAULT_PROFILE.addressStyle,

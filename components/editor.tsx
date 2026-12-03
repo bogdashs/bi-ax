@@ -2721,6 +2721,30 @@ export function Editor({
                             </div>
                           </Field>
 
+                          <Field label={t("nick above the card")}>
+                            <input
+                              className="w-full rounded-[14px] border border-line bg-white/5 px-3.5 py-2.5 font-mono text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent/50"
+                              value={profile.headerNick}
+                              placeholder={t("the first address")}
+                              maxLength={20}
+                              aria-label={t("nick above the card")}
+                              onChange={(event) =>
+                                patch(
+                                  "headerNick",
+                                  event.target.value
+                                    .toLowerCase()
+                                    .replace(/[^a-z0-9-]/g, "")
+                                    .slice(0, 20),
+                                )
+                              }
+                            />
+                            <p className="mt-1.5 text-[11.5px] leading-relaxed text-faint">
+                              {t(
+                                "only the label above the card — the copy button still copies your real link",
+                              )}
+                            </p>
+                          </Field>
+
                           <div>
                             <p className="text-[13px] text-muted">
                               {t("address style")}

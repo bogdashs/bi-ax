@@ -149,11 +149,13 @@ export function ProfileStage({
                 handle={profile.handle}
                 label={addressText(
                   profile,
-                  // Mirrors the card footer: the first chosen address, and the
-                  // primary one when the owner picked none.
-                  Array.isArray(profile.cardHandles) && profile.cardHandles[0]
-                    ? profile.cardHandles[0]
-                    : profile.handle,
+                  // A custom label wins; otherwise the first chosen address,
+                  // and the primary one when the owner picked none.
+                  profile.headerNick?.trim() ||
+                    (Array.isArray(profile.cardHandles) &&
+                    profile.cardHandles[0]
+                      ? profile.cardHandles[0]
+                      : profile.handle),
                 )}
               />
             </div>

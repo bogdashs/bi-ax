@@ -954,6 +954,10 @@ const RU: Record<string, string> = {
   "six pinned badges instead of four": "шесть закреплённых бейджей вместо четырёх",
   "3 GiB of media and files up to 100 MB": "3 ГиБ под медиа и файлы до 100 МБ",
   "corner glow": "свечение в углу",
+  "nick above the card": "ник над карточкой",
+  "the first address": "первый адрес",
+  "only the label above the card — the copy button still copies your real link":
+    "это только подпись над карточкой — кнопка всё равно копирует настоящую ссылку",
   "the soft light in the card's top corner": "мягкий свет в верхнем углу карточки",
   "no auto-renewal — top it up when you want": "без автопродления — продлеваешь сам",
   "get pro for {price}": "подключить pro за {price}",
