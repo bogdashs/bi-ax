@@ -325,8 +325,6 @@ export function RegisterForm({
             )}
           </div>
 
-          <SmartCaptcha resetSignal={captchaReset} />
-
           {state.error && (
             <p role="alert" className="mt-3 text-[12.5px] text-err">
               {state.error}

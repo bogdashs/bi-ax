@@ -201,8 +201,10 @@ export async function registerAction(
 
   const captchaToken = String(formData.get("smart-token") ?? "");
 
-  // Check the code before the captcha so a typo does not consume a one-time
-  // captcha token; the code row is only consumed after the account exists.
+  // The emailed code is checked first: a typo must not consume a one-time
+  // captcha token, and a valid code already proves the address. That is why
+  // the second step of smtp signup carries no captcha of its own. Guest
+  // signup and the shared beta code have no such proof, so they keep it.
   let codeId: string | null = null;
   if (mode !== "guest") {
     const checked = await verifyRegistrationCode(email, code);
@@ -210,7 +212,7 @@ export async function registerAction(
     codeId = checked.id;
   }
 
-  if (!(await verifyCaptcha(captchaToken, ip))) {
+  if (mode !== "smtp" && !(await verifyCaptcha(captchaToken, ip))) {
     return {
       error: t("captcha check failed — try again."),
       captchaUsed: true,

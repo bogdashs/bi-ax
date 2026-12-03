@@ -227,8 +227,11 @@ means nothing is deployed.
   controlled because React 19 clears uncontrolled ones after a form action.
   `requestCodeAction` is captcha-gated too (a code mail is the one action a
   bot could otherwise use to mail-bomb an address), and the report route checks
-  the token before writing a report. `verifyCaptcha()` has an 8 s timeout so a
-  slow provider cannot pin an auth request open.
+  the token before writing a report. The step that submits the emailed code is
+  the exception: `registerAction` skips the captcha in `smtp` mode because the
+  code was just checked in the same request and already proves the address.
+  Guest signup and the shared beta code still verify a token. `verifyCaptcha()`
+  has an 8 s timeout so a slow provider cannot pin an auth request open.
 - `/api/logout` is POST-only (a GET that destroys a session is CSRF-able) and
   every caller is a small `<form method="post">`. `requestOrigin()` uses
   `APP_URL` first and never `X-Forwarded-Host`, which nothing on the box sets.
