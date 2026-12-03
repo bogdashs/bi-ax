@@ -11,6 +11,7 @@ const origin = `https://${LEGAL.site}`;
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: origin, changeFrequency: "weekly", priority: 1 },
+    { url: `${origin}/pricing`, changeFrequency: "monthly", priority: 0.8 },
     ...DEMOS.map((demo) => ({
       url: `${origin}/demo/${demo.slug}`,
       changeFrequency: "monthly" as const,

@@ -989,6 +989,25 @@ const RU: Record<string, string> = {
   "no r1x.lol line under the card": "без строки r1x.lol под карточкой",
   "see what's inside": "посмотреть, что внутри",
   "offer": "оферта",
+  "pricing": "тарифы",
+  "tariffs and prices": "тарифы и цены",
+  "all plans and prices": "все тарифы и цены",
+  "best value": "выгоднее",
+  "choose": "выбрать",
+  "what you get": "что входит",
+  "how payment works": "как проходит оплата",
+  "prices are in rubles and include taxes.": "цены в рублях и включают налоги.",
+  "the page and the editor stay free. r1x pro is the paid part: stats, a supporter badge and more room for media.":
+    "страница и редактор остаются бесплатными. r1x pro — платная часть: статистика, бейдж supporter и больше места под медиа.",
+  "pay by card — the plan starts right after the payment is confirmed":
+    "оплата картой — срок начинается сразу после подтверждения платежа",
+  "no auto-renewal: the period ends by itself and nothing is charged":
+    "без автопродления: срок заканчивается сам, ничего не списывается",
+  "refunds: the full amount before activation, unused days after":
+    "возврат: полная сумма до активации, неиспользованные дни после",
+  "the receipt goes to your email or phone": "чек приходит на почту или телефон",
+  "the payment provider is being connected — until it is live, the shop can switch pro on without charging.":
+    "платёжный провайдер подключается — пока он не запущен, магазин может включить pro без списания.",
   "yes — the page, media and effects are free. r1x pro adds stats, a supporter badge and hides our line under the card; your own domain is still ahead.":
     "да — страница, медиа и эффекты бесплатны. r1x pro добавляет статистику и бейдж supporter и убирает нашу строку под карточкой; свой домен ещё впереди.",
   "earned automatically from your page. click an earned badge to pin it — up to {max}. with nothing pinned, the first {max} show up automatically.":

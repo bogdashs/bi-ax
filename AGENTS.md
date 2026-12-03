@@ -135,6 +135,10 @@ means nothing is deployed.
   per-file `proMb` ceilings. Upload routes resolve pro once with
   `proForUser()` and pass it down; the quota itself stays enforced server-side
   in `assertQuota`, never by the editor's numbers.
+- `/pricing` is the public price list: no auth, indexable, and it reads the
+  same `PRO_PLANS` as the shop, so the numbers cannot drift. It exists because
+  a payment provider's review needs visible tariffs, and the shop is behind a
+  login. Keep it in the sitemap and linked from the header and footer.
 - The `supporter` badge is `tier: "epic"`, deliberately not `manualBadge()`
   (which hardcodes `special` and would sell the blue check). `pinnedBadgeLimit()`
   is 4, or 6 while pro is active; pins beyond the limit stay stored.

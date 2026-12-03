@@ -14,6 +14,7 @@ import { LandingPlayground } from "@/components/landing-playground";
 import { LayoutStrip } from "@/components/layout-strip";
 import { LinkIcon } from "@/components/link-icon";
 import { LiveFeedPanel, LiveProfileWall } from "@/components/live-profiles";
+import { PriceCards } from "@/components/price-cards";
 import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { UsernameField } from "@/components/username-field";
@@ -26,7 +27,6 @@ import { LEGAL } from "@/lib/legal";
 import { getLocale } from "@/lib/i18n-server";
 import { tr } from "@/lib/i18n";
 import { LAYOUTS } from "@/lib/profile";
-import { PRO_PLANS, formatRubles, monthlyRub } from "@/lib/shop";
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -52,9 +52,6 @@ export default async function HomePage() {
     { value: stats.views, label: t("profile views") },
     { value: LAYOUTS.length, label: t("layouts") },
   ];
-
-  // The cheapest monthly equivalent, so the band can say "from 99 ₽".
-  const PRO_FROM = Math.min(...PRO_PLANS.map((plan) => monthlyRub(plan)));
 
   const STEPS = [
     { n: "1", title: t("pick a name"), text: t("type it, we check it live.") },
@@ -282,69 +279,66 @@ export default async function HomePage() {
         {/* PRO */}
         <Reveal delay={60}>
           <section className="mx-auto w-[min(1180px,calc(100%-2rem))] pt-20 md:pt-24">
-            <div className="glass relative overflow-hidden rounded-[28px] px-6 py-7 md:px-10 md:py-9">
+            <div className="glass relative overflow-hidden rounded-[28px] px-6 py-7 md:px-10 md:py-10">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-20 -top-24 size-[300px] rounded-full bg-accent/15 blur-[100px]"
               />
-              <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-                <div className="max-w-[46ch]">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink/4 px-2.5 py-1 text-[11px] text-muted">
-                    <Sparkles className="size-3 text-accent" strokeWidth={2} />
-                    {t("r1x pro")}
-                  </span>
-                  <h2 className="mt-3 font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
-                    {t("a little more, if you post every day")}
-                  </h2>
-                  <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
-                    {t(
-                      "stats, a supporter badge and no r1x.lol line under your card. no auto-renewal — you top it up yourself.",
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-4 lg:items-end">
-                  <ul className="grid gap-2 text-[12.5px] text-ink/75 sm:grid-cols-2 lg:w-[440px]">
-                    {[
-                      {
-                        icon: <BarChart3 className="size-4 text-accent/80" strokeWidth={2} />,
-                        label: t("readers by day for up to a year"),
-                      },
-                      {
-                        icon: <BadgeCheck className="size-4 text-accent/80" strokeWidth={2} />,
-                        label: t("a supporter badge on your card"),
-                      },
-                      {
-                        icon: <Sparkles className="size-4 text-accent/80" strokeWidth={2} />,
-                        label: t("no r1x.lol line under the card"),
-                      },
-                      {
-                        icon: <Pin className="size-4 text-accent/80" strokeWidth={2} />,
-                        label: t("3 GiB of media and files up to 100 MB"),
-                      },
-                    ].map((perk) => (
-                      <li key={perk.label} className="flex items-start gap-2">
-                        <span className="mt-px shrink-0">{perk.icon}</span>
-                        {perk.label}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-[11.5px] text-faint">
-                      {t("from {price} per month", {
-                        price: formatRubles(PRO_FROM),
-                      })}
+              <div className="relative">
+                <div className="flex flex-wrap items-end justify-between gap-5">
+                  <div className="max-w-[52ch]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink/4 px-2.5 py-1 text-[11px] text-muted">
+                      <Sparkles className="size-3 text-accent" strokeWidth={2} />
+                      {t("r1x pro")}
                     </span>
-                    <Link
-                      href="/shop"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-4 py-2 text-[12.5px] text-ink transition-colors duration-200 hover:bg-white/5"
-                    >
-                      {t("see what's inside")}
-                      <ArrowUpRight className="size-3.5" strokeWidth={2} />
-                    </Link>
+                    <h2 className="mt-3 font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
+                      {t("a little more, if you post every day")}
+                    </h2>
+                    <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">
+                      {t(
+                        "stats, a supporter badge and no r1x.lol line under your card. no auto-renewal — you top it up yourself.",
+                      )}
+                    </p>
                   </div>
+
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-4 py-2 text-[12.5px] text-ink transition-colors duration-200 hover:bg-white/5"
+                  >
+                    {t("all plans and prices")}
+                    <ArrowUpRight className="size-3.5" strokeWidth={2} />
+                  </Link>
                 </div>
+
+                <div className="mt-6">
+                  <PriceCards />
+                </div>
+
+                <ul className="mt-5 grid gap-2 border-t border-line pt-4 text-[12.5px] text-ink/75 sm:grid-cols-2 lg:grid-cols-4">
+                  {[
+                    {
+                      icon: <BarChart3 className="size-4 text-accent/80" strokeWidth={2} />,
+                      label: t("readers by day for up to a year"),
+                    },
+                    {
+                      icon: <BadgeCheck className="size-4 text-accent/80" strokeWidth={2} />,
+                      label: t("a supporter badge on your card"),
+                    },
+                    {
+                      icon: <Sparkles className="size-4 text-accent/80" strokeWidth={2} />,
+                      label: t("no r1x.lol line under the card"),
+                    },
+                    {
+                      icon: <Pin className="size-4 text-accent/80" strokeWidth={2} />,
+                      label: t("3 GiB of media and files up to 100 MB"),
+                    },
+                  ].map((perk) => (
+                    <li key={perk.label} className="flex items-start gap-2">
+                      <span className="mt-px shrink-0">{perk.icon}</span>
+                      {perk.label}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </section>
@@ -515,6 +509,9 @@ export default async function HomePage() {
             </Link>
             <Link href="/terms" className="transition-colors hover:text-white">
               {t("terms")}
+            </Link>
+            <Link href="/pricing" className="transition-colors hover:text-white">
+              {t("pricing")}
             </Link>
             <Link href="/offer" className="transition-colors hover:text-white">
               {t("offer")}

@@ -12,6 +12,7 @@ import { tr } from "@/lib/i18n";
 const NAV = [
   { href: "/#playground", label: "playground" },
   { href: "/#layouts", label: "layouts" },
+  { href: "/pricing", label: "pricing" },
   { href: "/#faq", label: "faq" },
 ];
 
